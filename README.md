@@ -72,6 +72,7 @@ Contiene moduli ammessi, bonus e malus, modificatore difesa e switch. È già im
 - **Titolare**: probabilità che parta titolare secondo SOS Fanta. Il massimo che SOS Fanta assegna è 95%.
 - **FV se gioca**: fantavoto medio quando prende voto.
 - **FV atteso**: fantavoto medio contando anche le volte in cui non gioca (che valgono 0).
+- **Gol, Assist, Porta inv.** (con `--dettagli`): probabilità che in questa giornata il giocatore segni almeno un gol, faccia almeno un assist o, per i portieri, prenda il bonus porta inviolata. Tengono già conto della probabilità che giochi.
 - **Punteggio atteso**: media della formazione, modificatore compreso. Le sostituzioni dalla panchina sono già conteggiate.
 - **Panchina**: ordine di ingresso per ogni ruolo. Prima vengono i giocatori che, quando prendono voto, rendono di più.
 

@@ -45,6 +45,10 @@ def _partita(p: Partita | None, squadra: str | None) -> str:
     return f"vs {p.casa} (fuori)"
 
 
+def _pct(x: float) -> str:
+    return f"{100 * x:.0f}%"
+
+
 def _tabella(righe: list[list[str]], allinea_destra: set[int]) -> str:
     larghezze = [max(len(r[c]) for r in righe) for c in range(len(righe[0]))]
     out = []
@@ -106,17 +110,26 @@ def stampa(risultato: Risultato, modello: ModelloGiornata, mondo: Mondo, partite
         print("\nTUTTA LA ROSA")
         righe = [[
             "Ruolo", "Giocatore", "Squadra", "SOS Fanta", "FotMob", "MV Leghe", "FM Leghe", "Medie da",
-            "Titolare", "Prende voto", "Gol/90", "FV se gioca", "FV atteso",
+            "Titolare", "Prende voto", "Gol", "Assist", "Porta inv.", "FV se gioca", "FV atteso",
         ]]
         for i, x in sorted(enumerate(g), key=lambda t: (RUOLI.index(t[1].rosa.ruolo), -valore[t[0]])):
             mv, fm = x.rosa.media_voto, x.rosa.fanta_media
+            portiere = x.rosa.ruolo == "P"
             righe.append([
                 x.rosa.ruolo, x.rosa.nome, x.rosa.squadra, x.nome_sos or "?", x.nome_fotmob or "?",
                 f"{mv:.2f}" if mv is not None else "-", f"{fm:.2f}" if fm is not None else "-", x.fonte_medie,
-                f"{100 * x.p_titolare:.0f}%", f"{100 * mondo.ha_voto[i].mean():.0f}%", f"{x.gol_90:.2f}",
+                f"{100 * x.p_titolare:.0f}%", f"{100 * mondo.ha_voto[i].mean():.0f}%",
+                "-" if portiere else _pct((mondo.gol[i] > 0).mean()),
+                "-" if portiere else _pct((mondo.assist[i] > 0).mean()),
+                _pct(mondo.porta_inviolata[i].mean()) if portiere else "-",
                 f"{se_gioca[i]:.1f}", f"{valore[i]:.1f}",
             ])
-        print(_tabella(righe, {5, 6, 8, 9, 10, 11, 12}))
+        print(_tabella(righe, {5, 6, 8, 9, 10, 11, 12, 13, 14}))
+        print(
+            "  Gol, Assist, Porta inv.: probabilità che in questa giornata il giocatore segni almeno un gol, "
+            "faccia almeno un assist, o (portieri) prenda il bonus porta inviolata. "
+            "Tengono già conto della probabilità che giochi."
+        )
 
     avvisi = modello.avvisi + [a for x in g for a in x.avvisi]
     if avvisi:

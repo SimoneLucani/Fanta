@@ -1,0 +1,42 @@
+"""Download delle pagine con una piccola cache su disco, per non interrogare i siti a ogni avvio."""
+
+from __future__ import annotations
+
+import gzip
+import hashlib
+import time
+from pathlib import Path
+
+import requests
+
+CARTELLA_CACHE = Path(__file__).resolve().parent.parent / ".cache"
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+)
+
+
+class ErroreRete(RuntimeError):
+    pass
+
+
+def scarica(url: str, durata_cache_s: int = 3600, usa_cache: bool = True) -> bytes:
+    """Restituisce il contenuto di `url`, dalla cache se è più recente di `durata_cache_s` secondi."""
+    CARTELLA_CACHE.mkdir(exist_ok=True)
+    file_cache = CARTELLA_CACHE / hashlib.sha1(url.encode()).hexdigest()
+    if usa_cache and file_cache.exists() and time.time() - file_cache.stat().st_mtime < durata_cache_s:
+        return file_cache.read_bytes()
+
+    try:
+        risposta = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
+    except requests.RequestException as e:
+        raise ErroreRete(f"Impossibile scaricare {url}: {e}") from e
+    if risposta.status_code != 200:
+        raise ErroreRete(f"Impossibile scaricare {url}: risposta HTTP {risposta.status_code}")
+
+    contenuto = risposta.content
+    # Alcuni file di FotMob sono compressi senza dichiararlo nell'intestazione.
+    if contenuto[:2] == b"\x1f\x8b":
+        contenuto = gzip.decompress(contenuto)
+    file_cache.write_bytes(contenuto)
+    return contenuto

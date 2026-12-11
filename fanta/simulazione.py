@@ -84,7 +84,13 @@ def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | 
 
         base = np.where(titolare[i], g.voto_medio, VOTO_SUBENTRATO)
         rumore = rng.normal(0, 1, n) * np.where(titolare[i], DEVIAZIONE_VOTO_TITOLARE, DEVIAZIONE_VOTO_SUBENTRATO)
-        v = base + rumore + 0.75 * gol + 0.25 * assist - 1.0 * rosso
+        # Chi segna prende un voto più alto. L'effetto è centrato sulla media, così il voto medio
+        # resta quello del giocatore (la Media Voto di Leghe contiene già i voti delle partite con gol).
+        effetto = 0.75 * gol + 0.25 * assist - 1.0 * rosso
+        for gruppo in (titolare[i], ~titolare[i]):
+            if gruppo.any():
+                effetto = np.where(gruppo, effetto - effetto[gruppo].mean(), effetto)
+        v = base + rumore + effetto
         if r in ("P", "D"):
             peso = 0.5 if r == "P" else 0.25
             effetto = np.where(subiti == 0, 0.25, 0.0) - peso * np.maximum(subiti - 1, 0)

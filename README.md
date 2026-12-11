@@ -13,7 +13,7 @@ Ti consiglia la formazione da schierare al fantacalcio (Classic, Leghe Fantacalc
    python -m pip install -r requirements.txt
    ```
 
-3. Crea il file `rosa.json` con i tuoi giocatori (vedi sotto).
+3. Metti l'export della rosa di Leghe Fantacalcio nella cartella `rosa/` (vedi sotto).
 
 ### Ogni giornata
 
@@ -28,24 +28,19 @@ Opzioni utili:
 | `--dettagli` | mostra anche la tabella di tutta la rosa, con le stime per ogni giocatore |
 | `--aggiorna` | riscarica tutti i dati, ignorando la cache (utile a ridosso delle partite) |
 | `--simulazioni 20000` | più simulazioni: risultato più stabile, ma più lento |
-| `--rosa altro.json` | usa un altro file della rosa |
+| `--rosa file.csv` | usa un file della rosa diverso dal più recente in `rosa/` |
 
 I dati scaricati restano in cache per un po' (probabili formazioni 30 minuti, statistiche 6 ore), così puoi rilanciarlo più volte senza attese.
 
-## La rosa: `rosa.json`
+## La rosa: export di Leghe Fantacalcio
 
-Copia `rosa.esempio.json` in `rosa.json` e scrivi i tuoi giocatori **con i nomi come sul listone di Leghe Fantacalcio**, divisi per ruolo, con la loro squadra:
+Da Leghe Fantacalcio scarica l'export della tua rosa (file CSV) e mettilo nella cartella `rosa/`, **senza rinominarlo**. Il programma usa sempre il più recente, riconoscendolo dalla data nel nome del file.
 
-```json
-{
-  "P": [{"nome": "Martinez Jo.", "squadra": "Inter"}],
-  "D": [{"nome": "Bremer", "squadra": "Juventus"}],
-  "C": [{"nome": "Barella", "squadra": "Inter"}],
-  "A": [{"nome": "Martinez L.", "squadra": "Inter"}]
-}
-```
+Dall'export prende, per ogni giocatore, **Media Voto, Fanta Media e partite a voto**. Per avere medie aggiornate, scarica un nuovo export ogni settimana, anche se la rosa non cambia. Se l'export ha più di 7 giorni, il programma te lo ricorda.
 
-Il programma abbina da solo i nomi alle fonti. Se per un giocatore non ci riesce, te lo dice negli **AVVISI** in fondo: in quel caso aggiungi a quel giocatore `"nome_sosfanta"` e/o `"nome_fotmob"` con il nome usato da quel sito, ad esempio:
+Il programma abbina da solo i nomi del listone alle altre fonti. Se per un giocatore non ci riesce, te lo dice negli **AVVISI** in fondo.
+
+In alternativa all'export puoi usare un file `rosa.json` (vedi `rosa.esempio.json`). In quel caso non ci sono le medie di Leghe e il voto viene stimato dal rating di FotMob. Nel JSON puoi anche correggere un abbinamento sbagliato con `"nome_sosfanta"` o `"nome_fotmob"`:
 
 ```json
 {"nome": "Kouadio", "squadra": "Monza", "nome_fotmob": "Eddy Kouadio"}
@@ -64,10 +59,13 @@ Contiene moduli ammessi, bonus e malus, modificatore difesa e switch. È già im
 ## Come ragiona
 
 1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio.
-2. **Statistiche della stagione** da [FotMob](https://www.fotmob.com/leagues/55/stats/serie): minuti, gol, assist, gol attesi (xG), assist attesi (xA), cartellini e rating di ogni giocatore, più gol fatti e subiti da ogni squadra.
-3. **Stima per ogni giocatore** del rendimento nella sua partita, tenendo conto della forza dell'avversario e del fattore campo. Chi ha giocato poco viene stimato vicino alla media del suo ruolo.
-4. **Simulazione**: simula 10.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore.
-5. **Scelta**: per ogni modulo cerca la formazione, l'ordine della panchina e lo switch con la media più alta, poi sceglie il modulo migliore.
+2. **Media Voto e Fanta Media** dall'export di Leghe Fantacalcio:
+   - il voto medio di ogni giocatore è la sua Media Voto;
+   - il bonus medio a partita è Fanta Media − Media Voto.
+3. **Statistiche della stagione** da [FotMob](https://www.fotmob.com/leagues/55/stats/serie): gol, assist, gol attesi (xG), assist attesi (xA), cartellini e minuti di ogni giocatore, più gol fatti e subiti da ogni squadra. Servono a capire come si compone il bonus di un giocatore (più gol o più assist, quanti cartellini) e quanto cambia in base all'avversario. Il bonus medio resta comunque quello di Leghe. Per i portieri, gol subiti e porta inviolata si calcolano dalla partita.
+4. **Stima per ogni giocatore** del rendimento nella sua partita, tenendo conto della forza dell'avversario e del fattore campo. Chi ha poche partite viene stimato vicino alla media del suo ruolo.
+5. **Simulazione**: simula 10.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore.
+6. **Scelta**: per ogni modulo cerca la formazione, l'ordine della panchina e lo switch con la media più alta, poi sceglie il modulo migliore.
 
 ### Come leggere il risultato
 
@@ -81,7 +79,7 @@ Quando due scelte sono molto vicine (pochi decimi di punto), la differenza è en
 
 ## Limiti attuali
 
-- Il voto in pagella è stimato dal rating di FotMob: è un'approssimazione.
+- Media Voto e Fanta Media vanno aggiornate scaricando un nuovo export da Leghe: non posso leggerle in automatico, perché Fantacalcio.it blocca le richieste automatiche.
 - Rigori, punizioni e rigori parati non sono modellati a parte (i rigori sono compresi negli xG).
 - Le probabili si leggono dalla pagina di SOS Fanta e le statistiche dai file di FotMob: se uno dei due siti cambia struttura, il programma avvisa e va aggiornato.
 

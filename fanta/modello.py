@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from fanta.config import GiocatoreRosa
+from fanta.config import GiocatoreRosa, Regole
 from fanta.fonti.fotmob import StatGiocatore, StatsStagione
 from fanta.fonti.sosfanta import DUBBIO, INDISPONIBILE, Partita, Probabili
 from fanta.nomi import abbina, chiave_squadra
@@ -32,8 +32,15 @@ FATTORE_CASA = 1.08
 FATTORE_TRASFERTA = 0.93
 PARTITE_PESO_MEDIA_SQUADRA = 5  # restringe la forza delle squadre verso la media a inizio stagione
 
-# Voto (senza bonus): FotMob dà un rating, lo si converte in un voto da pagella.
+# Voto e fantamedia: si usano Media Voto e Fanta Media di Leghe Fantacalcio (export della rosa),
+# ristrette verso la media di ruolo con il peso di qualche partita "fittizia".
 VOTO_MEDIO_TITOLARE = 6.0
+MEDIA_VOTO_RUOLO = {"P": 6.1, "D": 6.0, "C": 6.0, "A": 6.0}
+BONUS_MEDIO_RUOLO = {"P": -1.0, "D": 0.15, "C": 0.3, "A": 0.6}  # Fanta Media - Media Voto tipica
+PARTITE_PESO_LEGHE = 3
+SCALA_BONUS_MIN, SCALA_BONUS_MAX = 0.25, 4.0
+
+# Se mancano i dati di Leghe: il rating di FotMob convertito in voto da pagella.
 PESO_RATING = 0.45  # di quanto si sposta il voto per ogni punto di rating sopra o sotto la media
 PARTITE_PESO_RATING = 3
 
@@ -59,7 +66,9 @@ class ParametriGiocatore:
     gialli_90: float = 0.0
     rossi_90: float = 0.0
     voto_medio: float = VOTO_MEDIO_TITOLARE
+    fonte_medie: str = "media di ruolo"  # "Leghe", "FotMob" o "media di ruolo"
     minuti_da_titolare: float = 80
+    minuti_per_presenza: float | None = None
     nome_sos: str | None = None
     nome_fotmob: str | None = None
     avvisi: list[str] = field(default_factory=list)
@@ -102,7 +111,7 @@ def _forza(stats: StatsStagione, chiave: str, attacco: bool) -> float:
     return peso * valore + (1 - peso) * 1.0
 
 
-def costruisci(rosa: list[GiocatoreRosa], probabili: Probabili, stats: StatsStagione) -> ModelloGiornata:
+def costruisci(rosa: list[GiocatoreRosa], probabili: Probabili, stats: StatsStagione, regole: Regole) -> ModelloGiornata:
     avvisi: list[str] = []
 
     # Squadre che giocano questa giornata (secondo SOS Fanta) e gol attesi di ognuna.
@@ -140,6 +149,7 @@ def costruisci(rosa: list[GiocatoreRosa], probabili: Probabili, stats: StatsStag
 
         _applica_probabili(par, probabili, nome_squadra)
         _applica_stats(par, stats, chiave, rating_medio)
+        _applica_leghe(par, regole)
 
         # Aggiustamento per la partita: avversario e campo.
         avv = chiave_squadra(partita.avversario(nome_squadra))
@@ -230,9 +240,43 @@ def _applica_stats(par: ParametriGiocatore, stats: StatsStagione, chiave: str, r
     if s.rating is not None and s.presenze:
         rating = (s.rating * s.presenze + rating_medio * PARTITE_PESO_RATING) / (s.presenze + PARTITE_PESO_RATING)
         par.voto_medio = min(6.7, max(5.6, VOTO_MEDIO_TITOLARE + PESO_RATING * (rating - rating_medio)))
+        par.fonte_medie = "FotMob"
+    par.minuti_per_presenza = s.minuti / s.presenze if s.presenze else None
 
     if par.p_subentra is None:
         squadra = stats.squadre.get(chiave)
         partite = squadra.partite if squadra and squadra.partite else 0
         utilizzo = min(1.0, s.presenze / partite) if partite else 0.3
         par.p_subentra = min(0.5, max(0.05, 0.05 + 0.4 * utilizzo))
+
+
+def _applica_leghe(par: ParametriGiocatore, regole: Regole) -> None:
+    """Usa Media Voto e Fanta Media di Leghe Fantacalcio.
+
+    - Il voto medio è la Media Voto di Leghe.
+    - Per i giocatori di movimento, i tassi di gol e assist di FotMob vengono riscalati in modo che
+      il bonus medio a partita (gol e assist meno cartellini) sia pari a Fanta Media - Media Voto di Leghe.
+      Da FotMob resta così solo come quel bonus si distribuisce e quanto cambia con l'avversario.
+    - Per i portieri il bonus (gol subiti e porta inviolata) dipende soprattutto dalla partita,
+      quindi resta quello calcolato dalla simulazione.
+    """
+    g = par.rosa
+    n = g.partite_a_voto or 0
+    if g.media_voto is None or n <= 0:
+        return
+    r = g.ruolo
+    par.voto_medio = (g.media_voto * n + MEDIA_VOTO_RUOLO[r] * PARTITE_PESO_LEGHE) / (n + PARTITE_PESO_LEGHE)
+    par.fonte_medie = "Leghe"
+    if r == "P" or g.fanta_media is None:
+        return
+
+    bonus = g.fanta_media - g.media_voto
+    bonus = (bonus * n + BONUS_MEDIO_RUOLO[r] * PARTITE_PESO_LEGHE) / (n + PARTITE_PESO_LEGHE)
+    quota = (par.minuti_per_presenza or par.minuti_da_titolare) / 90
+    positivo = (regole.bonus_gol[r] * par.gol_90 + regole.bonus_assist * par.assist_90) * quota
+    cartellini = (-regole.malus_ammonizione * par.gialli_90 - regole.malus_espulsione * par.rossi_90) * quota
+    if positivo <= 0.01:
+        return
+    scala = min(SCALA_BONUS_MAX, max(SCALA_BONUS_MIN, (bonus + cartellini) / positivo))
+    par.gol_90 *= scala
+    par.assist_90 *= scala

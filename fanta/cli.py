@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import argparse
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
 
-from fanta.config import RUOLI, leggi_regole, leggi_rosa
+from fanta.config import RUOLI, data_export, leggi_regole, leggi_rosa, trova_rosa
 from fanta.fonti.fotmob import scarica_stats
 from fanta.fonti.sosfanta import Partita, scarica_probabili
 from fanta.modello import ModelloGiornata, costruisci
@@ -104,14 +104,19 @@ def stampa(risultato: Risultato, modello: ModelloGiornata, mondo: Mondo, partite
 
     if dettagli:
         print("\nTUTTA LA ROSA")
-        righe = [["Ruolo", "Giocatore", "Squadra", "SOS Fanta", "FotMob", "Titolare", "Prende voto", "Gol/90", "FV se gioca", "FV atteso"]]
+        righe = [[
+            "Ruolo", "Giocatore", "Squadra", "SOS Fanta", "FotMob", "MV Leghe", "FM Leghe", "Medie da",
+            "Titolare", "Prende voto", "Gol/90", "FV se gioca", "FV atteso",
+        ]]
         for i, x in sorted(enumerate(g), key=lambda t: (RUOLI.index(t[1].rosa.ruolo), -valore[t[0]])):
+            mv, fm = x.rosa.media_voto, x.rosa.fanta_media
             righe.append([
                 x.rosa.ruolo, x.rosa.nome, x.rosa.squadra, x.nome_sos or "?", x.nome_fotmob or "?",
+                f"{mv:.2f}" if mv is not None else "-", f"{fm:.2f}" if fm is not None else "-", x.fonte_medie,
                 f"{100 * x.p_titolare:.0f}%", f"{100 * mondo.ha_voto[i].mean():.0f}%", f"{x.gol_90:.2f}",
                 f"{se_gioca[i]:.1f}", f"{valore[i]:.1f}",
             ])
-        print(_tabella(righe, {5, 6, 7, 8, 9}))
+        print(_tabella(righe, {5, 6, 8, 9, 10, 11, 12}))
 
     avvisi = modello.avvisi + [a for x in g for a in x.avvisi]
     if avvisi:
@@ -123,7 +128,10 @@ def stampa(risultato: Risultato, modello: ModelloGiornata, mondo: Mondo, partite
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m fanta", description="Consiglia la formazione per la prossima giornata.")
-    parser.add_argument("--rosa", type=Path, default=CARTELLA / "rosa.json", help="file della rosa (default: rosa.json)")
+    parser.add_argument(
+        "--rosa", type=Path, default=None,
+        help="file della rosa (default: l'export CSV più recente nella cartella rosa/, altrimenti rosa.json)",
+    )
     parser.add_argument("--lega", type=Path, default=CARTELLA / "lega.json", help="file delle regole (default: lega.json)")
     parser.add_argument("--simulazioni", type=int, default=10000, help="quante giornate simulare (default: 10000)")
     parser.add_argument("--aggiorna", action="store_true", help="riscarica tutti i dati ignorando la cache")
@@ -133,9 +141,21 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    if not args.rosa.exists():
-        print(f"Non trovo la rosa in {args.rosa}. Copia rosa.esempio.json in rosa.json e inserisci i tuoi giocatori.")
+    if args.rosa is None:
+        args.rosa = trova_rosa(CARTELLA)
+    if args.rosa is None or not args.rosa.exists():
+        print(
+            "Non trovo la rosa. Scarica l'export della rosa da Leghe Fantacalcio e mettilo nella cartella rosa/ "
+            "(oppure crea rosa.json partendo da rosa.esempio.json)."
+        )
         return 1
+    print(f"Rosa: {args.rosa.relative_to(CARTELLA) if args.rosa.is_relative_to(CARTELLA) else args.rosa}")
+    esportata = data_export(args.rosa)
+    if esportata and (date.today() - esportata).days > 7:
+        print(
+            f"Attenzione: l'export della rosa è del {esportata:%d/%m/%Y}. "
+            "Scaricane uno nuovo da Leghe per avere media voto e fantamedia aggiornate."
+        )
     try:
         rosa = leggi_rosa(args.rosa)
         regole = leggi_regole(args.lega)
@@ -152,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Errore: {e}")
         return 1
 
-    modello = costruisci(rosa, probabili, stats)
+    modello = costruisci(rosa, probabili, stats, regole)
     print(f"Simulo {args.simulazioni} giornate e cerco la formazione migliore...")
     mondo = simula(modello, regole, n=args.simulazioni)
     risultato = Ottimizzatore(mondo, modello, regole).migliore()

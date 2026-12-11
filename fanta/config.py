@@ -1,9 +1,13 @@
-"""Lettura della rosa (rosa.json) e delle regole della lega (lega.json)."""
+"""Lettura della rosa (export CSV di Leghe Fantacalcio o rosa.json) e delle regole della lega (lega.json)."""
 
 from __future__ import annotations
 
+import csv
+import io
 import json
+import re
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 RUOLI = ("P", "D", "C", "A")
@@ -16,6 +20,10 @@ class GiocatoreRosa:
     squadra: str
     nome_sosfanta: str | None = None  # facoltativi: servono solo se l'abbinamento automatico sbaglia
     nome_fotmob: str | None = None
+    # Dall'export di Leghe Fantacalcio, se disponibile.
+    media_voto: float | None = None
+    fanta_media: float | None = None
+    partite_a_voto: int | None = None
 
 
 @dataclass
@@ -33,7 +41,62 @@ class Regole:
     switch_massimo: int
 
 
+def _numero(testo: str | None) -> float | None:
+    testo = (testo or "").strip().replace(",", ".")
+    try:
+        return float(testo)
+    except ValueError:
+        return None
+
+
+def leggi_rosa_csv(percorso: Path) -> list[GiocatoreRosa]:
+    """Legge l'export della rosa di Leghe Fantacalcio (CSV separato da punto e virgola)."""
+    grezzo = Path(percorso).read_bytes()
+    try:
+        testo = grezzo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        testo = grezzo.decode("latin-1")
+    righe = csv.DictReader(io.StringIO(testo), delimiter=";")
+    mancanti = {"Ruolo", "Nome", "Squadra"} - set(righe.fieldnames or [])
+    if mancanti:
+        raise ValueError(f"In {percorso} mancano le colonne {sorted(mancanti)}: è l'export della rosa di Leghe?")
+    rosa = []
+    for r in righe:
+        ruolo = (r.get("Ruolo") or "").strip().upper()
+        if ruolo not in RUOLI:
+            continue
+        partite = _numero(r.get("Partite Giocate (a voto)"))
+        rosa.append(
+            GiocatoreRosa(
+                nome=r["Nome"].strip(),
+                ruolo=ruolo,
+                squadra=r["Squadra"].strip(),
+                media_voto=_numero(r.get("Media Voto")),
+                fanta_media=_numero(r.get("Fanta Media")),
+                partite_a_voto=int(partite) if partite is not None else None,
+            )
+        )
+    return rosa
+
+
+def data_export(percorso: Path) -> date | None:
+    """Data dell'export, letta dal nome del file (es. ..._rosa_2026-12-11.csv)."""
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", Path(percorso).name)
+    return date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+
+
+def trova_rosa(cartella: Path) -> Path | None:
+    """L'export CSV più recente nella cartella rosa/, altrimenti rosa.json."""
+    esportati = list((cartella / "rosa").glob("*.csv"))
+    if esportati:
+        return max(esportati, key=lambda p: (data_export(p) or date.min, p.stat().st_mtime))
+    json_ = cartella / "rosa.json"
+    return json_ if json_.exists() else None
+
+
 def leggi_rosa(percorso: Path) -> list[GiocatoreRosa]:
+    if Path(percorso).suffix.lower() == ".csv":
+        return leggi_rosa_csv(percorso)
     dati = json.loads(Path(percorso).read_text(encoding="utf-8"))
     rosa = []
     for ruolo in RUOLI:

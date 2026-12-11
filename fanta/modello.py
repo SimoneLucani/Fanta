@@ -51,7 +51,7 @@ PESO_XG_SQUADRA = 0.5  # gol fatti/subiti e xG fatti/subiti contano metà ciascu
 # quindi la si avvicina a una stima di partenza: la media del ruolo corretta con il rating FotMob.
 VOTO_MEDIO_TITOLARE = 6.0
 MEDIA_VOTO_RUOLO = {"P": 6.05, "D": 6.0, "C": 6.0, "A": 6.0}
-PARTITE_PESO_VOTO = 8
+PARTITE_PESO_VOTO = 18  # con 12 partite la Media Voto di Leghe pesa il 40%
 PESO_RATING = 0.3  # di quanto si sposta il voto di partenza per ogni punto di rating sopra o sotto la media
 PARTITE_PESO_RATING = 3
 
@@ -312,7 +312,7 @@ def _applica_leghe(par: ParametriGiocatore, regole: Regole) -> None:
     """Combina le stime con Media Voto e Fanta Media di Leghe Fantacalcio.
 
     - Voto medio: Media Voto di Leghe, avvicinata al voto di partenza (ruolo e rating FotMob) con il peso
-      di PARTITE_PESO_VOTO partite: con 12 partite conta per circa il 60%.
+      di PARTITE_PESO_VOTO partite: con 12 partite conta per il 40%.
     - Bonus medio a partita (giocatori di movimento): Fanta Media - Media Voto di Leghe, combinato con il bonus
       atteso dalle occasioni (xG, xA, cartellini) con il peso di PARTITE_PESO_BONUS partite: con 12 partite
       metà e metà. I tassi di gol e assist vengono riscalati per dare quel bonus medio.

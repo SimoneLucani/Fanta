@@ -34,7 +34,7 @@ def _parametri(**kw) -> ParametriGiocatore:
 
 
 def test_voto_e_bonus_da_leghe():
-    par = _parametri(media_voto=6.6, fanta_media=7.6, partite_a_voto=1000)  # tante partite: niente restringimento
+    par = _parametri(media_voto=6.6, fanta_media=7.6, partite_a_voto=10000)  # tante partite: niente restringimento
     _applica_leghe(par, REGOLE)
     assert par.fonte_medie == "Leghe"
     assert par.voto_medio == pytest.approx(6.6, abs=0.01)
@@ -66,7 +66,7 @@ def test_bonus_meta_leghe_meta_occasioni_con_12_partite():
 
 
 def test_media_voto_avvicinata_al_voto_di_partenza():
-    par = _parametri(media_voto=6.6, fanta_media=6.6, partite_a_voto=8)
+    par = _parametri(media_voto=6.6, fanta_media=6.6, partite_a_voto=12)
     par.voto_medio = 6.0  # voto di partenza (ruolo e rating)
     _applica_leghe(par, REGOLE)
-    assert par.voto_medio == pytest.approx(6.3)  # 8 partite reali e 8 "di partenza": metà e metà
+    assert par.voto_medio == pytest.approx(6.24)  # con 12 partite la Media Voto di Leghe pesa il 40%

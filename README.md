@@ -14,6 +14,7 @@ Ti consiglia la formazione da schierare al fantacalcio (Classic, Leghe Fantacalc
    ```
 
 3. Metti l'export della rosa di Leghe Fantacalcio nella cartella `rosa/` (vedi sotto).
+4. (Consigliato) Metti la chiave di The Odds API nel file `chiave_odds_api.txt` nella cartella del progetto (vedi "Le quote dei bookmaker").
 
 ### Ogni giornata
 
@@ -29,8 +30,9 @@ Opzioni utili:
 | `--aggiorna` | riscarica tutti i dati, ignorando la cache (utile a ridosso delle partite) |
 | `--simulazioni 20000` | più simulazioni: risultato più stabile, ma più lento |
 | `--rosa file.csv` | usa un file della rosa diverso dal più recente in `rosa/` |
+| `--senza-quote` | non usa le quote dei bookmaker (e non consuma crediti di The Odds API) |
 
-I dati scaricati restano in cache per un po' (probabili formazioni 30 minuti, statistiche 6 ore), così puoi rilanciarlo più volte senza attese.
+I dati scaricati restano in cache per un po' (probabili formazioni 30 minuti, statistiche e quote 6 ore), così puoi rilanciarlo più volte senza attese.
 
 ## La rosa: export di Leghe Fantacalcio
 
@@ -56,6 +58,22 @@ Contiene moduli ammessi, bonus e malus, modificatore difesa e switch. È già im
 - **modificatore difesa**: media dei voti (senza bonus) del portiere e dei 3 migliori difensori, con almeno 4 difensori a voto. Da 6 a 6,49: +1; da 6,5 a 6,99: +3; da 7: +6;
 - bonus e malus: gol +3, assist +1, ammonizione −0,5, espulsione −1, autogol −2, gol subito dal portiere −1, porta inviolata +1, rigore parato +3.
 
+## Le quote dei bookmaker
+
+Le quote sono la stima più precisa disponibile di gol, assist e porta inviolata, quindi il programma le usa come fonte principale. Vengono da [The Odds API](https://the-odds-api.com), gratuita fino a 500 crediti al mese:
+
+- 1X2 e Over/Under di tutte le partite, dai bookmaker europei: da qui i gol attesi di ogni squadra, e quindi porta inviolata e gol subiti;
+- "segna in qualsiasi momento" e "almeno un assist" di ogni giocatore, dai bookmaker americani, solo per le partite delle squadre della tua rosa.
+
+La chiave va nel file `chiave_odds_api.txt` nella cartella del progetto (una riga, solo la chiave), oppure nella variabile d'ambiente `ODDS_API_KEY`. Il file non viene mai salvato su GitHub.
+
+Ogni lancio senza cache costa circa 2 crediti più 2 per ogni partita della rosa (circa 20–25 a giornata). Le quote restano in cache 6 ore; `--aggiorna` le riscarica. Il programma mostra i crediti rimasti. Senza chiave, o con i crediti finiti, funziona lo stesso senza quote e te lo dice negli avvisi.
+
+Come vengono usate:
+- dalle quote si toglie il margine del bookmaker: le probabilità 1X2 e Over/Under sono normalizzate, e i gol attesi di tutti i giocatori quotati di una squadra vengono riportati ai gol attesi della squadra secondo 1X2 e Over/Under;
+- i gol attesi delle squadre pesano per l'80% le quote e per il 20% il modello da statistiche;
+- gol e assist dei giocatori pesano per il 75% le quote e per il 25% il modello (xG, xA e fantamedia di Leghe), così un giocatore che i bookmaker non quotano bene non viene stravolto.
+
 ## Come ragiona
 
 1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio. Per chi non parte titolare si stima anche la probabilità di entrare e prendere voto.
@@ -65,8 +83,9 @@ Contiene moduli ammessi, bonus e malus, modificatore difesa e switch. È già im
    - i gol e gli assist attesi del giocatore;
    - il voto: chi vince prende voti più alti, chi segna anche; portieri e difensori salgono con la porta inviolata e scendono con i gol subiti. Tutto è misurato rispetto a una partita media, quindi una partita facile alza il voto atteso e una difficile lo abbassa;
    - per i portieri: gol subiti, porta inviolata e rigori parati.
-5. **Simulazione**: simula 10.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore.
-6. **Scelta**: per ogni modulo cerca la formazione, l'ordine della panchina e lo switch con la media più alta, poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura.
+5. **Quote dei bookmaker**: gol attesi delle squadre, gol e assist dei giocatori vengono spostati verso le quote (vedi sopra).
+6. **Simulazione**: simula 10.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore.
+7. **Scelta**: per ogni modulo cerca la formazione, l'ordine della panchina e lo switch con la media più alta, poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura.
 
 I valori usati (pesi, effetti sul voto, frequenza dei rigori) sono in cima a `fanta/modello.py` e `fanta/simulazione.py`, con una spiegazione per ognuno.
 
@@ -76,6 +95,7 @@ I valori usati (pesi, effetti sul voto, frequenza dei rigori) sono in cima a `fa
 - **FV se gioca**: fantavoto medio quando prende voto.
 - **FV atteso**: fantavoto medio contando anche le volte in cui non gioca (che valgono 0).
 - **Gol, Assist, Porta inv.** (con `--dettagli`): probabilità che in questa giornata il giocatore segni almeno un gol, faccia almeno un assist o, per i portieri, prenda il bonus porta inviolata. Tengono già conto della probabilità che giochi.
+- **Quota gol, Quota assist** (con `--dettagli`): probabilità secondo i bookmaker, senza margine, se il giocatore gioca da titolare. "-" se non è quotato.
 - **Punteggio atteso**: media della formazione, modificatore compreso. Le sostituzioni dalla panchina sono già conteggiate.
 - **Panchina**: ordine di ingresso per ogni ruolo. Prima vengono i giocatori che, quando prendono voto, rendono di più.
 
@@ -100,6 +120,7 @@ Il codice è nella cartella `fanta/`:
 |---|---|
 | `fonti/sosfanta.py` | lettura delle probabili formazioni da SOS Fanta |
 | `fonti/fotmob.py` | lettura delle statistiche da FotMob |
+| `fonti/quote.py` | quote dei bookmaker da The Odds API |
 | `nomi.py` | abbinamento dei nomi tra le fonti |
 | `modello.py` | stima dei parametri di ogni giocatore |
 | `simulazione.py` | simulazione Monte Carlo |

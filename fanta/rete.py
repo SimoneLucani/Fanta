@@ -17,10 +17,18 @@ USER_AGENT = (
 
 
 class ErroreRete(RuntimeError):
-    pass
+    def __init__(self, messaggio: str, stato: int | None = None):
+        super().__init__(messaggio)
+        self.stato = stato
 
 
-def scarica(url: str, durata_cache_s: int = 3600, usa_cache: bool = True) -> bytes:
+# Intestazioni dell'ultima risposta scaricata davvero (non dalla cache), per indirizzo.
+ULTIME_INTESTAZIONI: dict[str, dict[str, str]] = {}
+
+
+def scarica(
+    url: str, durata_cache_s: int = 3600, usa_cache: bool = True, intestazioni: dict[str, str] | None = None
+) -> bytes:
     """Restituisce il contenuto di `url`, dalla cache se è più recente di `durata_cache_s` secondi."""
     CARTELLA_CACHE.mkdir(exist_ok=True)
     file_cache = CARTELLA_CACHE / hashlib.sha1(url.encode()).hexdigest()
@@ -28,11 +36,12 @@ def scarica(url: str, durata_cache_s: int = 3600, usa_cache: bool = True) -> byt
         return file_cache.read_bytes()
 
     try:
-        risposta = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
+        risposta = requests.get(url, headers={"User-Agent": USER_AGENT, **(intestazioni or {})}, timeout=30)
     except requests.RequestException as e:
         raise ErroreRete(f"Impossibile scaricare {url}: {e}") from e
     if risposta.status_code != 200:
-        raise ErroreRete(f"Impossibile scaricare {url}: risposta HTTP {risposta.status_code}")
+        raise ErroreRete(f"Impossibile scaricare {url}: risposta HTTP {risposta.status_code}", risposta.status_code)
+    ULTIME_INTESTAZIONI[url] = dict(risposta.headers)
 
     contenuto = risposta.content
     # Alcuni file di FotMob sono compressi senza dichiararlo nell'intestazione.

@@ -9,8 +9,10 @@ from pathlib import Path
 
 import numpy as np
 
+from fanta.nomi import chiave_squadra
 from fanta.config import RUOLI, data_export, leggi_regole, leggi_rosa, trova_rosa
 from fanta.fonti.fotmob import scarica_stats
+from fanta.fonti.quote import ErroreQuote, crediti_rimasti, scarica_quote
 from fanta.fonti.sosfanta import Partita, scarica_probabili
 from fanta.modello import ModelloGiornata, costruisci
 from fanta.ottimizzatore import Ottimizzatore, Risultato
@@ -110,7 +112,7 @@ def stampa(risultato: Risultato, modello: ModelloGiornata, mondo: Mondo, partite
         print("\nTUTTA LA ROSA")
         righe = [[
             "Ruolo", "Giocatore", "Squadra", "SOS Fanta", "FotMob", "MV Leghe", "FM Leghe", "Medie da",
-            "Titolare", "Prende voto", "Gol", "Assist", "Porta inv.", "FV se gioca", "FV atteso",
+            "Titolare", "Prende voto", "Gol", "Assist", "Porta inv.", "Quota gol", "Quota assist", "FV se gioca", "FV atteso",
         ]]
         for i, x in sorted(enumerate(g), key=lambda t: (RUOLI.index(t[1].rosa.ruolo), -valore[t[0]])):
             mv, fm = x.rosa.media_voto, x.rosa.fanta_media
@@ -122,13 +124,16 @@ def stampa(risultato: Risultato, modello: ModelloGiornata, mondo: Mondo, partite
                 "-" if portiere else _pct((mondo.gol[i] > 0).mean()),
                 "-" if portiere else _pct((mondo.assist[i] > 0).mean()),
                 _pct(mondo.porta_inviolata[i].mean()) if portiere else "-",
+                _pct(x.p_gol_quote) if x.p_gol_quote is not None else "-",
+                _pct(x.p_assist_quote) if x.p_assist_quote is not None else "-",
                 f"{se_gioca[i]:.1f}", f"{valore[i]:.1f}",
             ])
-        print(_tabella(righe, {5, 6, 8, 9, 10, 11, 12, 13, 14}))
+        print(_tabella(righe, {5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16}))
         print(
             "  Gol, Assist, Porta inv.: probabilità che in questa giornata il giocatore segni almeno un gol, "
             "faccia almeno un assist, o (portieri) prenda il bonus porta inviolata. "
-            "Tengono già conto della probabilità che giochi."
+            "Tengono già conto della probabilità che giochi.\n"
+            "  Quota gol, Quota assist: probabilità secondo i bookmaker (senza margine), se il giocatore gioca."
         )
 
     avvisi = modello.avvisi + [a for x in g for a in x.avvisi]
@@ -149,6 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--simulazioni", type=int, default=10000, help="quante giornate simulare (default: 10000)")
     parser.add_argument("--aggiorna", action="store_true", help="riscarica tutti i dati ignorando la cache")
     parser.add_argument("--dettagli", action="store_true", help="mostra anche la tabella di tutta la rosa")
+    parser.add_argument("--senza-quote", action="store_true", help="non usare le quote dei bookmaker (risparmia crediti)")
     args = parser.parse_args(argv)
 
     if hasattr(sys.stdout, "reconfigure"):
@@ -185,7 +191,31 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Errore: {e}")
         return 1
 
-    modello = costruisci(rosa, probabili, stats, regole)
+    quote, avviso_quote = None, None
+    if not args.senza_quote:
+        print("Scarico le quote dei bookmaker da The Odds API...")
+        squadre_rosa = {chiave_squadra(g.squadra) for g in rosa}
+        servono = {
+            (chiave_squadra(p.casa), chiave_squadra(p.trasferta))
+            for p in probabili.partite
+            if chiave_squadra(p.casa) in squadre_rosa or chiave_squadra(p.trasferta) in squadre_rosa
+        }
+        try:
+            quote = scarica_quote(CARTELLA, servono, usa_cache=not args.aggiorna)
+        except ErroreQuote as e:
+            avviso_quote = f"Quote dei bookmaker non usate: {e}"
+
+    modello = costruisci(rosa, probabili, stats, regole, quote)
+    if avviso_quote:
+        modello.avvisi.append(avviso_quote)
+    elif quote is not None:
+        con_quote = sum(1 for g in modello.giocatori if g.p_gol_quote is not None)
+        partite = sum(1 for s in modello.squadre.values() if s.gol_attesi_quote is not None) // 2
+        crediti = crediti_rimasti()
+        print(
+            f"Quote: {partite} partite su {len(probabili.partite)}, marcatori per {con_quote} giocatori della rosa"
+            + (f" (crediti The Odds API rimasti: {crediti})" if crediti else "")
+        )
     print(f"Simulo {args.simulazioni} giornate e cerco la formazione migliore...")
     mondo = simula(modello, regole, n=args.simulazioni)
     risultato = Ottimizzatore(mondo, modello, regole).migliore()

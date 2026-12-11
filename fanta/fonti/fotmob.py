@@ -35,6 +35,8 @@ class StatSquadra:
     partite: int
     gol_fatti_media: float
     gol_subiti_media: float
+    xg_fatti_media: float | None = None
+    xg_subiti_media: float | None = None
 
 
 @dataclass
@@ -45,6 +47,10 @@ class StatsStagione:
     def media_gol_lega(self) -> float:
         valori = [s.gol_fatti_media for s in self.squadre.values()]
         return sum(valori) / len(valori) if valori else 1.35
+
+    def media_xg_lega(self) -> float:
+        valori = [s.xg_fatti_media for s in self.squadre.values() if s.xg_fatti_media is not None]
+        return sum(valori) / len(valori) if valori else 0.0
 
 
 def trova_stagione(usa_cache: bool = True) -> str:
@@ -109,6 +115,12 @@ def leggi_stats(liste: dict[str, list[dict]]) -> StatsStagione:
             gol_fatti_media=float(r["SubStatValue"]) / partite if partite else float(r["StatValue"]),
             gol_subiti_media=(float(s["SubStatValue"]) / partite if partite else float(s["StatValue"])) if s else 1.35,
         )
+    for nome_lista, campo in (("expected_goals_team", "xg_fatti_media"), ("expected_goals_conceded_team", "xg_subiti_media")):
+        for r in liste.get(nome_lista, []):  # StatValue = xG totali della stagione
+            s = squadre.get(chiave_squadra(r["ParticipantName"]))
+            partite = int(r.get("MatchesPlayed") or 0)
+            if s and partite:
+                setattr(s, campo, float(r["StatValue"]) / partite)
     return StatsStagione(list(giocatori.values()), squadre)
 
 
@@ -123,6 +135,8 @@ LISTE = [
     "rating",
     "goals_team_match",
     "goals_conceded_team_match",
+    "expected_goals_team",
+    "expected_goals_conceded_team",
 ]
 
 

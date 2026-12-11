@@ -9,7 +9,9 @@
     "ammonizione": -0.5,
     "espulsione": -1,
     "gol_subito_portiere": -1,
-    "porta_inviolata": 1
+    "porta_inviolata": 1,
+    "rigore_parato": 3,
+    "autogol": -2
   },
 
   "modificatore_difesa": {

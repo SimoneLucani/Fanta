@@ -54,18 +54,21 @@ Contiene moduli ammessi, bonus e malus, modificatore difesa e switch. È già im
 - sostituzioni automatiche ruolo per ruolo, illimitate, in ordine di panchina, **senza cambio modulo**;
 - **1 switch** tra due giocatori dello stesso ruolo: se il titolare scelto non parte titolare nella partita vera, gioca l'altro;
 - **modificatore difesa**: media dei voti (senza bonus) del portiere e dei 3 migliori difensori, con almeno 4 difensori a voto. Da 6 a 6,49: +1; da 6,5 a 6,99: +3; da 7: +6;
-- bonus e malus: gol +3, assist +1, ammonizione −0,5, espulsione −1, gol subito dal portiere −1, porta inviolata +1.
+- bonus e malus: gol +3, assist +1, ammonizione −0,5, espulsione −1, autogol −2, gol subito dal portiere −1, porta inviolata +1, rigore parato +3.
 
 ## Come ragiona
 
-1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio.
-2. **Media Voto e Fanta Media** dall'export di Leghe Fantacalcio:
-   - il voto medio di ogni giocatore è la sua Media Voto;
-   - il bonus medio a partita è Fanta Media − Media Voto.
-3. **Statistiche della stagione** da [FotMob](https://www.fotmob.com/leagues/55/stats/serie): gol, assist, gol attesi (xG), assist attesi (xA), cartellini e minuti di ogni giocatore, più gol fatti e subiti da ogni squadra. Servono a capire come si compone il bonus di un giocatore (più gol o più assist, quanti cartellini) e quanto cambia in base all'avversario. Il bonus medio resta comunque quello di Leghe. Per i portieri, gol subiti e porta inviolata si calcolano dalla partita.
-4. **Stima per ogni giocatore** del rendimento nella sua partita, tenendo conto della forza dell'avversario e del fattore campo. Chi ha poche partite viene stimato vicino alla media del suo ruolo.
+1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio. Per chi non parte titolare si stima anche la probabilità di entrare e prendere voto.
+2. **Voto medio** da titolare: la Media Voto di Leghe, avvicinata a un voto di partenza (media del ruolo corretta con il rating FotMob). Su poche partite la media voto è in buona parte caso: con 8 partite pesa metà, con 12 circa il 60%, poi sempre di più.
+3. **Bonus medio**: la parte Fanta Media − Media Voto di Leghe, combinata con il bonus atteso dalle occasioni secondo [FotMob](https://www.fotmob.com/leagues/55/stats/serie). Gol e assist si stimano soprattutto da xG e xA, che prevedono i gol futuri meglio dei gol già fatti, e meno dai gol e assist reali. Si tolgono i malus attesi per cartellini e autogol. Con 12 partite il dato di Leghe e quello delle occasioni pesano metà ciascuno; più partite ci sono, più conta Leghe.
+4. **La partita**: la forza di attacco e difesa di ogni squadra (gol e xG, fatti e subiti) e il fattore campo cambiano:
+   - i gol e gli assist attesi del giocatore;
+   - il voto: chi vince prende voti più alti, chi segna anche; portieri e difensori salgono con la porta inviolata e scendono con i gol subiti. Tutto è misurato rispetto a una partita media, quindi una partita facile alza il voto atteso e una difficile lo abbassa;
+   - per i portieri: gol subiti, porta inviolata e rigori parati.
 5. **Simulazione**: simula 10.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore.
-6. **Scelta**: per ogni modulo cerca la formazione, l'ordine della panchina e lo switch con la media più alta, poi sceglie il modulo migliore.
+6. **Scelta**: per ogni modulo cerca la formazione, l'ordine della panchina e lo switch con la media più alta, poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura.
+
+I valori usati (pesi, effetti sul voto, frequenza dei rigori) sono in cima a `fanta/modello.py` e `fanta/simulazione.py`, con una spiegazione per ognuno.
 
 ### Come leggere il risultato
 
@@ -81,7 +84,8 @@ Quando due scelte sono molto vicine (pochi decimi di punto), la differenza è en
 ## Limiti attuali
 
 - Media Voto e Fanta Media vanno aggiornate scaricando un nuovo export da Leghe: non posso leggerle in automatico, perché Fantacalcio.it blocca le richieste automatiche.
-- Rigori, punizioni e rigori parati non sono modellati a parte (i rigori sono compresi negli xG).
+- Chi tira i rigori non è noto: i rigori sono compresi negli xG e nella fantamedia, ma un cambio di rigorista non viene visto. Il malus per rigore sbagliato è compreso solo nella fantamedia di Leghe.
+- Non c'è la forma recente: le medie sono sull'intera stagione.
 - Le probabili si leggono dalla pagina di SOS Fanta e le statistiche dai file di FotMob: se uno dei due siti cambia struttura, il programma avvisa e va aggiornato.
 
 ## Per gli sviluppatori

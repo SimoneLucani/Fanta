@@ -17,9 +17,45 @@ from fanta.modello import MINUTI_DA_SUBENTRATO, ModelloGiornata
 from fanta.nomi import chiave_squadra
 
 P_SENZA_VOTO_DA_TITOLARE = 0.02  # infortunio nei primi minuti, ecc.
-DEVIAZIONE_VOTO_TITOLARE = 0.5
+DEVIAZIONE_VOTO_TITOLARE = 0.45  # variabilità del voto non spiegata da gol, assist e risultato
 DEVIAZIONE_VOTO_SUBENTRATO = 0.25
 VOTO_SUBENTRATO = 6.0
+PESO_PARTITA_SUBENTRATO = 0.5  # chi entra a partita in corso risente meno del risultato
+
+# Come si muove il voto in pagella (senza bonus) in base a quello che succede in partita.
+VOTO_PRIMO_GOL = 1.0
+VOTO_ALTRI_GOL = 0.5
+VOTO_ASSIST = 0.3
+VOTO_ESPULSIONE = -1.5
+VOTO_AUTOGOL = -0.5
+VOTO_VITTORIA = 0.2  # e -0,2 per la sconfitta
+VOTO_GOL_SQUADRA = {"P": 0.0, "D": 0.0, "C": 0.05, "A": 0.1}  # per ogni gol della squadra, fino a 3
+VOTO_PORTA_INVIOLATA = {"P": 0.3, "D": 0.2, "C": 0.05, "A": 0.0}
+VOTO_GOL_SUBITO_OLTRE_IL_PRIMO = {"P": -0.5, "D": -0.2, "C": -0.05, "A": 0.0}
+
+# Rigori contro: circa uno ogni 8 partite, e i portieri ne parano circa uno su cinque.
+P_RIGORE_CONTRO = 0.12
+P_RIGORE_PARATO = 0.2
+
+
+def _effetto_partita(ruolo: str, fatti: np.ndarray, subiti: np.ndarray) -> np.ndarray:
+    """Spostamento del voto dovuto al risultato della squadra."""
+    effetto = VOTO_VITTORIA * np.sign(fatti - subiti)
+    effetto = effetto + VOTO_GOL_SQUADRA[ruolo] * np.minimum(fatti, 3)
+    effetto = effetto + np.where(subiti == 0, VOTO_PORTA_INVIOLATA[ruolo], 0.0)
+    effetto = effetto + VOTO_GOL_SUBITO_OLTRE_IL_PRIMO[ruolo] * np.maximum(subiti - 1, 0)
+    return effetto
+
+
+def _effetto_personale(gol: np.ndarray, assist: np.ndarray, rosso: np.ndarray, autogol: np.ndarray) -> np.ndarray:
+    """Spostamento del voto dovuto a quello che fa il giocatore."""
+    return (
+        VOTO_PRIMO_GOL * np.minimum(gol, 1)
+        + VOTO_ALTRI_GOL * np.maximum(gol - 1, 0)
+        + VOTO_ASSIST * assist
+        + VOTO_ESPULSIONE * rosso
+        + VOTO_AUTOGOL * autogol
+    )
 
 
 @dataclass
@@ -46,6 +82,12 @@ def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | 
 
     # Gol segnati da ogni squadra in ogni simulazione.
     gol_squadra = {c: rng.poisson(s.gol_attesi, n) for c, s in modello.squadre.items()}
+    # Partita "di riferimento" contro un avversario medio, in campo neutro: è la partita tipica in cui il
+    # giocatore ha preso la sua media voto. Gli effetti sul voto si misurano rispetto a questa, così una
+    # partita facile alza il voto atteso e una difficile lo abbassa.
+    riferimento = {
+        c: (rng.poisson(s.gol_fatti_base, n), rng.poisson(s.gol_subiti_base, n)) for c, s in modello.squadre.items()
+    }
 
     # Chi parte titolare: indipendenti, tranne i ballottaggi (ne parte uno solo).
     titolare = np.zeros((k, n), dtype=bool)
@@ -65,6 +107,7 @@ def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | 
     subentra = ~titolare & (rng.random((k, n)) < np.array([[g.p_subentra] for g in giocatori]))
     ha_voto = (titolare & (rng.random((k, n)) >= P_SENZA_VOTO_DA_TITOLARE)) | subentra
 
+    media_gol = float(np.mean([s.gol_fatti_base for s in modello.squadre.values()])) if modello.squadre else 1.35
     voto = np.zeros((k, n))
     fantavoto = np.zeros((k, n))
     gol_giocatore = np.zeros((k, n), dtype=int)
@@ -78,31 +121,35 @@ def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | 
         avversario = chiave_squadra(g.avversario)
         fatti = gol_squadra[chiave]
         subiti = gol_squadra[avversario]
-        # Fattore che lega i gol del giocatore a quelli della squadra nella stessa simulazione.
+        tit = titolare[i]
+        # I gol del giocatore sono legati a quelli della squadra nella stessa simulazione.
         scala = fatti / modello.squadre[chiave].gol_attesi
 
-        minuti = np.where(titolare[i], g.minuti_da_titolare, MINUTI_DA_SUBENTRATO)
-        quota = minuti / 90
+        quota = np.where(tit, g.minuti_da_titolare, MINUTI_DA_SUBENTRATO) / 90
         gol = rng.poisson(g.gol_90 * quota * scala)
         assist = rng.poisson(g.assist_90 * quota * scala)
         giallo = rng.random(n) < g.gialli_90 * quota
         rosso = rng.random(n) < g.rossi_90 * quota
+        autogol = rng.poisson(g.autogol_90 * quota)
 
-        base = np.where(titolare[i], g.voto_medio, VOTO_SUBENTRATO)
-        rumore = rng.normal(0, 1, n) * np.where(titolare[i], DEVIAZIONE_VOTO_TITOLARE, DEVIAZIONE_VOTO_SUBENTRATO)
-        # Chi segna prende un voto più alto. L'effetto è centrato sulla media, così il voto medio
-        # resta quello del giocatore (la Media Voto di Leghe contiene già i voti delle partite con gol).
-        effetto = 0.75 * gol + 0.25 * assist - 1.0 * rosso
-        for gruppo in (titolare[i], ~titolare[i]):
+        # Stessi eventi nella partita di riferimento, per sapere quanto valgono in media.
+        rif_fatti, rif_subiti = riferimento[chiave]
+        rif_quota = np.where(tit, g.minuti_da_titolare, MINUTI_DA_SUBENTRATO) / 90
+        rif_personale = _effetto_personale(
+            rng.poisson(g.gol_90_base * rif_quota), rng.poisson(g.assist_90_base * rif_quota),
+            rng.random(n) < g.rossi_90 * rif_quota, rng.poisson(g.autogol_90 * rif_quota),
+        )
+        rif_partita = _effetto_partita(r, rif_fatti, rif_subiti).mean()
+
+        personale = _effetto_personale(gol, assist, rosso, autogol)
+        for gruppo in (tit, ~tit):  # titolari e subentrati hanno medie diverse
             if gruppo.any():
-                effetto = np.where(gruppo, effetto - effetto[gruppo].mean(), effetto)
-        v = base + rumore + effetto
-        if r in ("P", "D"):
-            peso = 0.5 if r == "P" else 0.25
-            effetto = np.where(subiti == 0, 0.25, 0.0) - peso * np.maximum(subiti - 1, 0)
-            # Centrato sulla media: sposta il voto in base alla partita senza cambiare il voto medio del giocatore.
-            v += effetto - effetto.mean()
-        v = np.clip(np.round(v * 2) / 2, 3.0, 9.0)
+                personale = np.where(gruppo, personale - rif_personale[gruppo].mean(), personale)
+        partita = (_effetto_partita(r, fatti, subiti) - rif_partita) * np.where(tit, 1.0, PESO_PARTITA_SUBENTRATO)
+
+        base = np.where(tit, g.voto_medio, VOTO_SUBENTRATO)
+        rumore = rng.normal(0, 1, n) * np.where(tit, DEVIAZIONE_VOTO_TITOLARE, DEVIAZIONE_VOTO_SUBENTRATO)
+        v = np.clip(np.round((base + rumore + personale + partita) * 2) / 2, 3.0, 9.0)
 
         fv = (
             v
@@ -110,14 +157,23 @@ def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | 
             + regole.bonus_assist * assist
             + regole.malus_ammonizione * (giallo & ~rosso)
             + regole.malus_espulsione * rosso
+            + regole.malus_autogol * autogol
         )
         if r == "P":
-            fv = fv + regole.malus_gol_subito * subiti + regole.bonus_porta_inviolata * ((subiti == 0) & titolare[i])
+            # Più l'avversario attacca, più rigori ci si aspetta contro.
+            forza_avversario = modello.squadre[avversario].gol_attesi / media_gol
+            rigore_parato = tit & (rng.random(n) < P_RIGORE_CONTRO * forza_avversario * P_RIGORE_PARATO)
+            fv = (
+                fv
+                + regole.malus_gol_subito * subiti
+                + regole.bonus_porta_inviolata * ((subiti == 0) & tit)
+                + regole.bonus_rigore_parato * rigore_parato
+            )
 
         voto[i] = np.where(ha_voto[i], v, 0.0)
         fantavoto[i] = np.where(ha_voto[i], fv, 0.0)
         gol_giocatore[i] = np.where(ha_voto[i], gol, 0)
         assist_giocatore[i] = np.where(ha_voto[i], assist, 0)
-        porta_inviolata[i] = ha_voto[i] & titolare[i] & (subiti == 0)
+        porta_inviolata[i] = ha_voto[i] & tit & (subiti == 0)
 
     return Mondo(titolare, ha_voto, voto, fantavoto, gol_giocatore, assist_giocatore, porta_inviolata)

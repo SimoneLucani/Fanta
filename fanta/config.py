@@ -35,6 +35,8 @@ class Regole:
     malus_espulsione: float
     malus_gol_subito: float
     bonus_porta_inviolata: float
+    bonus_rigore_parato: float
+    malus_autogol: float
     modificatore_attivo: bool
     modificatore_difensori_minimi: int
     modificatore_fasce: list[tuple[float, float]]  # (media minima, punti), dalla più alta
@@ -140,6 +142,8 @@ def leggi_regole(percorso: Path) -> Regole:
         malus_espulsione=float(b["espulsione"]),
         malus_gol_subito=float(b["gol_subito_portiere"]),
         bonus_porta_inviolata=float(b.get("porta_inviolata", 0)),
+        bonus_rigore_parato=float(b.get("rigore_parato", 0)),
+        malus_autogol=float(b.get("autogol", 0)),
         modificatore_attivo=bool(mod.get("attivo", False)),
         modificatore_difensori_minimi=int(mod.get("difensori_minimi", 4)),
         modificatore_fasce=fasce,

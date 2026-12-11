@@ -1,0 +1,65 @@
+"""Taratura della simulazione: contro un avversario medio le medie simulate devono tornare a quelle di partenza."""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from fanta.config import GiocatoreRosa, leggi_regole
+from fanta.fonti.sosfanta import Partita
+from fanta.modello import ModelloGiornata, ParametriGiocatore, ParametriSquadra
+from fanta.simulazione import simula
+
+REGOLE = leggi_regole(Path(__file__).parent.parent / "lega.json")
+N = 200_000
+
+
+def _modello(ruolo: str, gol_attesi_a: float = 1.4, gol_attesi_b: float = 1.4) -> ModelloGiornata:
+    partita = Partita("A", "B", None)
+    giocatore = ParametriGiocatore(
+        rosa=GiocatoreRosa("X", ruolo, "A"),
+        partita=partita,
+        squadra_sos="A",
+        in_casa=True,
+        p_titolare=1.0,
+        p_subentra=0.0,
+        gol_90=0.3 * gol_attesi_a / 1.4,
+        assist_90=0.1 * gol_attesi_a / 1.4,
+        gol_90_base=0.3,
+        assist_90_base=0.1,
+        gialli_90=0.2,
+        rossi_90=0.01,
+        autogol_90=0.0,
+        voto_medio=6.3,
+        minuti_da_titolare=90,
+    )
+    squadre = {
+        "a": ParametriSquadra("A", gol_attesi_a, 1.4, 1.4),
+        "b": ParametriSquadra("B", gol_attesi_b, 1.4, 1.4),
+    }
+    return ModelloGiornata([giocatore], squadre, [], [])
+
+
+def test_partita_media_rispetta_le_medie():
+    mondo = simula(_modello("A"), REGOLE, n=N, seme=1)
+    gioca = mondo.ha_voto[0]
+    assert mondo.voto[0][gioca].mean() == pytest.approx(6.3, abs=0.02)
+    bonus_atteso = 3 * 0.3 + 1 * 0.1 - 0.5 * 0.2 - 1 * 0.01
+    bonus = mondo.fantavoto[0][gioca].mean() - mondo.voto[0][gioca].mean()
+    assert bonus == pytest.approx(bonus_atteso, abs=0.03)
+
+
+def test_partita_facile_alza_voto_e_bonus():
+    media = simula(_modello("A"), REGOLE, n=N, seme=1)
+    facile = simula(_modello("A", gol_attesi_a=2.2, gol_attesi_b=0.8), REGOLE, n=N, seme=1)
+    assert facile.voto[0].mean() > media.voto[0].mean() + 0.1
+    assert facile.fantavoto[0].mean() > media.fantavoto[0].mean() + 0.5
+
+
+def test_portiere_partita_facile():
+    media = simula(_modello("P"), REGOLE, n=N, seme=1)
+    facile = simula(_modello("P", gol_attesi_b=0.7), REGOLE, n=N, seme=1)
+    gioca = media.ha_voto[0]
+    assert media.voto[0][gioca].mean() == pytest.approx(6.3, abs=0.02)
+    assert facile.porta_inviolata[0][facile.ha_voto[0]].mean() == pytest.approx(np.exp(-0.7), abs=0.01)
+    assert facile.fantavoto[0].mean() > media.fantavoto[0].mean() + 0.8

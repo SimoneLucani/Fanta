@@ -55,3 +55,18 @@ def test_portiere_solo_voto():
     _applica_leghe(par, REGOLE)
     assert par.voto_medio == pytest.approx(6.4, abs=0.01)
     assert (par.gol_90, par.assist_90) == (0.4, 0.1)
+
+
+def test_bonus_meta_leghe_meta_occasioni_con_12_partite():
+    par = _parametri(media_voto=6.0, fanta_media=7.0, partite_a_voto=12)
+    occasioni = 3 * par.gol_90 + 1 * par.assist_90 - 0.5 * par.gialli_90  # 1.25 - 0.05 = 1.2
+    _applica_leghe(par, REGOLE)
+    bonus = 3 * par.gol_90 + 1 * par.assist_90 - 0.5 * par.gialli_90
+    assert bonus == pytest.approx((1.0 + occasioni) / 2, abs=0.01)
+
+
+def test_media_voto_avvicinata_al_voto_di_partenza():
+    par = _parametri(media_voto=6.6, fanta_media=6.6, partite_a_voto=8)
+    par.voto_medio = 6.0  # voto di partenza (ruolo e rating)
+    _applica_leghe(par, REGOLE)
+    assert par.voto_medio == pytest.approx(6.3)  # 8 partite reali e 8 "di partenza": metà e metà

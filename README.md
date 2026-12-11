@@ -28,7 +28,7 @@ Opzioni utili:
 |---|---|
 | `--dettagli` | mostra anche la tabella di tutta la rosa, con le stime per ogni giocatore |
 | `--aggiorna` | riscarica tutti i dati, ignorando la cache (utile a ridosso delle partite) |
-| `--simulazioni 20000` | più simulazioni: risultato più stabile, ma più lento |
+| `--simulazioni 10000` | meno simulazioni (default 40.000): più veloce, ma meno preciso |
 | `--rosa file.csv` | usa un file della rosa diverso dal più recente in `rosa/` |
 | `--senza-quote` | non usa le quote dei bookmaker (e non consuma crediti di The Odds API) |
 
@@ -84,7 +84,7 @@ Come vengono usate:
    - il voto: chi vince prende voti più alti, chi segna anche; portieri e difensori salgono con la porta inviolata e scendono con i gol subiti. Tutto è misurato rispetto a una partita media, quindi una partita facile alza il voto atteso e una difficile lo abbassa;
    - per i portieri: gol subiti, porta inviolata e rigori parati.
 5. **Quote dei bookmaker**: gol attesi delle squadre, gol e assist dei giocatori vengono spostati verso le quote (vedi sopra).
-6. **Simulazione**: simula 10.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore.
+6. **Simulazione**: simula 40.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore.
 7. **Scelta**: per ogni modulo cerca la formazione, l'ordine della panchina e lo switch con la media più alta, poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura.
 
 I valori usati (pesi, effetti sul voto, frequenza dei rigori) sono in cima a `fanta/modello.py` e `fanta/simulazione.py`, con una spiegazione per ognuno.
@@ -99,7 +99,7 @@ I valori usati (pesi, effetti sul voto, frequenza dei rigori) sono in cima a `fa
 - **Punteggio atteso**: media della formazione, modificatore compreso. Le sostituzioni dalla panchina sono già conteggiate.
 - **Panchina**: ordine di ingresso per ogni ruolo. Prima vengono i giocatori che, quando prendono voto, rendono di più.
 
-Quando due scelte sono molto vicine (pochi decimi di punto), la differenza è entro il margine di incertezza: vanno bene entrambe.
+- **Scelte quasi equivalenti**: i cambi di un titolare (stesso modulo, con lo switch migliore per quel cambio) che costano meno di 0,3 punti. Differenze così piccole sono entro il margine di incertezza: puoi scegliere tu. Ci sono solo giocatori con almeno il 40% di probabilità di partire titolari.
 
 ## Limiti attuali
 

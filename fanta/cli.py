@@ -15,11 +15,12 @@ from fanta.fonti.fotmob import scarica_stats
 from fanta.fonti.quote import ErroreQuote, crediti_rimasti, scarica_quote
 from fanta.fonti.sosfanta import Partita, scarica_probabili
 from fanta.modello import ModelloGiornata, costruisci
-from fanta.ottimizzatore import Ottimizzatore, Risultato
+from fanta.ottimizzatore import SOGLIA_EQUIVALENTE, Alternativa, Ottimizzatore, Risultato
 from fanta.rete import ErroreRete
 from fanta.simulazione import Mondo, simula
 
 CARTELLA = Path(__file__).resolve().parent.parent
+MAX_ALTERNATIVE = 10
 
 try:
     from zoneinfo import ZoneInfo
@@ -62,7 +63,14 @@ def _tabella(righe: list[list[str]], allinea_destra: set[int]) -> str:
     return "\n".join(out)
 
 
-def stampa(risultato: Risultato, modello: ModelloGiornata, mondo: Mondo, partite: list[Partita], dettagli: bool) -> None:
+def stampa(
+    risultato: Risultato,
+    modello: ModelloGiornata,
+    mondo: Mondo,
+    partite: list[Partita],
+    dettagli: bool,
+    alternative: list[Alternativa] | None = None,
+) -> None:
     f, esito = risultato.formazione, risultato.esito
     g = modello.giocatori
     valore = mondo.fantavoto.mean(axis=1)
@@ -108,6 +116,22 @@ def stampa(risultato: Risultato, modello: ModelloGiornata, mondo: Mondo, partite
     altri = sorted(risultato.medie_per_modulo.items(), key=lambda x: -x[1])
     print("\nALTRI MODULI: " + " · ".join(f"{m} {v:.1f}" for m, v in altri))
 
+    if alternative is not None:
+        print(f"\nSCELTE QUASI EQUIVALENTI (meno di {SOGLIA_EQUIVALENTE:.1f} punti in meno: vanno bene anche queste)")
+        if not alternative:
+            print("  Nessuna: con questo modulo ogni cambio costa di più.")
+        for a in alternative[:MAX_ALTERNATIVE]:
+            testo = f"  {g[a.dentro].rosa.nome} al posto di {g[a.fuori].rosa.nome}"
+            if a.switch != f.switch:
+                testo += (
+                    ", con switch " + ", ".join(f"{g[x].rosa.nome} ⇄ {g[y].rosa.nome}" for x, y in a.switch.items())
+                    if a.switch
+                    else ", senza switch"
+                )
+            print(f"{testo}: {a.differenza:+.2f}")
+        if len(alternative) > MAX_ALTERNATIVE:
+            print(f"  ... e altre {len(alternative) - MAX_ALTERNATIVE}")
+
     if dettagli:
         print("\nTUTTA LA ROSA")
         righe = [[
@@ -151,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
         help="file della rosa (default: l'export CSV più recente nella cartella rosa/, altrimenti rosa.json)",
     )
     parser.add_argument("--lega", type=Path, default=CARTELLA / "lega.json", help="file delle regole (default: lega.json)")
-    parser.add_argument("--simulazioni", type=int, default=10000, help="quante giornate simulare (default: 10000)")
+    parser.add_argument("--simulazioni", type=int, default=40000, help="quante giornate simulare (default: 40000)")
     parser.add_argument("--aggiorna", action="store_true", help="riscarica tutti i dati ignorando la cache")
     parser.add_argument("--dettagli", action="store_true", help="mostra anche la tabella di tutta la rosa")
     parser.add_argument("--senza-quote", action="store_true", help="non usare le quote dei bookmaker (risparmia crediti)")
@@ -218,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     print(f"Simulo {args.simulazioni} giornate e cerco la formazione migliore...")
     mondo = simula(modello, regole, n=args.simulazioni)
-    risultato = Ottimizzatore(mondo, modello, regole).migliore()
-    stampa(risultato, modello, mondo, probabili.partite, args.dettagli)
+    ottimizzatore = Ottimizzatore(mondo, modello, regole)
+    risultato = ottimizzatore.migliore()
+    alternative = ottimizzatore.alternative(risultato.formazione)
+    stampa(risultato, modello, mondo, probabili.partite, args.dettagli, alternative)
     return 0

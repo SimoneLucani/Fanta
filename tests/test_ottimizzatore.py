@@ -48,3 +48,25 @@ def test_sceglie_i_migliori_e_lo_switch_sul_ballottaggio():
     in_campo = [x for x in (14, 15) if x in f.titolari["A"]]
     assert len(in_campo) == 1
     assert f.switch == {in_campo[0]: 29 - in_campo[0]}
+
+
+def test_alternative_quasi_equivalenti():
+    n = 2000
+    ruoli = ["P", "P"] + ["D"] * 5 + ["C"] * 5 + ["A"] * 4
+    k = len(ruoli)
+    titolare = np.ones((k, n), dtype=bool)
+    fantavoto = np.full((k, n), 6.0)
+    voto = np.full((k, n), 6.0)
+    fantavoto[12:15] = 8.0  # tre attaccanti forti...
+    fantavoto[15] = 7.9  # ...e un quarto quasi uguale: è un'alternativa equivalente
+    fantavoto[1] = 4.0  # portiere di riserva scarso: non è un'alternativa
+    titolare[11] = False  # centrocampista che non gioca: non è un'alternativa, anche con lo switch
+    modello = _modello(ruoli)
+    for i, g in enumerate(modello.giocatori):
+        g.p_titolare = 0.0 if i == 11 else 0.95
+    mondo = Mondo(titolare, titolare.copy(), voto, fantavoto * titolare)
+    ott = Ottimizzatore(mondo, modello, REGOLE)
+    f = ott.migliore().formazione
+    alternative = ott.alternative(f)
+    assert {(a.dentro, round(a.differenza, 2)) for a in alternative if a.dentro == 15} == {(15, -0.1)}
+    assert all(a.dentro not in (1, 11) for a in alternative)

@@ -20,6 +20,19 @@ from fanta.punteggio import Esito, Formazione, calcola
 from fanta.simulazione import Mondo
 
 MAX_GIRI = 15
+SOGLIA_EQUIVALENTE = 0.3  # punti: sotto questa differenza due scelte sono di fatto equivalenti
+# Tra le alternative solo chi ha almeno questa probabilità di partire titolare: mettere titolare chi non
+# gioca, con lo switch su chi gioca, "vale" uguale ma non è una scelta vera.
+TITOLARE_MINIMO_ALTERNATIVA = 0.4
+INCERTO = 0.9  # i titolari sotto questa probabilità sono quelli su cui ha senso lo switch
+
+
+@dataclass
+class Alternativa:
+    fuori: int  # titolare della formazione consigliata
+    dentro: int  # chi entra al suo posto
+    switch: dict[int, int]  # lo switch migliore con il cambio
+    differenza: float  # punti attesi rispetto alla formazione consigliata (negativa)
 
 
 @dataclass
@@ -129,3 +142,39 @@ class Ottimizzatore:
             raise ValueError("La rosa non ha abbastanza giocatori per nessuno dei moduli ammessi.")
         nome, (f, _) = max(risultati.items(), key=lambda x: x[1][1])
         return Risultato(f, calcola(self.mondo, f, self.regole), {k: v[1] for k, v in risultati.items()})
+
+    def alternative(self, f: Formazione, soglia: float = SOGLIA_EQUIVALENTE) -> list[Alternativa]:
+        """Cambi di un titolare, con lo stesso modulo, che costano meno di `soglia` punti.
+
+        Per ogni cambio si prova nessuno switch, lo switch della formazione consigliata (se vale ancora) e
+        ogni switch da un titolare incerto a una riserva del suo ruolo, compreso quello dal nuovo titolare
+        a quello uscito (es. "gioca Rowe, se non parte gioca Cristante").
+        """
+        base = self.media(f)
+        trovate = []
+        for r in RUOLI:
+            for s in f.titolari[r]:
+                for c in self.per_ruolo[r]:
+                    if c in f.titolari[r] or self.modello.giocatori[c].p_titolare < TITOLARE_MINIMO_ALTERNATIVA:
+                        continue
+                    titolari = {k: list(v) for k, v in f.titolari.items()}
+                    titolari[r] = [c if x == s else x for x in titolari[r]]
+                    panchina = self._panchina(titolari)
+                    possibili = [{}]
+                    vecchio = {a: b for a, b in f.switch.items() if a != s and b != c}
+                    if vecchio:
+                        possibili.append(vecchio)
+                    if self.regole.switch_massimo > 0:
+                        for r2 in RUOLI:
+                            for t in titolari[r2]:
+                                if self.modello.giocatori[t].p_titolare < INCERTO:
+                                    possibili += [{t: b} for b in panchina[r2] if self.p_voto[b] > 0.01]
+                        possibili.append({c: s})
+                    migliore = max(
+                        ((self.media(Formazione(f.modulo, titolari, panchina, sw)), sw) for sw in possibili),
+                        key=lambda x: x[0],
+                    )
+                    if base - migliore[0] < soglia:
+                        trovate.append(Alternativa(s, c, migliore[1], migliore[0] - base))
+        trovate.sort(key=lambda a: a.differenza, reverse=True)
+        return trovate

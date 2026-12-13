@@ -8,13 +8,11 @@ Il consiglio si può aprire sul telefono come una app: una pagina web che GitHub
 
 **Come funziona.** Tre volte al giorno (alle 7:17, 12:17 e 17:17), GitHub fa partire il programma sui suoi computer (`.github/workflows/consiglio.yml`) e pubblica il risultato su `https://simonelucani.github.io/Fanta/`. Il programma riparte anche quando carichi una nuova rosa, oppure quando lo chiedi tu.
 
-**Da fare una volta sola**, dal sito di GitHub:
+**Da fare una volta sola**, dal sito di GitHub: *Settings → Secrets and variables → Actions → New repository secret*, nome `ODDS_API_KEY`, valore la chiave di The Odds API. Senza, il consiglio funziona lo stesso ma senza quote.
 
-1. Il workflow deve essere sul ramo `main`: unisci il ramo `claude/consiglio-formazione-mvp` in `main` con una pull request.
-2. *Settings → Pages*: in **Source** scegli **GitHub Actions**.
-3. *Settings → Secrets and variables → Actions → New repository secret*: nome `ODDS_API_KEY`, valore la chiave di The Odds API.
-4. *Actions → Consiglio formazione → Run workflow* per il primo calcolo (circa 2 minuti).
-5. Apri `https://simonelucani.github.io/Fanta/` sul telefono e aggiungila alla schermata Home: su iPhone, in Safari, *Condividi → Aggiungi alla schermata Home*; su Android, in Chrome, *⋮ → Aggiungi a schermata Home*. Si apre come una app e mostra l'ultimo consiglio anche senza rete.
+La pagina viene pubblicata dal ramo `gh-pages`, che il workflow riscrive a ogni giro. Se un giorno non si aprisse, controlla *Settings → Pages*: **Deploy from a branch**, ramo `gh-pages`, cartella `/ (root)`.
+
+Per installarla sul telefono apri `https://simonelucani.github.io/Fanta/` e aggiungila alla schermata Home: su iPhone, in Safari, *Condividi → Aggiungi alla schermata Home*; su Android, in Chrome, *⋮ → Aggiungi a schermata Home*. Si apre come una app e mostra l'ultimo consiglio anche senza rete.
 
 **Ogni settimana**: carica il nuovo export della rosa di Leghe nella cartella `rosa/` del repository. Dal telefono puoi usare il link *Carica un nuovo export della rosa* in fondo alla pagina. Il consiglio si ricalcola da solo. Per aggiornarlo subito, usa il link *Aggiorna adesso* in fondo alla pagina.
 

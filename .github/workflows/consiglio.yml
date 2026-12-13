@@ -1,4 +1,4 @@
-# Calcola il consiglio e lo pubblica come pagina web (GitHub Pages), da aprire sul telefono.
+# Calcola il consiglio e lo pubblica come pagina web (GitHub Pages, dal ramo gh-pages), da aprire sul telefono.
 # Parte da solo tre volte al giorno, quando cambia la rosa o il programma, oppure a mano (Run workflow).
 name: Consiglio formazione
 
@@ -11,9 +11,7 @@ on:
     paths: ["rosa/**", "rosa.json", "lega.json", "fanta/**", "requirements.txt", ".github/workflows/consiglio.yml"]
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write # per pubblicare la pagina sul ramo gh-pages
 
 concurrency:
   group: consiglio
@@ -23,9 +21,6 @@ jobs:
   consiglio:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment:
-      name: github-pages
-      url: ${{ steps.pubblica.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,12 +57,15 @@ jobs:
           path: .cache
           key: dati-${{ github.run_id }}
 
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: sito
-
+      # La pagina va sul ramo gh-pages, sempre con un solo commit: GitHub Pages la pubblica da lì.
       - name: Pubblica la pagina
-        id: pubblica
-        uses: actions/deploy-pages@v4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd sito
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Consiglio aggiornato"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

@@ -1,0 +1,349 @@
+{
+  "_nota": "Generato da strumenti/taratura.py con i voti ufficiali delle stagioni passate: non modificare a mano.",
+  "dati": {
+    "fonte": "https://github.com/LMRuggiero/storicovoti (voti di Fantacalcio.it e risultati di Serie A)",
+    "versione": "7fc3e21",
+    "stagioni": [
+      "2021-22",
+      "2022-23",
+      "2023-24",
+      "2024-25"
+    ],
+    "giornate": 137,
+    "voti": 38633,
+    "generato": "2026-12-13"
+  },
+  "voto": {
+    "media_ruolo": {
+      "P": 6.17,
+      "D": 5.904,
+      "C": 6.02,
+      "A": 6.08
+    },
+    "deviazione": {
+      "P": 0.452,
+      "D": 0.39,
+      "C": 0.343,
+      "A": 0.32
+    },
+    "deviazione_osservata": {
+      "P": 0.475,
+      "D": 0.417,
+      "C": 0.372,
+      "A": 0.352
+    },
+    "effetti": {
+      "P": {
+        "assist": 0.358,
+        "ammonizione": -0.048,
+        "espulsione": -0.893,
+        "autogol": -0.102,
+        "rigore_parato": 0.827,
+        "vittoria": 0.015,
+        "sconfitta": -0.017,
+        "gol_squadra": 0.004,
+        "porta_inviolata": 0.141,
+        "gol_subiti_oltre_primo": -0.157,
+        "casa": -0.065
+      },
+      "D": {
+        "primo_gol": 0.882,
+        "altri_gol": 1.112,
+        "di_cui_rigore": -0.099,
+        "assist": 0.509,
+        "ammonizione": -0.077,
+        "espulsione": -1.017,
+        "autogol": -0.57,
+        "rigore_sbagliato": -0.896,
+        "vittoria": 0.046,
+        "sconfitta": -0.063,
+        "gol_squadra": 0.068,
+        "porta_inviolata": 0.201,
+        "gol_subiti_oltre_primo": -0.216,
+        "casa": 0.004
+      },
+      "C": {
+        "primo_gol": 0.969,
+        "altri_gol": 0.739,
+        "di_cui_rigore": -0.087,
+        "assist": 0.548,
+        "ammonizione": -0.059,
+        "espulsione": -0.965,
+        "autogol": -0.594,
+        "rigore_sbagliato": -0.729,
+        "vittoria": 0.055,
+        "sconfitta": -0.045,
+        "gol_squadra": 0.081,
+        "porta_inviolata": 0.102,
+        "gol_subiti_oltre_primo": -0.112,
+        "casa": 0.014
+      },
+      "A": {
+        "primo_gol": 1.074,
+        "altri_gol": 0.67,
+        "di_cui_rigore": -0.108,
+        "assist": 0.59,
+        "ammonizione": -0.024,
+        "espulsione": -0.873,
+        "autogol": -0.804,
+        "rigore_sbagliato": -0.642,
+        "vittoria": 0.044,
+        "sconfitta": -0.042,
+        "gol_squadra": 0.094,
+        "porta_inviolata": 0.039,
+        "gol_subiti_oltre_primo": -0.064,
+        "casa": 0.02
+      }
+    },
+    "errori_standard": {
+      "P": {
+        "assist": 0.184,
+        "ammonizione": 0.049,
+        "espulsione": 0.219,
+        "autogol": 0.155,
+        "rigore_parato": 0.058,
+        "vittoria": 0.033,
+        "sconfitta": 0.032,
+        "gol_squadra": 0.016,
+        "porta_inviolata": 0.029,
+        "gol_subiti_oltre_primo": 0.014,
+        "casa": 0.019
+      },
+      "D": {
+        "primo_gol": 0.019,
+        "altri_gol": 0.148,
+        "di_cui_rigore": 0.113,
+        "assist": 0.018,
+        "ammonizione": 0.01,
+        "espulsione": 0.037,
+        "autogol": 0.048,
+        "rigore_sbagliato": 0.142,
+        "vittoria": 0.013,
+        "sconfitta": 0.012,
+        "gol_squadra": 0.006,
+        "porta_inviolata": 0.011,
+        "gol_subiti_oltre_primo": 0.005,
+        "casa": 0.007
+      },
+      "C": {
+        "primo_gol": 0.013,
+        "altri_gol": 0.045,
+        "di_cui_rigore": 0.037,
+        "assist": 0.012,
+        "ammonizione": 0.009,
+        "espulsione": 0.041,
+        "autogol": 0.102,
+        "rigore_sbagliato": 0.071,
+        "vittoria": 0.012,
+        "sconfitta": 0.011,
+        "gol_squadra": 0.006,
+        "porta_inviolata": 0.01,
+        "gol_subiti_oltre_primo": 0.005,
+        "casa": 0.006
+      },
+      "A": {
+        "primo_gol": 0.012,
+        "altri_gol": 0.025,
+        "di_cui_rigore": 0.026,
+        "assist": 0.015,
+        "ammonizione": 0.013,
+        "espulsione": 0.066,
+        "autogol": 0.137,
+        "rigore_sbagliato": 0.045,
+        "vittoria": 0.015,
+        "sconfitta": 0.014,
+        "gol_squadra": 0.007,
+        "porta_inviolata": 0.013,
+        "gol_subiti_oltre_primo": 0.006,
+        "casa": 0.008
+      }
+    },
+    "compagni": {
+      "covarianza": 0.0054,
+      "correlazione": 0.0352
+    }
+  },
+  "partita": {
+    "gol_a_partita": 1.3437,
+    "fattore_casa": 1.0761,
+    "fattore_trasferta": 0.9239,
+    "rigori_a_partita": 0.168,
+    "rigori_segnati": 0.7734,
+    "rigori_parati": 0.1569,
+    "assist_per_gol": 0.626,
+    "partite": 1369
+  },
+  "tassi_a_presenza": {
+    "P": {
+      "gol": 0.0,
+      "assist": 0.0025,
+      "ammonizioni": 0.039,
+      "espulsioni": 0.0022,
+      "autogol": 0.0036,
+      "rigori_sbagliati": 0.0,
+      "senza_voto": 0.0043
+    },
+    "D": {
+      "gol": 0.036,
+      "assist": 0.0401,
+      "ammonizioni": 0.162,
+      "espulsioni": 0.009,
+      "autogol": 0.0054,
+      "rigori_sbagliati": 0.0006,
+      "senza_voto": 0.0794
+    },
+    "C": {
+      "gol": 0.0801,
+      "assist": 0.0655,
+      "ammonizioni": 0.1452,
+      "espulsioni": 0.0058,
+      "autogol": 0.0009,
+      "rigori_sbagliati": 0.0019,
+      "senza_voto": 0.095
+    },
+    "A": {
+      "gol": 0.1974,
+      "assist": 0.0739,
+      "ammonizioni": 0.0998,
+      "espulsioni": 0.0035,
+      "autogol": 0.0008,
+      "rigori_sbagliati": 0.0074,
+      "senza_voto": 0.1355
+    }
+  },
+  "verifica": {
+    "addestramento": [
+      "2021-22",
+      "2022-23"
+    ],
+    "verifica": [
+      "2023-24",
+      "2024-25"
+    ],
+    "voti_verifica": 17169,
+    "errore_media_ruolo": 0.3548,
+    "media_giocatore": {
+      "6": 1.64,
+      "9": 2.12,
+      "12": 2.28,
+      "15": 2.32,
+      "18": 2.29,
+      "25": 2.15,
+      "35": 1.92
+    },
+    "partita_vecchi_numeri": 0.88,
+    "partita_numeri_dai_dati": 2.94,
+    "apprendimento_automatico": {
+      "lineare": 3.75,
+      "gradient_boosting": 2.68
+    }
+  },
+  "rating": {
+    "_nota": "Rating FotMob: scarto della media di ogni ruolo dalla media di tutti, e peso nel voto di partenza.",
+    "scarto_ruolo": {
+      "P": -0.137,
+      "D": 0.018,
+      "C": 0.055,
+      "A": -0.069
+    },
+    "peso": {
+      "P": 0.1,
+      "D": 0.3,
+      "C": 0.3,
+      "A": 0.4
+    },
+    "giocatori_abbinati": "2258 su 2316",
+    "stagioni": [
+      "2021-22",
+      "2022-23",
+      "2023-24",
+      "2024-25"
+    ],
+    "verifica": {
+      "P": {
+        "voti": 1990,
+        "con_rating": 1167,
+        "senza_rating": 0.45,
+        "peso_migliore": 0.53,
+        "per_peso": {
+          "0.0": 0.45,
+          "0.05": 0.5,
+          "0.1": 0.53,
+          "0.15": 0.53,
+          "0.2": 0.52,
+          "0.25": 0.48,
+          "0.3": 0.41,
+          "0.35": 0.33,
+          "0.4": 0.22,
+          "0.45": 0.09,
+          "0.5": -0.06,
+          "0.55": -0.23,
+          "0.6": -0.43
+        }
+      },
+      "D": {
+        "voti": 10195,
+        "con_rating": 5495,
+        "senza_rating": 2.4,
+        "peso_migliore": 2.77,
+        "per_peso": {
+          "0.0": 2.4,
+          "0.05": 2.5,
+          "0.1": 2.59,
+          "0.15": 2.66,
+          "0.2": 2.71,
+          "0.25": 2.75,
+          "0.3": 2.77,
+          "0.35": 2.77,
+          "0.4": 2.76,
+          "0.45": 2.73,
+          "0.5": 2.68,
+          "0.55": 2.62,
+          "0.6": 2.54
+        }
+      },
+      "C": {
+        "voti": 10315,
+        "con_rating": 5491,
+        "senza_rating": 3.09,
+        "peso_migliore": 3.6,
+        "per_peso": {
+          "0.0": 3.09,
+          "0.05": 3.24,
+          "0.1": 3.36,
+          "0.15": 3.46,
+          "0.2": 3.53,
+          "0.25": 3.58,
+          "0.3": 3.6,
+          "0.35": 3.6,
+          "0.4": 3.57,
+          "0.45": 3.52,
+          "0.5": 3.44,
+          "0.55": 3.33,
+          "0.6": 3.21
+        }
+      },
+      "A": {
+        "voti": 5479,
+        "con_rating": 2706,
+        "senza_rating": 2.42,
+        "peso_migliore": 3.37,
+        "per_peso": {
+          "0.0": 2.42,
+          "0.05": 2.65,
+          "0.1": 2.84,
+          "0.15": 3.0,
+          "0.2": 3.13,
+          "0.25": 3.24,
+          "0.3": 3.31,
+          "0.35": 3.36,
+          "0.4": 3.37,
+          "0.45": 3.36,
+          "0.5": 3.31,
+          "0.55": 3.24,
+          "0.6": 3.14
+        }
+      }
+    }
+  }
+}

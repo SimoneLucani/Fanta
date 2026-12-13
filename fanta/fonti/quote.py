@@ -30,6 +30,7 @@ REGIONI_GIOCATORI = "us"
 MERCATI_GIOCATORI = "player_goal_scorer_anytime,player_assists"
 DURATA_CACHE_S = 6 * 3600
 FILE_CHIAVE = "chiave_odds_api.txt"
+CREDITI_MINIMI = 10  # sotto questa riserva non si scaricano più le quote dei marcatori
 
 
 class ErroreQuote(RuntimeError):
@@ -186,12 +187,18 @@ def leggi_giocatori(evento: dict) -> list[QuoteGiocatore]:
 # --- Download -----------------------------------------------------------------------------------------
 
 
-def _scarica_json(url: str, chiave: str | None, usa_cache: bool):
+def _scarica_json(url: str, chiave: str | None, usa_cache: bool, durata_s: float, solo_cache: bool = False):
     try:
         contenuto = scarica(
-            url, durata_cache_s=DURATA_CACHE_S, usa_cache=usa_cache, intestazioni={"x-api-key": chiave} if chiave else None
+            url,
+            durata_cache_s=durata_s,
+            usa_cache=usa_cache,
+            intestazioni={"x-api-key": chiave} if chiave else None,
+            solo_cache=solo_cache,
         )
     except ErroreRete as e:
+        if solo_cache:
+            raise ErroreQuote("Nessuna quota salvata in precedenza.") from e
         if e.stato == 401:
             raise ErroreQuote(
                 f"The Odds API rifiuta la chiave (o manca): mettila nel file {FILE_CHIAVE} o nella variabile ODDS_API_KEY."
@@ -210,29 +217,49 @@ def crediti_rimasti() -> str | None:
     return None
 
 
-def scarica_quote(cartella: Path, servono: set[tuple[str, str]] | None = None, usa_cache: bool = True) -> list[QuotePartita]:
+def scarica_quote(
+    cartella: Path,
+    servono: set[tuple[str, str]] | None = None,
+    usa_cache: bool = True,
+    durata_s: float = DURATA_CACHE_S,
+    solo_cache: bool = False,
+    avvisi: list[str] | None = None,
+) -> list[QuotePartita]:
     """Quote delle partite di Serie A in programma. `servono` limita le quote dei giocatori alle partite
-    indicate come coppie (casa, trasferta) di chiavi squadra, per risparmiare crediti."""
+    indicate come coppie (casa, trasferta) di chiavi squadra, per risparmiare crediti. Con `solo_cache`
+    non spende crediti: usa le ultime quote salvate. Se i crediti stanno finendo, le quote dei giocatori
+    non vengono più scaricate (restano quelle salvate) e lo si scrive in `avvisi`."""
     from fanta.nomi import chiave_squadra
 
-    chiave = chiave_api(cartella)
+    chiave = None if solo_cache else chiave_api(cartella)
     partite = leggi_partite(
         _scarica_json(
             f"{URL_BASE}/odds?regions={REGIONI_PARTITE}&markets={MERCATI_PARTITE}&oddsFormat=decimal&dateFormat=iso",
             chiave,
             usa_cache,
+            durata_s,
+            solo_cache,
         )
     )
-    for q in partite:
-        coppia = (chiave_squadra(q.casa), chiave_squadra(q.trasferta))
-        if servono is not None and coppia not in servono:
-            continue
+    da_scaricare = [
+        q for q in partite if servono is None or (chiave_squadra(q.casa), chiave_squadra(q.trasferta)) in servono
+    ]
+    crediti = crediti_rimasti()
+    risparmio = not solo_cache and crediti is not None and int(crediti) < CREDITI_MINIMI + 2 * len(da_scaricare)
+    if risparmio and avvisi is not None:
+        avvisi.append(
+            f"Restano solo {crediti} crediti di The Odds API: le quote dei marcatori non vengono più aggiornate "
+            "(si usano quelle salvate, se ci sono). I crediti si ricaricano all'inizio del mese."
+        )
+    for q in da_scaricare:
         try:
             evento = _scarica_json(
                 f"{URL_BASE}/events/{q.id}/odds?regions={REGIONI_GIOCATORI}&markets={MERCATI_GIOCATORI}"
                 "&oddsFormat=decimal&dateFormat=iso",
                 chiave,
                 usa_cache,
+                durata_s,
+                solo_cache or risparmio,
             )
         except ErroreQuote:
             continue  # le quote dei giocatori di una partita possono mancare: si va avanti con le altre

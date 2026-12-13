@@ -25,6 +25,12 @@
     ]
   },
 
+  "soglie_gol": {
+    "_nota": "Punti per il primo gol al fantacalcio, poi un gol ogni tanti punti. Solo informativo: la formazione consigliata è quella che fa più punti.",
+    "primo_gol": 66,
+    "ogni": 6
+  },
+
   "switch": {
     "_nota": "Uno switch tra un titolare e una riserva dello stesso ruolo: se il titolare non parte titolare nella partita vera, entra la riserva. Il modulo non cambia.",
     "massimo": 1

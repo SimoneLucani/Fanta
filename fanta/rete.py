@@ -27,11 +27,20 @@ ULTIME_INTESTAZIONI: dict[str, dict[str, str]] = {}
 
 
 def scarica(
-    url: str, durata_cache_s: int = 3600, usa_cache: bool = True, intestazioni: dict[str, str] | None = None
+    url: str,
+    durata_cache_s: float = 3600,
+    usa_cache: bool = True,
+    intestazioni: dict[str, str] | None = None,
+    solo_cache: bool = False,
 ) -> bytes:
-    """Restituisce il contenuto di `url`, dalla cache se è più recente di `durata_cache_s` secondi."""
+    """Restituisce il contenuto di `url`, dalla cache se è più recente di `durata_cache_s` secondi.
+    Con `solo_cache` non scarica mai: usa la copia in cache, di qualunque età, o dà errore."""
     CARTELLA_CACHE.mkdir(exist_ok=True)
     file_cache = CARTELLA_CACHE / hashlib.sha1(url.encode()).hexdigest()
+    if solo_cache:
+        if file_cache.exists():
+            return file_cache.read_bytes()
+        raise ErroreRete(f"{url} non è in cache")
     if usa_cache and file_cache.exists() and time.time() - file_cache.stat().st_mtime < durata_cache_s:
         return file_cache.read_bytes()
 

@@ -41,6 +41,14 @@ class Regole:
     modificatore_difensori_minimi: int
     modificatore_fasce: list[tuple[float, float]]  # (media minima, punti), dalla più alta
     switch_massimo: int
+    soglia_primo_gol: float = 66  # punti per il primo gol al fantacalcio
+    punti_per_gol: float = 6  # poi un gol ogni tanti punti
+
+    def gol_fanta(self, punti):
+        """Gol al fantacalcio corrispondenti ai punti (funziona anche su array numpy)."""
+        import numpy as np
+
+        return np.maximum(0, np.floor((np.asarray(punti) - self.soglia_primo_gol) / self.punti_per_gol) + 1)
 
 
 def _numero(testo: str | None) -> float | None:
@@ -148,4 +156,6 @@ def leggi_regole(percorso: Path) -> Regole:
         modificatore_difensori_minimi=int(mod.get("difensori_minimi", 4)),
         modificatore_fasce=fasce,
         switch_massimo=int(dati.get("switch", {}).get("massimo", 0)),
+        soglia_primo_gol=float(dati.get("soglie_gol", {}).get("primo_gol", 66)),
+        punti_per_gol=float(dati.get("soglie_gol", {}).get("ogni", 6)),
     )

@@ -2,7 +2,25 @@
 
 Ti consiglia la formazione da schierare al fantacalcio (Classic, Leghe Fantacalcio) per la prossima giornata di Serie A, scegliendo dalla tua rosa la formazione con il **punteggio atteso più alto**.
 
-## Come si usa
+## Sul telefono
+
+Il consiglio si può aprire sul telefono come una app: una pagina web che GitHub aggiorna da solo, senza bisogno di tenere acceso il computer.
+
+**Come funziona.** Tre volte al giorno (alle 7:17, 12:17 e 17:17), GitHub fa partire il programma sui suoi computer (`.github/workflows/consiglio.yml`) e pubblica il risultato su `https://simonelucani.github.io/Fanta/`. Il programma riparte anche quando carichi una nuova rosa, oppure quando lo chiedi tu.
+
+**Da fare una volta sola**, dal sito di GitHub:
+
+1. Il workflow deve essere sul ramo `main`: unisci il ramo `claude/consiglio-formazione-mvp` in `main` con una pull request.
+2. *Settings → Pages*: in **Source** scegli **GitHub Actions**.
+3. *Settings → Secrets and variables → Actions → New repository secret*: nome `ODDS_API_KEY`, valore la chiave di The Odds API.
+4. *Actions → Consiglio formazione → Run workflow* per il primo calcolo (circa 2 minuti).
+5. Apri `https://simonelucani.github.io/Fanta/` sul telefono e aggiungila alla schermata Home: su iPhone, in Safari, *Condividi → Aggiungi alla schermata Home*; su Android, in Chrome, *⋮ → Aggiungi a schermata Home*. Si apre come una app e mostra l'ultimo consiglio anche senza rete.
+
+**Ogni settimana**: carica il nuovo export della rosa di Leghe nella cartella `rosa/` del repository. Dal telefono puoi usare il link *Carica un nuovo export della rosa* in fondo alla pagina. Il consiglio si ricalcola da solo. Per aggiornarlo subito, usa il link *Aggiorna adesso* in fondo alla pagina.
+
+Il repository è pubblico, quindi anche la pagina lo è: chi ha il link vede la tua formazione. La chiave di The Odds API invece resta segreta.
+
+## Sul computer
 
 ### La prima volta
 
@@ -31,6 +49,9 @@ Opzioni utili:
 | `--simulazioni 10000` | meno simulazioni (default 40.000): più veloce, ma meno preciso |
 | `--rosa file.csv` | usa un file della rosa diverso dal più recente in `rosa/` |
 | `--senza-quote` | non usa le quote dei bookmaker (e non consuma crediti di The Odds API) |
+| `--pagina sito` | scrive anche la pagina web (quella del telefono) nella cartella `sito/` |
+| `--quote-ogni 12` | riscarica le quote solo se le ultime hanno più di 12 ore (default 6) |
+| `--quote-giorni-prima 2` | scarica le quote solo negli ultimi 2 giorni prima della giornata (default 4) |
 
 I dati scaricati restano in cache per un po' (probabili formazioni 30 minuti, statistiche e quote 6 ore), così puoi rilanciarlo più volte senza attese.
 
@@ -67,7 +88,12 @@ Le quote sono la stima più precisa disponibile di gol, assist e porta inviolata
 
 La chiave va nel file `chiave_odds_api.txt` nella cartella del progetto (una riga, solo la chiave), oppure nella variabile d'ambiente `ODDS_API_KEY`. Il file non viene mai salvato su GitHub.
 
-Ogni lancio senza cache costa circa 2 crediti più 2 per ogni partita della rosa (circa 20–25 a giornata). Le quote restano in cache 6 ore; `--aggiorna` le riscarica. Il programma mostra i crediti rimasti. Senza chiave, o con i crediti finiti, funziona lo stesso senza quote e te lo dice negli avvisi.
+Ogni download costa circa 2 crediti più 2 per ogni partita della rosa (circa 20–25). Per non sprecarli:
+- le quote restano in cache 6 ore (sul telefono 20); `--aggiorna` le riscarica;
+- non si scaricano se la prima partita della giornata è lontana (più di 4 giorni; sul telefono 2 e mezzo), né a giornata iniziata, quando la formazione è già consegnata: si usano le ultime salvate;
+- se restano pochi crediti si scaricano solo le quote delle partite (2 crediti), non quelle dei marcatori.
+
+Il programma mostra i crediti rimasti. Senza chiave, o con i crediti finiti, funziona lo stesso senza quote e te lo dice negli avvisi.
 
 Come vengono usate:
 - dalle quote si toglie il margine del bookmaker: le probabilità 1X2 e Over/Under sono normalizzate, e i gol attesi di tutti i giocatori quotati di una squadra vengono riportati ai gol attesi della squadra secondo 1X2 e Over/Under;
@@ -84,8 +110,8 @@ Come vengono usate:
    - il voto: chi vince prende voti più alti, chi segna anche; portieri e difensori salgono con la porta inviolata e scendono con i gol subiti. Tutto è misurato rispetto a una partita media, quindi una partita facile alza il voto atteso e una difficile lo abbassa;
    - per i portieri: gol subiti, porta inviolata e rigori parati.
 5. **Quote dei bookmaker**: gol attesi delle squadre, gol e assist dei giocatori vengono spostati verso le quote (vedi sopra).
-6. **Simulazione**: simula 40.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore.
-7. **Scelta**: per ogni modulo cerca la formazione, l'ordine della panchina e lo switch con la media più alta, poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura.
+6. **Simulazione**: simula 40.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore. I gol e gli assist di ogni giocatore vengono dai gol della sua squadra nella stessa simulazione: non segna mai più della squadra, e quando la squadra vince largo è più facile che abbia segnato.
+7. **Scelta**: per ogni modulo cerca la formazione e lo switch con la media più alta. Sui due moduli migliori rifinisce: prova anche a cambiare due titolari insieme (ad esempio due difensori legati dal modificatore), rifà da capo lo switch e sceglie l'ordine della panchina provandolo sulla simulazione. Poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura.
 
 I valori usati (pesi, effetti sul voto, frequenza dei rigori) sono in cima a `fanta/modello.py` e `fanta/simulazione.py`, con una spiegazione per ognuno.
 
@@ -97,7 +123,8 @@ I valori usati (pesi, effetti sul voto, frequenza dei rigori) sono in cima a `fa
 - **Gol, Assist, Porta inv.** (con `--dettagli`): probabilità che in questa giornata il giocatore segni almeno un gol, faccia almeno un assist o, per i portieri, prenda il bonus porta inviolata. Tengono già conto della probabilità che giochi.
 - **Quota gol, Quota assist** (con `--dettagli`): probabilità secondo i bookmaker, senza margine, se il giocatore gioca da titolare. "-" se non è quotato.
 - **Punteggio atteso**: media della formazione, modificatore compreso. Le sostituzioni dalla panchina sono già conteggiate.
-- **Panchina**: ordine di ingresso per ogni ruolo. Prima vengono i giocatori che, quando prendono voto, rendono di più.
+- **Gol al fantacalcio**: gol attesi con le soglie della lega (primo gol a 66 punti, poi uno ogni 6; si cambiano in `lega.json`) e probabilità di farne 0, 1, 2, 3, 4 o più. Solo informativo: la formazione consigliata resta quella con più punti attesi.
+- **Panchina**: ordine di ingresso per ogni ruolo. Di solito prima vengono i giocatori che, quando prendono voto, rendono di più.
 
 - **Scelte quasi equivalenti**: i cambi di un titolare (stesso modulo, con lo switch migliore per quel cambio) che costano meno di 0,3 punti. Differenze così piccole sono entro il margine di incertezza: puoi scegliere tu. Ci sono solo giocatori con almeno il 40% di probabilità di partire titolari.
 
@@ -126,4 +153,6 @@ Il codice è nella cartella `fanta/`:
 | `simulazione.py` | simulazione Monte Carlo |
 | `punteggio.py` | regole della lega |
 | `ottimizzatore.py` | ricerca della formazione migliore |
+| `rapporto.py` | il risultato della giornata, usato da terminale e pagina |
+| `pagina.py`, `web/` | pagina web per il telefono |
 | `cli.py` | comando da terminale |

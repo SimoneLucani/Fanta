@@ -5,12 +5,15 @@ Per ogni modulo ammesso:
 2. si prova a scambiare ogni titolare con ogni riserva dello stesso ruolo, finché si migliora
    (serve perché il valore di un titolare dipende anche da chi ha dietro in panchina);
 3. si cerca lo switch migliore e si ripete il punto 2.
-La panchina è tutta la rosa restante, in ordine di fantavoto atteso quando prende voto.
+Sui moduli migliori si rifinisce poi la formazione: cambi di due titolari insieme, di nuovo lo switch
+e l'ordine della panchina, provato sulla simulazione (conta anche per il modificatore difesa).
+La panchina è tutta la rosa restante.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import combinations
 
 import numpy as np
 
@@ -25,6 +28,9 @@ SOGLIA_EQUIVALENTE = 0.3  # punti: sotto questa differenza due scelte sono di fa
 # gioca, con lo switch su chi gioca, "vale" uguale ma non è una scelta vera.
 TITOLARE_MINIMO_ALTERNATIVA = 0.4
 INCERTO = 0.9  # i titolari sotto questa probabilità sono quelli su cui ha senso lo switch
+MODULI_DA_RIFINIRE = 2  # quanti dei moduli migliori rifinire
+DISTANZA_DA_RIFINIRE = 1.0  # punti: si rifinisce un modulo solo se è vicino al migliore
+MIGLIORAMENTO_PANCHINA = 0.01  # punti: sotto questo guadagno l'ordine della panchina resta quello naturale
 
 
 @dataclass
@@ -140,8 +146,75 @@ class Ottimizzatore:
 
         if not risultati:
             raise ValueError("La rosa non ha abbastanza giocatori per nessuno dei moduli ammessi.")
+        migliore_media = max(m for _, m in risultati.values())
+        da_rifinire = sorted(risultati, key=lambda k: -risultati[k][1])[:MODULI_DA_RIFINIRE]
+        for nome in da_rifinire:
+            f, m = risultati[nome]
+            if m >= migliore_media - DISTANZA_DA_RIFINIRE:
+                risultati[nome] = self._rifinisci(f, m)
         nome, (f, _) = max(risultati.items(), key=lambda x: x[1][1])
         return Risultato(f, calcola(self.mondo, f, self.regole), {k: v[1] for k, v in risultati.items()})
+
+    def _scambi_doppi(self, f: Formazione, attuale: float) -> tuple[Formazione, float]:
+        """Cambia due titolari insieme: trova miglioramenti che un cambio alla volta non vede (ad esempio
+        due difensori della stessa squadra, legati dal modificatore)."""
+        bloccati = set(f.switch) | set(f.switch.values())
+        posti = [(r, s) for r in RUOLI for s in f.titolari[r] if s not in bloccati]
+        riserve = {
+            r: [c for c in self.per_ruolo[r] if c not in f.titolari[r] and c not in bloccati and self.p_voto[c] > 0.01]
+            for r in RUOLI
+        }
+        migliore, migliore_media = f, attuale
+        for (r1, s1), (r2, s2) in combinations(posti, 2):
+            for c1 in riserve[r1]:
+                for c2 in riserve[r2]:
+                    if c1 == c2:
+                        continue
+                    nuova = f.copia()
+                    nuova.titolari[r1] = [c1 if x == s1 else x for x in nuova.titolari[r1]]
+                    nuova.titolari[r2] = [c2 if x == s2 else x for x in nuova.titolari[r2]]
+                    nuova.panchina = self._panchina(nuova.titolari)
+                    m = self.media(nuova)
+                    if m > migliore_media + 1e-9:
+                        migliore, migliore_media = nuova, m
+        return migliore, migliore_media
+
+    def _ordina_panchina(self, f: Formazione, attuale: float) -> tuple[Formazione, float]:
+        """Prova a cambiare l'ordine di ingresso, ruolo per ruolo, finché il punteggio medio migliora."""
+        for _ in range(MAX_GIRI):
+            migliorata = False
+            for r in RUOLI:
+                panchina = f.panchina[r]
+                for i in range(len(panchina)):
+                    for j in range(i):
+                        ordine = panchina[:j] + [panchina[i]] + panchina[j:i] + panchina[i + 1 :]
+                        nuova = f.copia()
+                        nuova.panchina[r] = ordine
+                        m = self.media(nuova)
+                        if m > attuale + MIGLIORAMENTO_PANCHINA:
+                            f, attuale, migliorata = nuova, m, True
+                            break
+                    if migliorata:
+                        break
+            if not migliorata:
+                break
+        return f, attuale
+
+    def _rifinisci(self, f: Formazione, attuale: float) -> tuple[Formazione, float]:
+        for _ in range(MAX_GIRI):
+            prima = attuale
+            f, attuale = self._scambi_doppi(f, attuale)
+            f, attuale = self._ricerca_locale(f)
+            if self.regole.switch_massimo > 0:
+                # Lo switch si rifà da capo: con titolari diversi può convenirne un altro.
+                senza = f.copia()
+                senza.switch = {}
+                g, m = self._switch(senza, self.media(senza))
+                if m > attuale + 1e-9:
+                    f, attuale = g, m
+            if attuale <= prima + 1e-9:
+                break
+        return self._ordina_panchina(f, attuale)
 
     def alternative(self, f: Formazione, soglia: float = SOGLIA_EQUIVALENTE) -> list[Alternativa]:
         """Cambi di un titolare, con lo stesso modulo, che costano meno di `soglia` punti.

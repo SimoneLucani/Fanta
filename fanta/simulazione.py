@@ -21,6 +21,7 @@ DEVIAZIONE_VOTO_TITOLARE = 0.45  # variabilità del voto non spiegata da gol, as
 DEVIAZIONE_VOTO_SUBENTRATO = 0.25
 VOTO_SUBENTRATO = 6.0
 PESO_PARTITA_SUBENTRATO = 0.5  # chi entra a partita in corso risente meno del risultato
+QUOTA_MASSIMA_GOL = 0.9  # nessun giocatore segna (o fa assist) su più del 90% dei gol della squadra
 
 # Come si muove il voto in pagella (senza bonus) in base a quello che succede in partita.
 VOTO_PRIMO_GOL = 1.0
@@ -122,12 +123,14 @@ def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | 
         fatti = gol_squadra[chiave]
         subiti = gol_squadra[avversario]
         tit = titolare[i]
-        # I gol del giocatore sono legati a quelli della squadra nella stessa simulazione.
-        scala = fatti / modello.squadre[chiave].gol_attesi
-
+        # Gol e assist del giocatore vengono dai gol della squadra nella stessa simulazione: ogni gol della
+        # squadra è suo (o ha il suo assist) con probabilità pari alla sua quota dei gol attesi. Così non
+        # segna mai più gol della squadra, e quando la squadra segna tanto è più facile che abbia segnato lui.
+        # In media i gol restano quelli attesi (un Poisson "diradato" è ancora un Poisson).
+        attesi_squadra = modello.squadre[chiave].gol_attesi
         quota = np.where(tit, g.minuti_da_titolare, MINUTI_DA_SUBENTRATO) / 90
-        gol = rng.poisson(g.gol_90 * quota * scala)
-        assist = rng.poisson(g.assist_90 * quota * scala)
+        gol = rng.binomial(fatti, np.minimum(QUOTA_MASSIMA_GOL, g.gol_90 * quota / attesi_squadra))
+        assist = rng.binomial(fatti, np.minimum(QUOTA_MASSIMA_GOL, g.assist_90 * quota / attesi_squadra))
         giallo = rng.random(n) < g.gialli_90 * quota
         rosso = rng.random(n) < g.rossi_90 * quota
         autogol = rng.poisson(g.autogol_90 * quota)

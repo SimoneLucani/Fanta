@@ -63,3 +63,14 @@ def test_portiere_partita_facile():
     assert media.voto[0][gioca].mean() == pytest.approx(6.3, abs=0.02)
     assert facile.porta_inviolata[0][facile.ha_voto[0]].mean() == pytest.approx(np.exp(-0.7), abs=0.01)
     assert facile.fantavoto[0].mean() > media.fantavoto[0].mean() + 0.8
+
+
+def test_gol_del_giocatore_legati_a_quelli_della_squadra():
+    modello = _modello("A")
+    modello.giocatori[0].gol_90 = 0.6
+    mondo = simula(modello, REGOLE, n=50_000, seme=2)
+    # In media i gol restano quelli attesi...
+    assert mondo.gol[0].mean() == pytest.approx(0.6, abs=0.02)
+    # ...e quando segna lui la squadra ha segnato: il voto sale per il gol e per il risultato.
+    segnato = mondo.gol[0] > 0
+    assert mondo.voto[0][segnato].mean() > mondo.voto[0][~segnato].mean() + 0.8

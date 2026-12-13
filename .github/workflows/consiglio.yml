@@ -1,0 +1,71 @@
+# Calcola il consiglio e lo pubblica come pagina web (GitHub Pages, dal ramo gh-pages), da aprire sul telefono.
+# Parte da solo tre volte al giorno, quando cambia la rosa o il programma, oppure a mano (Run workflow).
+name: Consiglio formazione
+
+on:
+  schedule:
+    - cron: "17 6,11,16 * * *" # ore 7:17, 12:17 e 17:17 in Italia (un'ora dopo con l'ora legale)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["rosa/**", "rosa.json", "lega.json", "fanta/**", "requirements.txt", ".github/workflows/consiglio.yml"]
+
+permissions:
+  contents: write # per pubblicare la pagina sul ramo gh-pages
+
+concurrency:
+  group: consiglio
+  cancel-in-progress: false
+
+jobs:
+  consiglio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installa le librerie
+        run: pip install -r requirements.txt
+
+      - name: Controlla il programma
+        run: python -m pytest -q
+
+      # I dati scaricati restano tra un giro e l'altro: così le quote non si riscaricano ogni volta.
+      - name: Recupera i dati salvati
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache
+          key: dati-${{ github.run_id }}
+          restore-keys: dati-
+
+      # Quote: al massimo una volta ogni 20 ore e solo negli ultimi 2 giorni e mezzo prima della giornata,
+      # per stare nei 500 crediti al mese del piano gratuito di The Odds API.
+      - name: Calcola il consiglio
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: python -m fanta --dettagli --quote-ogni 20 --quote-giorni-prima 2.5 --pagina sito
+
+      - name: Salva i dati
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache
+          key: dati-${{ github.run_id }}
+
+      # La pagina va sul ramo gh-pages, sempre con un solo commit: GitHub Pages la pubblica da lì.
+      - name: Pubblica la pagina
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd sito
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Consiglio aggiornato"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

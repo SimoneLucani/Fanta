@@ -1,0 +1,36 @@
+{
+  "_nota": "Esempio di rosa. Copia questo file in rosa.json e metti i tuoi giocatori, con i nomi come su Leghe Fantacalcio.",
+  "P": [
+    {"nome": "Martinez Jo.", "squadra": "Inter"},
+    {"nome": "Svilar", "squadra": "Roma"},
+    {"nome": "Sportiello", "squadra": "Atalanta"}
+  ],
+  "D": [
+    {"nome": "Di Lorenzo", "squadra": "Napoli"},
+    {"nome": "Bremer", "squadra": "Juventus"},
+    {"nome": "Akanji", "squadra": "Inter"},
+    {"nome": "Tomori", "squadra": "Milan"},
+    {"nome": "Ndicka", "squadra": "Roma"},
+    {"nome": "Zappacosta", "squadra": "Atalanta"},
+    {"nome": "Stones", "squadra": "Inter"},
+    {"nome": "Floriani Mussolini", "squadra": "Lazio"}
+  ],
+  "C": [
+    {"nome": "Barella", "squadra": "Inter"},
+    {"nome": "Mctominay", "squadra": "Napoli"},
+    {"nome": "Pulisic", "squadra": "Milan"},
+    {"nome": "Koopmeiners", "squadra": "Juventus"},
+    {"nome": "Paz N.", "squadra": "Como"},
+    {"nome": "Zaccagni", "squadra": "Lazio"},
+    {"nome": "Mkhitaryan", "squadra": "Inter"},
+    {"nome": "Orsolini", "squadra": "Bologna"}
+  ],
+  "A": [
+    {"nome": "Martinez L.", "squadra": "Inter"},
+    {"nome": "Hojlund", "squadra": "Napoli"},
+    {"nome": "Malen", "squadra": "Roma"},
+    {"nome": "Woltemade", "squadra": "Juventus"},
+    {"nome": "Douvikas", "squadra": "Como"},
+    {"nome": "Piccoli", "squadra": "Bologna"}
+  ]
+}

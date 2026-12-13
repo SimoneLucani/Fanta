@@ -1,0 +1,246 @@
+"""Comando da terminale: python -m fanta"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+from fanta.config import RUOLI, data_export, leggi_regole, leggi_rosa, trova_rosa
+from fanta.fonti.fotmob import scarica_stats
+from fanta.fonti.quote import ErroreQuote, crediti_rimasti, scarica_quote
+from fanta.fonti.sosfanta import Partita, scarica_probabili
+from fanta.modello import costruisci
+from fanta.nomi import chiave_squadra
+from fanta.ottimizzatore import SOGLIA_EQUIVALENTE, Ottimizzatore
+from fanta.rapporto import Rapporto, crea, ora, testo_scelta
+from fanta.rete import ErroreRete
+from fanta.simulazione import simula
+
+CARTELLA = Path(__file__).resolve().parent.parent
+MAX_ALTERNATIVE = 10
+QUOTE_GIORNI_PRIMA = 4.0  # le quote si scaricano solo da tanti giorni prima della prima partita
+
+
+def _pct(x: float | None) -> str:
+    return "-" if x is None else f"{100 * x:.0f}%"
+
+
+def _num(x: float | None, cifre: int = 2) -> str:
+    return "-" if x is None else f"{x:.{cifre}f}"
+
+
+def _tabella(righe: list[list[str]], allinea_destra: set[int]) -> str:
+    larghezze = [max(len(r[c]) for r in righe) for c in range(len(righe[0]))]
+    out = []
+    for j, r in enumerate(righe):
+        celle = [x.rjust(w) if c in allinea_destra else x.ljust(w) for c, (x, w) in enumerate(zip(r, larghezze))]
+        out.append("  " + "  ".join(celle).rstrip())
+        if j == 0:
+            out.append("  " + "  ".join("-" * w for w in larghezze))
+    return "\n".join(out)
+
+
+def stampa(r: Rapporto, dettagli: bool) -> None:
+    periodo = f" ({r.inizio_giornata} → {r.fine_giornata})" if r.inizio_giornata else ""
+    print(f"\nFORMAZIONE CONSIGLIATA{periodo}\n")
+    if r.giornata_iniziata:
+        print(f"  Attenzione: la giornata è iniziata ({r.inizio_giornata}).\n")
+    print(f"  Modulo {r.modulo}")
+    print(f"  Punteggio atteso: {r.punteggio:.1f}  (8 volte su 10 tra {r.punteggio_basso:.0f} e {r.punteggio_alto:.0f})")
+    distribuzione = " · ".join(
+        f"{k}{'+' if k == len(r.distribuzione_gol_fanta) - 1 else ''}: {_pct(p)}"
+        for k, p in enumerate(r.distribuzione_gol_fanta)
+    )
+    print(f"  Gol al fantacalcio: {r.gol_fanta_attesi:.2f} attesi  ({distribuzione})")
+    if r.modificatore_medio is not None:
+        print(f"  Modificatore difesa: +{r.modificatore_medio:.2f} in media (scatta nel {_pct(r.p_modificatore)} dei casi)")
+    if r.rischio_meno_di_11 > 0.005:
+        print(f"  Rischio di giocare in meno di 11: {_pct(r.rischio_meno_di_11)}")
+
+    print("\nTITOLARI")
+    righe = [["Ruolo", "Giocatore", "Squadra", "Partita", "Titolare", "FV se gioca", "FV atteso"]]
+    for ruolo in RUOLI:
+        for i in r.titolari[ruolo]:
+            g = r.g(i)
+            righe.append([ruolo, g.nome, g.squadra, g.partita, _pct(g.p_titolare), f"{g.fv_se_gioca:.1f}", f"{g.fv_atteso:.1f}"])
+    print(_tabella(righe, {4, 5, 6}))
+
+    if r.switch:
+        print("\nSWITCH")
+        for s, b in r.switch:
+            print(f"  {r.g(s).nome} ⇄ {r.g(b).nome}: se {r.g(s).nome} non parte titolare, gioca {r.g(b).nome}")
+
+    print("\nPANCHINA (in ordine di ingresso, ruolo per ruolo)")
+    for ruolo in RUOLI:
+        nomi = [f"{r.g(i).nome} ({_pct(r.g(i).p_voto)})" for i in r.panchina[ruolo]]
+        print(f"  {ruolo}: " + (", ".join(nomi) if nomi else "-"))
+    print("  (tra parentesi la probabilità che prenda voto)")
+
+    print("\nALTRI MODULI: " + " · ".join(f"{m} {v:.1f}" for m, v in r.moduli))
+
+    print(f"\nSCELTE QUASI EQUIVALENTI (meno di {SOGLIA_EQUIVALENTE:.1f} punti in meno: vanno bene anche queste)")
+    if not r.alternative:
+        print("  Nessuna: con questo modulo ogni cambio costa di più.")
+    for s in r.alternative[:MAX_ALTERNATIVE]:
+        print(f"  {testo_scelta(r, s)}: {s.differenza:+.2f}")
+    if len(r.alternative) > MAX_ALTERNATIVE:
+        print(f"  ... e altre {len(r.alternative) - MAX_ALTERNATIVE}")
+
+    if dettagli:
+        print("\nTUTTA LA ROSA")
+        righe = [[
+            "Ruolo", "Giocatore", "Squadra", "SOS Fanta", "FotMob", "MV Leghe", "FM Leghe", "Medie da",
+            "Titolare", "Prende voto", "Gol", "Assist", "Porta inv.", "Quota gol", "Quota assist", "FV se gioca", "FV atteso",
+        ]]
+        for g in sorted(r.giocatori, key=lambda g: (RUOLI.index(g.ruolo), -g.fv_atteso)):
+            righe.append([
+                g.ruolo, g.nome, g.squadra, g.nome_sos or "?", g.nome_fotmob or "?",
+                _num(g.media_voto), _num(g.fanta_media), g.fonte_medie,
+                _pct(g.p_titolare), _pct(g.p_voto), _pct(g.p_gol), _pct(g.p_assist), _pct(g.p_porta_inviolata),
+                _pct(g.quota_gol), _pct(g.quota_assist), f"{g.fv_se_gioca:.1f}", f"{g.fv_atteso:.1f}",
+            ])
+        print(_tabella(righe, {5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16}))
+        print(
+            "  Gol, Assist, Porta inv.: probabilità che in questa giornata il giocatore segni almeno un gol, "
+            "faccia almeno un assist, o (portieri) prenda il bonus porta inviolata. "
+            "Tengono già conto della probabilità che giochi.\n"
+            "  Quota gol, Quota assist: probabilità secondo i bookmaker (senza margine), se il giocatore gioca."
+        )
+
+    if r.avvisi:
+        print("\nAVVISI")
+        for a in r.avvisi:
+            print(f"  - {a}")
+    print()
+
+
+def quote_da_scaricare(partite: list[Partita], adesso: datetime, giorni_prima: float) -> tuple[bool, str | None]:
+    """Se conviene spendere crediti per le quote: no a giornata iniziata (la formazione è già consegnata)
+    e no se la prima partita è troppo lontana (le quote dei marcatori non ci sono ancora)."""
+    inizi = [p.inizio for p in partite if p.inizio]
+    if not inizi:
+        return True, None
+    prima = min(inizi)
+    if prima <= adesso:
+        return False, "La giornata è iniziata: uso le ultime quote salvate, senza spendere crediti."
+    if prima - adesso > timedelta(days=giorni_prima):
+        return False, (
+            f"La prima partita è tra più di {giorni_prima:g} giorni: le quote si aggiornano più avanti "
+            "(per ora uso le ultime salvate, se ci sono)."
+        )
+    return True, None
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m fanta", description="Consiglia la formazione per la prossima giornata.")
+    parser.add_argument(
+        "--rosa", type=Path, default=None,
+        help="file della rosa (default: l'export CSV più recente nella cartella rosa/, altrimenti rosa.json)",
+    )
+    parser.add_argument("--lega", type=Path, default=CARTELLA / "lega.json", help="file delle regole (default: lega.json)")
+    parser.add_argument("--simulazioni", type=int, default=40000, help="quante giornate simulare (default: 40000)")
+    parser.add_argument("--aggiorna", action="store_true", help="riscarica tutti i dati ignorando la cache")
+    parser.add_argument("--dettagli", action="store_true", help="mostra anche la tabella di tutta la rosa")
+    parser.add_argument("--senza-quote", action="store_true", help="non usare le quote dei bookmaker (risparmia crediti)")
+    parser.add_argument(
+        "--quote-ogni", type=float, default=6, metavar="ORE",
+        help="riscarica le quote solo se le ultime hanno più di tante ore (default: 6)",
+    )
+    parser.add_argument(
+        "--quote-giorni-prima", type=float, default=QUOTE_GIORNI_PRIMA, metavar="GIORNI",
+        help=f"scarica le quote solo da tanti giorni prima della prima partita (default: {QUOTE_GIORNI_PRIMA:g})",
+    )
+    parser.add_argument("--pagina", type=Path, default=None, metavar="CARTELLA", help="scrive anche la pagina web in questa cartella")
+    args = parser.parse_args(argv)
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+
+    if args.rosa is None:
+        args.rosa = trova_rosa(CARTELLA)
+    if args.rosa is None or not args.rosa.exists():
+        print(
+            "Non trovo la rosa. Scarica l'export della rosa da Leghe Fantacalcio e mettilo nella cartella rosa/ "
+            "(oppure crea rosa.json partendo da rosa.esempio.json)."
+        )
+        return 1
+    nome_rosa = str(args.rosa.relative_to(CARTELLA) if args.rosa.is_relative_to(CARTELLA) else args.rosa)
+    print(f"Rosa: {nome_rosa}")
+    info, avvisi = [f"Rosa: {Path(nome_rosa).name}"], []
+    esportata = data_export(args.rosa)
+    if esportata:
+        info[0] += f" (export del {esportata:%d/%m/%Y})"
+    if esportata and (date.today() - esportata).days > 7:
+        testo = (
+            f"L'export della rosa è del {esportata:%d/%m/%Y}. "
+            "Scaricane uno nuovo da Leghe per avere media voto e fantamedia aggiornate."
+        )
+        print(f"Attenzione: {testo}")
+        avvisi.append(testo)
+    try:
+        rosa = leggi_rosa(args.rosa)
+        regole = leggi_regole(args.lega)
+    except (ValueError, KeyError) as e:
+        print(f"Errore nei file di configurazione: {e}")
+        return 1
+
+    print("Scarico le probabili formazioni da SOS Fanta...")
+    try:
+        probabili = scarica_probabili(usa_cache=not args.aggiorna)
+        print("Scarico le statistiche della stagione da FotMob...")
+        stats = scarica_stats(usa_cache=not args.aggiorna)
+    except (ErroreRete, RuntimeError) as e:
+        print(f"Errore: {e}")
+        return 1
+
+    adesso = datetime.now(timezone.utc)
+    quote = None
+    if args.senza_quote:
+        info.append("Quote dei bookmaker non usate (--senza-quote).")
+    else:
+        scaricare, motivo = quote_da_scaricare(probabili.partite, adesso, args.quote_giorni_prima)
+        print("Scarico le quote dei bookmaker da The Odds API..." if scaricare else "Uso le quote salvate...")
+        squadre_rosa = {chiave_squadra(g.squadra) for g in rosa}
+        servono = {
+            (chiave_squadra(p.casa), chiave_squadra(p.trasferta))
+            for p in probabili.partite
+            if chiave_squadra(p.casa) in squadre_rosa or chiave_squadra(p.trasferta) in squadre_rosa
+        }
+        try:
+            quote = scarica_quote(
+                CARTELLA, servono, usa_cache=not args.aggiorna, durata_s=args.quote_ogni * 3600,
+                solo_cache=not scaricare, avvisi=avvisi,
+            )
+        except ErroreQuote as e:
+            avvisi.append(f"Quote dei bookmaker non usate: {e}" + (f" {motivo}" if motivo else ""))
+        else:
+            if motivo:
+                info.append(motivo)
+
+    modello = costruisci(rosa, probabili, stats, regole, quote)
+    if quote is not None:
+        con_quote = sum(1 for g in modello.giocatori if g.p_gol_quote is not None)
+        partite = sum(1 for s in modello.squadre.values() if s.gol_attesi_quote is not None) // 2
+        crediti = crediti_rimasti()
+        testo = (
+            f"Quote: {partite} partite su {len(probabili.partite)}, marcatori per {con_quote} giocatori della rosa"
+            + (f" (crediti The Odds API rimasti: {crediti})" if crediti else "")
+        )
+        print(testo)
+        info.append(testo)
+    print(f"Simulo {args.simulazioni} giornate e cerco la formazione migliore...")
+    mondo = simula(modello, regole, n=args.simulazioni)
+    ottimizzatore = Ottimizzatore(mondo, modello, regole)
+    risultato = ottimizzatore.migliore()
+    alternative = ottimizzatore.alternative(risultato.formazione)
+    info.append(f"{args.simulazioni} giornate simulate. Aggiornato {ora(adesso)}.")
+    rapporto = crea(risultato, modello, mondo, probabili.partite, regole, alternative, adesso, info, avvisi)
+    stampa(rapporto, args.dettagli)
+    if args.pagina:
+        from fanta.pagina import scrivi
+
+        scrivi(rapporto, args.pagina)
+        print(f"Pagina scritta in {args.pagina}")
+    return 0

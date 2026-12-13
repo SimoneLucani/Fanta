@@ -1,0 +1,38 @@
+{
+  "_nota": "Regole della lega (Leghe Fantacalcio, Classic). Modifica qui se cambiano le regole.",
+
+  "moduli": ["3-4-3", "3-5-2", "4-3-3", "4-4-2", "4-5-1", "5-3-2", "5-4-1"],
+
+  "bonus": {
+    "gol": {"P": 3, "D": 3, "C": 3, "A": 3},
+    "assist": 1,
+    "ammonizione": -0.5,
+    "espulsione": -1,
+    "gol_subito_portiere": -1,
+    "porta_inviolata": 1,
+    "rigore_parato": 3,
+    "autogol": -2
+  },
+
+  "modificatore_difesa": {
+    "attivo": true,
+    "_nota": "Media dei voti (senza bonus) del portiere e dei 3 migliori difensori. Serve avere almeno 4 difensori a voto.",
+    "difensori_minimi": 4,
+    "fasce": [
+      {"da": 7.0, "punti": 6},
+      {"da": 6.5, "punti": 3},
+      {"da": 6.0, "punti": 1}
+    ]
+  },
+
+  "soglie_gol": {
+    "_nota": "Punti per il primo gol al fantacalcio, poi un gol ogni tanti punti. Solo informativo: la formazione consigliata è quella che fa più punti.",
+    "primo_gol": 66,
+    "ogni": 6
+  },
+
+  "switch": {
+    "_nota": "Uno switch tra un titolare e una riserva dello stesso ruolo: se il titolare non parte titolare nella partita vera, entra la riserva. Il modulo non cambia.",
+    "massimo": 1
+  }
+}

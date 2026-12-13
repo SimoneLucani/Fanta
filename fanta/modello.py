@@ -1,0 +1,444 @@
+"""Stima, per ogni giocatore della rosa, i parametri della sua prossima partita.
+
+Combina:
+- la probabilità di partire titolare (SOS Fanta);
+- quanto rende il giocatore quando gioca: Media Voto e Fanta Media di Leghe, gol attesi (xG),
+  assist attesi (xA), cartellini e rating da FotMob;
+- la partita: forza dell'avversario e campo (casa o trasferta).
+
+Ogni media è "ristretta" verso un valore di partenza: chi ha giocato poco viene stimato vicino
+alla media del ruolo, chi ha giocato tanto vicino ai suoi numeri.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import math
+
+from fanta.config import GiocatoreRosa, Regole
+from fanta.fonti.fotmob import StatGiocatore, StatsStagione
+from fanta.fonti.quote import QuoteGiocatore, QuotePartita
+from fanta.fonti.sosfanta import DUBBIO, INDISPONIBILE, Partita, Probabili
+from fanta.nomi import abbina, chiave_squadra, punteggio_migliore
+
+# --- Tassi per 90 minuti ---------------------------------------------------------------
+# Valori tipici per ruolo, usati quando un giocatore ha pochi minuti.
+MEDIA_GOL_90 = {"P": 0.0, "D": 0.05, "C": 0.12, "A": 0.38}
+MEDIA_ASSIST_90 = {"P": 0.005, "D": 0.06, "C": 0.10, "A": 0.12}
+MEDIA_GIALLI_90 = {"P": 0.04, "D": 0.22, "C": 0.20, "A": 0.13}
+MEDIA_ROSSI_90 = {"P": 0.004, "D": 0.012, "C": 0.010, "A": 0.006}
+MEDIA_AUTOGOL_90 = {"P": 0.004, "D": 0.010, "C": 0.003, "A": 0.002}
+MINUTI_PESO_MEDIA = 450  # minuti "fittizi" di media di ruolo aggiunti ai dati reali
+
+# Gol e assist futuri si prevedono meglio dalle occasioni (xG, xA) che dai gol già fatti, che sono pochi
+# e molto legati al caso. Si usa un misto, con più peso alle occasioni.
+PESO_XG = 0.7
+PESO_XA = 0.6
+
+# --- Minuti -------------------------------------------------------------------------------
+MINUTI_DA_TITOLARE = {"P": 90, "D": 84, "C": 78, "A": 74}
+MINUTI_DA_SUBENTRATO = 20
+
+# --- Forza delle squadre ----------------------------------------------------------------------
+FATTORE_CASA = 1.08
+FATTORE_TRASFERTA = 0.93
+PARTITE_PESO_MEDIA_SQUADRA = 5  # restringe la forza delle squadre verso la media a inizio stagione
+PESO_XG_SQUADRA = 0.5  # gol fatti/subiti e xG fatti/subiti contano metà ciascuno
+
+# --- Voto medio ---------------------------------------------------------------------------------
+# La Media Voto di Leghe su 12-13 partite è in buona parte caso (un voto singolo varia di circa ±0,6),
+# quindi la si avvicina a una stima di partenza: la media del ruolo corretta con il rating FotMob.
+VOTO_MEDIO_TITOLARE = 6.0
+MEDIA_VOTO_RUOLO = {"P": 6.05, "D": 6.0, "C": 6.0, "A": 6.0}
+PARTITE_PESO_VOTO = 18  # con 12 partite la Media Voto di Leghe pesa il 40%
+PESO_RATING = 0.3  # di quanto si sposta il voto di partenza per ogni punto di rating sopra o sotto la media
+PARTITE_PESO_RATING = 3
+
+# --- Bonus medio ----------------------------------------------------------------------------------
+# Il bonus a partita (Fanta Media - Media Voto di Leghe) si combina con quello atteso dalle occasioni
+# (xG, xA): con poche partite conta di più la stima dalle occasioni, poi sempre più il dato di Leghe.
+PARTITE_PESO_BONUS = 12
+SCALA_BONUS_MIN, SCALA_BONUS_MAX = 0.4, 2.5
+
+# --- Quote dei bookmaker ----------------------------------------------------------------------------
+# Quando ci sono, gol, assist e gol attesi delle squadre vengono soprattutto dalle quote.
+PESO_QUOTE_GIOCATORI = 0.75
+PESO_QUOTE_SQUADRE = 0.8
+QUOTA_GOL_CON_ASSIST = 0.7  # circa 7 gol su 10 hanno un assist valido al fantacalcio
+PARTECIPAZIONE_NON_TITOLARE = 0.3  # probabilità di entrare per chi non parte titolare
+MARGINE_MINIMO = 0.95  # le quote dei giocatori hanno sempre almeno questo margine da togliere
+
+# Probabilità di prendere voto partendo dalla panchina.
+P_SUBENTRA_PORTIERE = 0.02
+P_SUBENTRA_IN_DUBBIO = 0.12
+P_SUBENTRA_NON_ELENCATO = 0.05
+P_TITOLARE_IN_DUBBIO = 0.15
+P_TITOLARE_NON_ELENCATO = 0.02
+
+
+@dataclass
+class ParametriGiocatore:
+    rosa: GiocatoreRosa
+    partita: Partita | None = None
+    squadra_sos: str | None = None  # nome della squadra come lo scrive SOS Fanta
+    in_casa: bool = False
+    stato_sos: str = "non trovato"
+    p_titolare: float = 0.0
+    p_subentra: float = 0.0
+    gol_90: float = 0.0  # in questa partita (avversario e campo compresi)
+    assist_90: float = 0.0
+    gol_90_base: float = 0.0  # contro un avversario medio, in campo neutro
+    assist_90_base: float = 0.0
+    gialli_90: float = 0.0
+    rossi_90: float = 0.0
+    autogol_90: float = 0.0
+    voto_medio: float = VOTO_MEDIO_TITOLARE  # da titolare, contro un avversario medio
+    fonte_medie: str = "media di ruolo"  # "Leghe", "FotMob" o "media di ruolo"
+    minuti_da_titolare: float = 80
+    minuti_per_presenza: float | None = None
+    nome_sos: str | None = None
+    nome_fotmob: str | None = None
+    p_gol_quote: float | None = None  # probabilità di segnare secondo le quote (senza margine), se gioca
+    p_assist_quote: float | None = None
+    avvisi: list[str] = field(default_factory=list)
+
+    @property
+    def avversario(self) -> str:
+        if not self.partita or not self.squadra_sos:
+            return "-"
+        return self.partita.avversario(self.squadra_sos)
+
+
+@dataclass
+class ParametriSquadra:
+    nome: str
+    gol_attesi: float  # nella partita della giornata
+    gol_fatti_base: float  # contro un avversario medio, in campo neutro
+    gol_subiti_base: float
+    gol_attesi_quote: float | None = None  # solo dalle quote, se disponibili
+
+
+@dataclass
+class ModelloGiornata:
+    giocatori: list[ParametriGiocatore]
+    squadre: dict[str, ParametriSquadra]  # chiave: chiave_squadra
+    gruppi_ballottaggio: list[list[tuple[int, float]]]  # [(indice giocatore in rosa, probabilità)]
+    avvisi: list[str]
+
+
+def _ristretto(valore: float, minuti: float, media_90: float) -> float:
+    """Tasso per 90 minuti, ristretto verso la media di ruolo."""
+    return (valore + media_90 * MINUTI_PESO_MEDIA / 90) / ((minuti + MINUTI_PESO_MEDIA) / 90)
+
+
+def _forza(stats: StatsStagione, chiave: str, attacco: bool) -> float:
+    """Forza in attacco (gol fatti) o debolezza in difesa (gol subiti) rispetto alla media: 1 = nella media."""
+    media, media_xg = stats.media_gol_lega(), stats.media_xg_lega()
+    s = stats.squadre.get(chiave)
+    if not s or media <= 0:
+        return 1.0
+    valore = (s.gol_fatti_media if attacco else s.gol_subiti_media) / media
+    xg = s.xg_fatti_media if attacco else s.xg_subiti_media
+    if xg is not None and media_xg > 0:
+        valore = (1 - PESO_XG_SQUADRA) * valore + PESO_XG_SQUADRA * xg / media_xg
+    peso = s.partite / (s.partite + PARTITE_PESO_MEDIA_SQUADRA)
+    return peso * valore + (1 - peso) * 1.0
+
+
+def costruisci(
+    rosa: list[GiocatoreRosa],
+    probabili: Probabili,
+    stats: StatsStagione,
+    regole: Regole,
+    quote: list[QuotePartita] | None = None,
+) -> ModelloGiornata:
+    avvisi: list[str] = []
+
+    # Squadre che giocano questa giornata (secondo SOS Fanta) e gol attesi di ognuna.
+    partita_di: dict[str, tuple[Partita, str]] = {}
+    for p in probabili.partite:
+        partita_di[chiave_squadra(p.casa)] = (p, p.casa)
+        partita_di[chiave_squadra(p.trasferta)] = (p, p.trasferta)
+
+    media_gol = stats.media_gol_lega()
+    squadre: dict[str, ParametriSquadra] = {}
+    for chiave, (p, nome) in partita_di.items():
+        avv = chiave_squadra(p.avversario(nome))
+        casa = FATTORE_CASA if p.in_casa(nome) else FATTORE_TRASFERTA
+        squadre[chiave] = ParametriSquadra(
+            nome=nome,
+            gol_attesi=media_gol * _forza(stats, chiave, True) * _forza(stats, avv, False) * casa,
+            gol_fatti_base=media_gol * _forza(stats, chiave, True),
+            gol_subiti_base=media_gol * _forza(stats, chiave, False),
+        )
+
+    # Rating medio della lega, per convertire il rating FotMob in voto.
+    con_rating = [g for g in stats.giocatori if g.rating is not None and g.presenze > 0]
+    rating_medio = (
+        sum(g.rating * g.presenze for g in con_rating) / sum(g.presenze for g in con_rating) if con_rating else 6.7
+    )
+
+    risultato = []
+    for g in rosa:
+        par = ParametriGiocatore(rosa=g, minuti_da_titolare=MINUTI_DA_TITOLARE[g.ruolo])
+        chiave = chiave_squadra(g.squadra)
+        if chiave not in partita_di:
+            par.avvisi.append(f"{g.squadra} non risulta tra le partite della giornata: lo considero assente.")
+            risultato.append(par)
+            continue
+        partita, nome_squadra = partita_di[chiave]
+        par.partita, par.squadra_sos, par.in_casa = partita, nome_squadra, partita.in_casa(nome_squadra)
+
+        _applica_probabili(par, probabili, nome_squadra)
+        _applica_stats(par, stats, chiave, rating_medio)
+        _applica_leghe(par, regole)
+
+        # Aggiustamento per la partita: avversario e campo.
+        avv = chiave_squadra(partita.avversario(nome_squadra))
+        fattore = _forza(stats, avv, False) * (FATTORE_CASA if par.in_casa else FATTORE_TRASFERTA)
+        par.gol_90_base, par.assist_90_base = par.gol_90, par.assist_90
+        par.gol_90 *= fattore
+        par.assist_90 *= fattore
+        risultato.append(par)
+
+    if quote:
+        _applica_quote(risultato, squadre, probabili, stats, quote)
+
+    # Ballottaggi che coinvolgono giocatori della rosa: solo uno dei due (o tre) partirà titolare.
+    gruppi = []
+    for b in probabili.ballottaggi:
+        membri = []
+        for nome, prob in zip(b.nomi, b.probabilita):
+            for i, par in enumerate(risultato):
+                if par.squadra_sos == b.squadra and par.nome_sos == nome:
+                    membri.append((i, prob))
+        if membri:
+            gruppi.append(membri)
+
+    return ModelloGiornata(risultato, squadre, gruppi, avvisi)
+
+
+def _applica_probabili(par: ParametriGiocatore, probabili: Probabili, squadra: str) -> None:
+    g = par.rosa
+    candidati = [x for x in probabili.giocatori if x.squadra == squadra]
+    nome_cercato = g.nome_sosfanta or g.nome
+    abb = abbina(nome_cercato, [x.nome for x in candidati])
+    if abb.indice is None:
+        if abb.ambigui:
+            nomi = ", ".join(candidati[i].nome for i in abb.ambigui)
+            par.avvisi.append(
+                f"Su SOS Fanta '{g.nome}' è ambiguo ({nomi}): aggiungi \"nome_sosfanta\" nella rosa."
+            )
+        else:
+            par.avvisi.append(
+                f"'{g.nome}' non compare nelle probabili di {squadra} su SOS Fanta: "
+                f"lo considero quasi certamente fuori (se è un errore aggiungi \"nome_sosfanta\" nella rosa)."
+            )
+        par.p_titolare = P_TITOLARE_NON_ELENCATO
+        par.p_subentra = 0.0 if g.ruolo == "P" else P_SUBENTRA_NON_ELENCATO
+        return
+
+    x = candidati[abb.indice]
+    par.nome_sos, par.stato_sos = x.nome, x.stato
+    if x.stato == INDISPONIBILE:
+        par.p_titolare, par.p_subentra = 0.0, 0.0
+        par.avvisi.append(f"{g.nome} è indisponibile ({x.nota or 'senza dettagli'}).")
+        return
+    if x.stato == DUBBIO:
+        par.p_titolare = x.p_titolare if x.p_titolare is not None else P_TITOLARE_IN_DUBBIO
+        par.p_subentra = 0.0 if g.ruolo == "P" else P_SUBENTRA_IN_DUBBIO
+        par.avvisi.append(f"{g.nome} è in dubbio.")
+        return
+
+    par.p_titolare = x.p_titolare if x.p_titolare is not None else P_TITOLARE_NON_ELENCATO
+    if g.ruolo == "P":
+        par.p_subentra = P_SUBENTRA_PORTIERE
+    elif par.p_titolare >= 0.3:
+        # Ha perso un ballottaggio: di solito entra comunque a partita in corso.
+        par.p_subentra = 0.45
+    else:
+        par.p_subentra = None  # deciso in _applica_stats in base a quanto ha giocato finora
+
+
+def _applica_stats(par: ParametriGiocatore, stats: StatsStagione, chiave: str, rating_medio: float) -> None:
+    g = par.rosa
+    candidati = [s for s in stats.giocatori if chiave_squadra(s.squadra) == chiave]
+    abb = abbina(g.nome_fotmob or g.nome, [s.nome for s in candidati])
+    s: StatGiocatore | None = candidati[abb.indice] if abb.indice is not None else None
+    if s is None:
+        if abb.ambigui:
+            nomi = ", ".join(candidati[i].nome for i in abb.ambigui)
+            par.avvisi.append(f"Su FotMob '{g.nome}' è ambiguo ({nomi}): aggiungi \"nome_fotmob\" nella rosa.")
+        else:
+            par.avvisi.append(
+                f"'{g.nome}' non ha statistiche su FotMob in questa stagione: uso le medie di ruolo."
+            )
+        s = StatGiocatore(g.nome, g.squadra)
+    else:
+        par.nome_fotmob = s.nome
+
+    r = g.ruolo
+    gol = PESO_XG * s.xg + (1 - PESO_XG) * s.gol if s.xg else s.gol
+    assist = PESO_XA * s.xa + (1 - PESO_XA) * s.assist if s.xa else s.assist
+    par.gol_90 = _ristretto(gol, s.minuti, MEDIA_GOL_90[r])
+    par.assist_90 = _ristretto(assist, s.minuti, MEDIA_ASSIST_90[r])
+    par.gialli_90 = _ristretto(s.gialli, s.minuti, MEDIA_GIALLI_90[r])
+    par.rossi_90 = _ristretto(s.rossi, s.minuti, MEDIA_ROSSI_90[r])
+    par.autogol_90 = MEDIA_AUTOGOL_90[r]
+
+    # Voto di partenza: media del ruolo, corretta con il rating FotMob (ristretto se ha poche partite).
+    par.voto_medio = MEDIA_VOTO_RUOLO[r]
+    if s.rating is not None and s.presenze:
+        rating = (s.rating * s.presenze + rating_medio * PARTITE_PESO_RATING) / (s.presenze + PARTITE_PESO_RATING)
+        par.voto_medio = min(6.6, max(5.7, MEDIA_VOTO_RUOLO[r] + PESO_RATING * (rating - rating_medio)))
+        par.fonte_medie = "FotMob"
+
+    # Minuti da titolare: chi di solito esce prima (o gioca sempre 90') si discosta dal valore del ruolo.
+    if s.presenze:
+        par.minuti_per_presenza = s.minuti / s.presenze
+        if r != "P" and s.presenze >= 4:
+            proprio = min(90.0, par.minuti_per_presenza * 1.1)  # le presenze contano anche gli ingressi dalla panchina
+            par.minuti_da_titolare = min(90.0, max(55.0, 0.5 * MINUTI_DA_TITOLARE[r] + 0.5 * proprio))
+
+    if par.p_subentra is None:
+        squadra = stats.squadre.get(chiave)
+        partite = squadra.partite if squadra and squadra.partite else 0
+        utilizzo = min(1.0, s.presenze / partite) if partite else 0.3
+        par.p_subentra = min(0.5, max(0.05, 0.05 + 0.4 * utilizzo))
+
+
+def _applica_leghe(par: ParametriGiocatore, regole: Regole) -> None:
+    """Combina le stime con Media Voto e Fanta Media di Leghe Fantacalcio.
+
+    - Voto medio: Media Voto di Leghe, avvicinata al voto di partenza (ruolo e rating FotMob) con il peso
+      di PARTITE_PESO_VOTO partite: con 12 partite conta per il 40%.
+    - Bonus medio a partita (giocatori di movimento): Fanta Media - Media Voto di Leghe, combinato con il bonus
+      atteso dalle occasioni (xG, xA, cartellini) con il peso di PARTITE_PESO_BONUS partite: con 12 partite
+      metà e metà. I tassi di gol e assist vengono riscalati per dare quel bonus medio.
+    - Portieri: gol subiti, porta inviolata e rigori parati dipendono dalla partita e si calcolano nella
+      simulazione; da Leghe si prende solo il voto.
+    """
+    g = par.rosa
+    n = g.partite_a_voto or 0
+    if g.media_voto is None or n <= 0:
+        return
+    r = g.ruolo
+    par.voto_medio = (g.media_voto * n + par.voto_medio * PARTITE_PESO_VOTO) / (n + PARTITE_PESO_VOTO)
+    par.fonte_medie = "Leghe"
+    if r == "P" or g.fanta_media is None:
+        return
+
+    quota = (par.minuti_per_presenza or par.minuti_da_titolare) / 90
+    positivo = (regole.bonus_gol[r] * par.gol_90 + regole.bonus_assist * par.assist_90) * quota
+    malus = (
+        -regole.malus_ammonizione * par.gialli_90
+        - regole.malus_espulsione * par.rossi_90
+        - regole.malus_autogol * par.autogol_90
+    ) * quota
+    if positivo <= 0.01:
+        return
+    bonus_occasioni = positivo - malus
+    bonus_leghe = g.fanta_media - g.media_voto
+    bonus = (bonus_leghe * n + bonus_occasioni * PARTITE_PESO_BONUS) / (n + PARTITE_PESO_BONUS)
+    scala = min(SCALA_BONUS_MAX, max(SCALA_BONUS_MIN, (bonus + malus) / positivo))
+    par.gol_90 *= scala
+    par.assist_90 *= scala
+
+
+def _trova_quote(quote: list[QuotePartita], partita: Partita) -> tuple[QuotePartita, bool] | None:
+    """Le quote della partita; il secondo valore dice se casa e trasferta sono invertite."""
+    kc, kt = chiave_squadra(partita.casa), chiave_squadra(partita.trasferta)
+    for q in quote:
+        if partita.inizio and q.inizio and abs((q.inizio - partita.inizio).total_seconds()) > 3 * 86400:
+            continue  # stesse squadre, ma un'altra partita
+        qc, qt = chiave_squadra(q.casa), chiave_squadra(q.trasferta)
+        if (qc, qt) == (kc, kt):
+            return q, False
+        if (qc, qt) == (kt, kc):
+            return q, True
+    return None
+
+
+def _applica_quote(
+    giocatori: list[ParametriGiocatore],
+    squadre: dict[str, ParametriSquadra],
+    probabili: Probabili,
+    stats: StatsStagione,
+    quote: list[QuotePartita],
+) -> None:
+    """Sposta gol, assist e gol attesi delle squadre verso quanto dicono le quote dei bookmaker.
+
+    Le quote "segna in qualsiasi momento" e "almeno un assist" sono valide solo se il giocatore gioca
+    e contengono un margine. Per toglierlo, i gol attesi di tutti i giocatori quotati di una squadra
+    (pesati per la probabilità che giochino) vengono riportati ai gol attesi della squadra secondo
+    le quote 1X2 e Over/Under.
+    """
+    for partita in probabili.partite:
+        trovata = _trova_quote(quote, partita)
+        if not trovata:
+            continue
+        q, invertita = trovata
+        if q.gol_casa is None:
+            continue
+        gol_quote = {
+            chiave_squadra(partita.casa): q.gol_trasferta if invertita else q.gol_casa,
+            chiave_squadra(partita.trasferta): q.gol_casa if invertita else q.gol_trasferta,
+        }
+        nomi_squadra = {chiave_squadra(partita.casa): partita.casa, chiave_squadra(partita.trasferta): partita.trasferta}
+
+        for chiave, gol in gol_quote.items():
+            s = squadre.get(chiave)
+            if s:
+                s.gol_attesi_quote = gol
+                s.gol_attesi = PESO_QUOTE_SQUADRE * gol + (1 - PESO_QUOTE_SQUADRE) * s.gol_attesi
+
+        # A quale squadra appartiene ogni giocatore quotato (quella in cui il nome corrisponde meglio),
+        # e quanto è probabile che giochi.
+        elenchi = {}
+        for chiave, nome_squadra in nomi_squadra.items():
+            sos = [g for g in probabili.giocatori if g.squadra == nome_squadra]
+            fotmob = [g.nome for g in stats.giocatori if chiave_squadra(g.squadra) == chiave]
+            elenchi[chiave] = (sos, fotmob + [g.nome for g in sos])
+        per_squadra: dict[str, list[tuple[QuoteGiocatore, float]]] = {k: [] for k in gol_quote}
+        for qg in q.giocatori:
+            punteggi = sorted(((punteggio_migliore(qg.nome, nomi), k) for k, (_, nomi) in elenchi.items()), reverse=True)
+            if punteggi[0][0] <= 0 or (len(punteggi) > 1 and punteggi[1][0] == punteggi[0][0]):
+                continue  # non trovato, o trovato uguale in entrambe le squadre
+            chiave = punteggi[0][1]
+            sos = elenchi[chiave][0]
+            abb_sos = abbina(qg.nome, [g.nome for g in sos])
+            p_tit = sos[abb_sos.indice].p_titolare if abb_sos.indice is not None else None
+            p_tit = 0.0 if p_tit is None else p_tit
+            per_squadra[chiave].append((qg, p_tit + (1 - p_tit) * PARTECIPAZIONE_NON_TITOLARE))
+
+        for chiave, quotati in per_squadra.items():
+            if not quotati:
+                continue
+            somma_gol = sum(w * -math.log(1 - qg.p_gol) for qg, w in quotati if qg.p_gol and qg.p_gol < 1)
+            somma_assist = sum(w * -math.log(1 - qg.p_assist) for qg, w in quotati if qg.p_assist and qg.p_assist < 1)
+            scala_gol = min(MARGINE_MINIMO, gol_quote[chiave] / somma_gol) if somma_gol else MARGINE_MINIMO
+            scala_assist = (
+                min(MARGINE_MINIMO, QUOTA_GOL_CON_ASSIST * gol_quote[chiave] / somma_assist)
+                if somma_assist
+                else MARGINE_MINIMO
+            )
+            nomi_quotati = [qg.nome for qg, _ in quotati]
+            for par in giocatori:
+                if not par.squadra_sos or chiave_squadra(par.squadra_sos) != chiave:
+                    continue
+                abb = abbina(par.nome_fotmob or par.rosa.nome, nomi_quotati)
+                if abb.indice is None and par.nome_fotmob:
+                    abb = abbina(par.rosa.nome, nomi_quotati)
+                if abb.indice is None:
+                    continue
+                qg = quotati[abb.indice][0]
+                minuti = par.minuti_da_titolare / 90
+                if qg.p_gol and qg.p_gol < 1:
+                    attesi = -math.log(1 - qg.p_gol) * scala_gol
+                    par.p_gol_quote = 1 - math.exp(-attesi)
+                    par.gol_90 = PESO_QUOTE_GIOCATORI * attesi / minuti + (1 - PESO_QUOTE_GIOCATORI) * par.gol_90
+                if qg.p_assist and qg.p_assist < 1:
+                    attesi = -math.log(1 - qg.p_assist) * scala_assist
+                    par.p_assist_quote = 1 - math.exp(-attesi)
+                    par.assist_90 = PESO_QUOTE_GIOCATORI * attesi / minuti + (1 - PESO_QUOTE_GIOCATORI) * par.assist_90

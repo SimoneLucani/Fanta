@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fanta.config import RUOLI, data_export, leggi_regole, leggi_rosa, trova_rosa
 from fanta.fonti.fotmob import scarica_stats
-from fanta.fonti.quote import ErroreQuote, crediti_rimasti, scarica_quote
+from fanta.fonti.quote import DOVE_CHIAVE, ErroreQuote, crediti_rimasti, scarica_quote, verifica_chiave
 from fanta.fonti.sosfanta import Partita, scarica_probabili
 from fanta.modello import costruisci
 from fanta.nomi import chiave_squadra
@@ -124,11 +124,14 @@ def quote_da_scaricare(partite: list[Partita], adesso: datetime, giorni_prima: f
         return True, None
     prima = min(inizi)
     if prima <= adesso:
-        return False, "La giornata è iniziata: uso le ultime quote salvate, senza spendere crediti."
+        return False, (
+            "Quote: la giornata è iniziata e la formazione è già consegnata, quindi non le riscarico "
+            "(si usano le ultime salvate, se ci sono). Si aggiornano per la prossima giornata."
+        )
     if prima - adesso > timedelta(days=giorni_prima):
         return False, (
-            f"La prima partita è tra più di {giorni_prima:g} giorni: le quote si aggiornano più avanti "
-            "(per ora uso le ultime salvate, se ci sono)."
+            f"Quote: la prima partita è tra più di {giorni_prima:g} giorni, le quote dei marcatori non ci sono ancora. "
+            "Si scaricano più avanti (per ora si usano le ultime salvate, se ci sono)."
         )
     return True, None
 
@@ -201,6 +204,15 @@ def main(argv: list[str] | None = None) -> int:
         info.append("Quote dei bookmaker non usate (--senza-quote).")
     else:
         scaricare, motivo = quote_da_scaricare(probabili.partite, adesso, args.quote_giorni_prima)
+        if not scaricare:
+            # Nessun download: si controlla almeno che la chiave funzioni (gratis), per la prossima giornata.
+            stato, crediti = verifica_chiave(CARTELLA)
+            if stato == "manca":
+                avvisi.append(f"Manca la chiave di The Odds API: senza, niente quote dei bookmaker. {DOVE_CHIAVE}")
+            elif stato == "rifiutata":
+                avvisi.append(f"The Odds API rifiuta la chiave. {DOVE_CHIAVE}")
+            elif stato == "ok":
+                motivo += f" Chiave di The Odds API valida" + (f", {crediti} crediti rimasti." if crediti else ".")
         print("Scarico le quote dei bookmaker da The Odds API..." if scaricare else "Uso le quote salvate...")
         squadre_rosa = {chiave_squadra(g.squadra) for g in rosa}
         servono = {
@@ -214,10 +226,11 @@ def main(argv: list[str] | None = None) -> int:
                 solo_cache=not scaricare, avvisi=avvisi,
             )
         except ErroreQuote as e:
-            avvisi.append(f"Quote dei bookmaker non usate: {e}" + (f" {motivo}" if motivo else ""))
-        else:
-            if motivo:
-                info.append(motivo)
+            if scaricare:
+                avvisi.append(f"Quote dei bookmaker non usate: {e}")
+        if motivo:
+            print(motivo)
+            info.append(motivo)
 
     modello = costruisci(rosa, probabili, stats, regole, quote)
     if quote is not None:

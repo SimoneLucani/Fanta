@@ -24,12 +24,17 @@ import numpy as np
 from fanta.rete import ULTIME_INTESTAZIONI, ErroreRete, scarica
 
 URL_BASE = "https://api.the-odds-api.com/v4/sports/soccer_italy_serie_a"
+URL_SPORT = "https://api.the-odds-api.com/v4/sports"
 REGIONI_PARTITE = "eu"
 MERCATI_PARTITE = "h2h,totals"
 REGIONI_GIOCATORI = "us"
 MERCATI_GIOCATORI = "player_goal_scorer_anytime,player_assists"
 DURATA_CACHE_S = 6 * 3600
 FILE_CHIAVE = "chiave_odds_api.txt"
+DOVE_CHIAVE = (
+    "Sul telefono va nel secret ODDS_API_KEY del repository GitHub (Settings → Secrets and variables → Actions); "
+    f"sul computer nel file {FILE_CHIAVE}."
+)
 CREDITI_MINIMI = 10  # sotto questa riserva non si scaricano più le quote dei marcatori
 
 
@@ -201,12 +206,25 @@ def _scarica_json(url: str, chiave: str | None, usa_cache: bool, durata_s: float
             raise ErroreQuote("Nessuna quota salvata in precedenza.") from e
         if e.stato == 401:
             raise ErroreQuote(
-                f"The Odds API rifiuta la chiave (o manca): mettila nel file {FILE_CHIAVE} o nella variabile ODDS_API_KEY."
+                f"The Odds API rifiuta la chiave (o manca). {DOVE_CHIAVE}"
             ) from e
         if e.stato == 429:
             raise ErroreQuote("Crediti di The Odds API esauriti per questo mese.") from e
         raise ErroreQuote(str(e)) from e
     return json.loads(contenuto)
+
+
+def verifica_chiave(cartella: Path) -> tuple[str, str | None]:
+    """Controlla la chiave senza spendere crediti (l'elenco degli sport è gratuito).
+    Restituisce l'esito ("ok", "manca", "rifiutata" o "errore") e i crediti rimasti."""
+    chiave = chiave_api(cartella)
+    if not chiave:
+        return "manca", None
+    try:
+        scarica(URL_SPORT, durata_cache_s=0, usa_cache=False, intestazioni={"x-api-key": chiave})
+    except ErroreRete as e:
+        return ("rifiutata" if e.stato == 401 else "errore"), None
+    return "ok", crediti_rimasti()
 
 
 def crediti_rimasti() -> str | None:

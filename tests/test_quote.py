@@ -114,3 +114,10 @@ def test_leggi_giocatori():
     assert g["Luca Bianchi"].p_gol == pytest.approx(0.1)
     assert g["Luca Bianchi"].p_assist is None
     assert not math.isnan(g["Mario Rossi"].p_gol)
+
+
+def test_chiave_mancante(tmp_path, monkeypatch):
+    from fanta.fonti.quote import verifica_chiave
+
+    monkeypatch.delenv("ODDS_API_KEY", raising=False)
+    assert verifica_chiave(tmp_path) == ("manca", None)

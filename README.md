@@ -101,17 +101,67 @@ Come vengono usate:
 ## Come ragiona
 
 1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio. Per chi non parte titolare si stima anche la probabilità di entrare e prendere voto.
-2. **Voto medio** da titolare: la Media Voto di Leghe, avvicinata a un voto di partenza (media del ruolo corretta con il rating FotMob). Su poche partite la media voto è in buona parte caso: con 12 partite pesa il 40%, con 18 metà, poi sempre di più.
+2. **Voto medio** da titolare: la Media Voto di Leghe, avvicinata a un voto di partenza (media del ruolo corretta con il rating FotMob, confrontato con la media del suo ruolo). Su poche partite la media voto è in buona parte caso: con 12 partite pesa il 40%, con 18 metà, poi sempre di più. Medie di ruolo e peso del rating vengono dai voti delle stagioni passate (vedi sotto).
 3. **Bonus medio**: la parte Fanta Media − Media Voto di Leghe, combinata con il bonus atteso dalle occasioni secondo [FotMob](https://www.fotmob.com/leagues/55/stats/serie). Gol e assist si stimano soprattutto da xG e xA, che prevedono i gol futuri meglio dei gol già fatti, e meno dai gol e assist reali. Si tolgono i malus attesi per cartellini e autogol. Con 12 partite il dato di Leghe e quello delle occasioni pesano metà ciascuno; più partite ci sono, più conta Leghe.
 4. **La partita**: la forza di attacco e difesa di ogni squadra (gol e xG, fatti e subiti) e il fattore campo cambiano:
    - i gol e gli assist attesi del giocatore;
-   - il voto: chi vince prende voti più alti, chi segna anche; portieri e difensori salgono con la porta inviolata e scendono con i gol subiti. Tutto è misurato rispetto a una partita media, quindi una partita facile alza il voto atteso e una difficile lo abbassa;
+   - il voto: chi segna o fa assist prende voti più alti, chi vince un po' anche; portieri e difensori salgono con la porta inviolata e scendono con i gol subiti. Quanto vale ogni cosa, ruolo per ruolo, viene dai voti delle stagioni passate (vedi sotto). Tutto è misurato rispetto a una partita media, quindi una partita facile alza il voto atteso e una difficile lo abbassa;
    - per i portieri: gol subiti, porta inviolata e rigori parati.
 5. **Quote dei bookmaker**: gol attesi delle squadre, gol e assist dei giocatori vengono spostati verso le quote (vedi sopra).
 6. **Simulazione**: simula 40.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore. I gol e gli assist di ogni giocatore vengono dai gol della sua squadra nella stessa simulazione: non segna mai più della squadra, e quando la squadra vince largo è più facile che abbia segnato.
-7. **Scelta**: per ogni modulo cerca la formazione e lo switch con la media più alta. Sui due moduli migliori rifinisce: prova anche a cambiare due titolari insieme (ad esempio due difensori legati dal modificatore), rifà da capo lo switch e sceglie l'ordine della panchina provandolo sulla simulazione. Poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura.
+7. **Scelta**: per ogni modulo cerca la formazione e lo switch con la media più alta. Sui due moduli migliori rifinisce: prova anche a cambiare due titolari insieme (ad esempio due difensori legati dal modificatore), rifà da capo lo switch e sceglie l'ordine della panchina provandolo sulla simulazione. Poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura. Chi ha meno del 40% di probabilità di partire titolare va tra gli 11 (senza uno switch su di lui) solo se fa guadagnare almeno 0,15 punti: altrimenti "vale" quasi come la riserva che entra al suo posto, e si preferisce chi gioca.
 
-I valori usati (pesi, effetti sul voto, frequenza dei rigori) sono in cima a `fanta/modello.py` e `fanta/simulazione.py`, con una spiegazione per ognuno.
+I valori usati sono in cima a `fanta/modello.py` e `fanta/simulazione.py`, con una spiegazione per ognuno; quelli ricavati dai dati sono in `fanta/taratura.json`.
+
+## I numeri, dai voti delle stagioni passate
+
+Gli effetti sul voto in pagella e alcuni pesi non sono scelti a mano. Vengono da **38.633 voti ufficiali** di Fantacalcio.it (stagioni 2021-22 → 2024-25), uniti ai risultati delle partite e alle statistiche FotMob delle stesse stagioni. Lo script `strumenti/taratura.py` li ricalcola e li salva in `fanta/taratura.json`.
+
+Cosa si ricava:
+
+- **Di quanto si muove il voto**, ruolo per ruolo, confrontando ogni voto con la media dello stesso giocatore nella stessa stagione:
+  - il primo gol vale circa +1 (+0,9 per un difensore, +1,07 per un attaccante), un assist circa +0,5, un'espulsione circa −1, un rigore parato +0,8 al portiere;
+  - la porta inviolata vale +0,14 al portiere e +0,2 ai difensori; ogni gol subito oltre il primo −0,16 al portiere e −0,22 ai difensori;
+  - vittoria e sconfitta solo ±0,05.
+
+  Prima usavo valori scelti a mano: troppo alti per il risultato e per i portieri, troppo bassi per assist e gol oltre il primo.
+- **Quanto varia il voto per tutto il resto**: circa ±0,45 per i portieri e ±0,32 per gli attaccanti. I voti dei compagni di squadra si muovono insieme quasi solo per il risultato, che la simulazione già lega.
+- **Voto medio per ruolo**: portieri 6,17, difensori 5,90, centrocampisti 6,02, attaccanti 6,08.
+- **Partita**:
+  - un rigore ogni 6 partite per squadra, parato una volta su 6;
+  - 0,63 assist per gol;
+  - in casa si segna l'8% in più della media, in trasferta l'8% in meno.
+- **Rating FotMob**: un punto di rating in più sposta il voto di partenza di +0,3 per difensori e centrocampisti, +0,4 per gli attaccanti e solo +0,1 per i portieri, il cui rating dice poco sul voto. Il rating si confronta con la media del ruolo: i portieri hanno su FotMob rating più bassi degli altri ruoli, e prima sembravano tutti sotto la media.
+
+**Verifica** su stagioni tenute da parte. I numeri sono stimati su 2021-22 e 2022-23 e controllati sui 17.169 voti del 2023-24 e 2024-25. La tabella dà l'errore sul singolo voto in meno rispetto alla sola media del ruolo:
+
+| Previsione del voto | Errore in meno |
+|---|---|
+| Media Voto del giocatore, con il peso del programma (18 partite) | 2,3% |
+| … + la partita, con i numeri scelti a mano di prima | 0,9% |
+| … + la partita, con i numeri dai dati | 2,9% |
+| Modello lineare addestrato sugli stessi dati | 3,75% |
+| Gradient boosting (apprendimento automatico) | 2,7% |
+
+Il rating FotMob, provato a parte con quello della stagione prima, toglie un altro 0,4-0,9% di errore (difensori da 2,4% a 2,8%, centrocampisti da 3,1% a 3,6%, attaccanti da 2,4% a 3,4%). I pesi del rating sono quelli che in questa prova sbagliano meno.
+
+Cosa dicono questi numeri:
+
+- Il voto di una singola partita è in gran parte imprevedibile: anche il modello migliore spiega pochi punti percentuali. Per questo conta soprattutto avere giusti i numeri di base.
+- Con i numeri dai dati la simulazione fa quasi quanto il modello lineare. Con quelli scelti a mano, invece, il contesto della partita peggiorava la previsione.
+- Il gradient boosting, il classico modello di apprendimento automatico per dati come questi, fa peggio: con un segnale così debole impara anche il rumore.
+- La Media Voto rende al meglio con 12-18 partite di peso: il 40% con 12 partite è confermato.
+
+Math&Sport, che analizza le partite con il tracciamento video, non pubblica i suoi dati. Le statistiche avanzate accessibili sono quelle di FotMob (xG, xA, rating), già usate.
+
+Per rifare la taratura (serve `openpyxl`, solo per questo script):
+
+```bash
+pip install openpyxl
+python strumenti/taratura.py
+```
+
+Lo script scarica i dati con git in una cartella temporanea: i file dei voti vengono dal repository pubblico [LMRuggiero/storicovoti](https://github.com/LMRuggiero/storicovoti) e sono di Fantacalcio.it, per uso personale. Nel repository restano solo i coefficienti. Con `--confronta-ml` rifà anche il confronto con lineare e gradient boosting (serve `scikit-learn`).
 
 ### Come leggere il risultato
 
@@ -130,7 +180,8 @@ I valori usati (pesi, effetti sul voto, frequenza dei rigori) sono in cima a `fa
 
 - Media Voto e Fanta Media vanno aggiornate scaricando un nuovo export da Leghe: non posso leggerle in automatico, perché Fantacalcio.it blocca le richieste automatiche.
 - Chi tira i rigori non è noto: i rigori sono compresi negli xG e nella fantamedia, ma un cambio di rigorista non viene visto. Il malus per rigore sbagliato è compreso solo nella fantamedia di Leghe.
-- Non c'è la forma recente: le medie sono sull'intera stagione.
+- Non c'è la forma recente: le medie sono sull'intera stagione. Sui dati delle stagioni passate, forma recente e stagione precedente migliorano la previsione del voto di poco (circa 0,4 punti percentuali).
+- Il voto di chi entra dalla panchina (6 in media) e quanto risente del risultato non si possono verificare: nei file dei voti non ci sono i minuti giocati.
 - Le probabili si leggono dalla pagina di SOS Fanta e le statistiche dai file di FotMob: se uno dei due siti cambia struttura, il programma avvisa e va aggiornato.
 
 ## Per gli sviluppatori
@@ -151,6 +202,7 @@ Il codice è nella cartella `fanta/`:
 | `simulazione.py` | simulazione Monte Carlo |
 | `punteggio.py` | regole della lega |
 | `ottimizzatore.py` | ricerca della formazione migliore |
+| `taratura.py`, `taratura.json` | numeri ricavati dai voti delle stagioni passate (li crea `strumenti/taratura.py`) |
 | `rapporto.py` | il risultato della giornata, usato da terminale e pagina |
 | `pagina.py`, `web/` | pagina web per il telefono |
 | `cli.py` | comando da terminale |

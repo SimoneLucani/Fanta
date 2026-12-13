@@ -11,6 +11,7 @@ from fanta.config import RUOLI, data_export, leggi_regole, leggi_rosa, trova_ros
 from fanta.fonti.fotmob import scarica_stats
 from fanta.fonti.quote import DOVE_CHIAVE, ErroreQuote, crediti_rimasti, scarica_quote, verifica_chiave
 from fanta.fonti.sosfanta import Partita, scarica_probabili
+from fanta.taratura import TARATURA
 from fanta.modello import costruisci
 from fanta.nomi import chiave_squadra
 from fanta.ottimizzatore import SOGLIA_EQUIVALENTE, Ottimizzatore
@@ -248,7 +249,9 @@ def main(argv: list[str] | None = None) -> int:
     ottimizzatore = Ottimizzatore(mondo, modello, regole)
     risultato = ottimizzatore.migliore()
     alternative = ottimizzatore.alternative(risultato.formazione)
-    info.append(f"{args.simulazioni} giornate simulate. Aggiornato {ora(adesso)}.")
+    info.append(f"Effetti sul voto in pagella e pesi tarati su {TARATURA.descrizione}.")
+    simulate = f"{args.simulazioni:,}".replace(",", ".")
+    info.append(f"{simulate} giornate simulate. Aggiornato {ora(adesso)}.")
     rapporto = crea(risultato, modello, mondo, probabili.partite, regole, alternative, adesso, info, avvisi)
     stampa(rapporto, args.dettagli)
     if args.pagina:

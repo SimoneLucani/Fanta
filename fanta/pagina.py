@@ -274,7 +274,8 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 {_rosa(r)}
 {aggiorna}
 <section class="scheda info"><h2>Dati usati</h2><ul class="semplice">{info}</ul>
-<p class="nota">Probabili formazioni da SOS Fanta, statistiche da FotMob, quote da The Odds API, medie dall'export di Leghe Fantacalcio.</p></section>
+<p class="nota">Probabili formazioni da SOS Fanta, statistiche da FotMob, quote da The Odds API, medie dall'export di Leghe Fantacalcio.
+Effetti sul voto, medie di ruolo e peso del rating FotMob ricavati dai voti ufficiali delle stagioni passate.</p></section>
 </main>
 <script>
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");

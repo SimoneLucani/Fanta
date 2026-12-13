@@ -21,6 +21,7 @@ from fanta.fonti.fotmob import StatGiocatore, StatsStagione
 from fanta.fonti.quote import QuoteGiocatore, QuotePartita
 from fanta.fonti.sosfanta import DUBBIO, INDISPONIBILE, Partita, Probabili
 from fanta.nomi import abbina, chiave_squadra, punteggio_migliore
+from fanta.taratura import TARATURA
 
 # --- Tassi per 90 minuti ---------------------------------------------------------------
 # Valori tipici per ruolo, usati quando un giocatore ha pochi minuti.
@@ -41,18 +42,23 @@ MINUTI_DA_TITOLARE = {"P": 90, "D": 84, "C": 78, "A": 74}
 MINUTI_DA_SUBENTRATO = 20
 
 # --- Forza delle squadre ----------------------------------------------------------------------
-FATTORE_CASA = 1.08
-FATTORE_TRASFERTA = 0.93
+# Gol segnati in casa e in trasferta rispetto alla media (risultati delle stagioni passate: circa +8% e -8%).
+FATTORE_CASA = TARATURA.fattore_casa
+FATTORE_TRASFERTA = TARATURA.fattore_trasferta
 PARTITE_PESO_MEDIA_SQUADRA = 5  # restringe la forza delle squadre verso la media a inizio stagione
 PESO_XG_SQUADRA = 0.5  # gol fatti/subiti e xG fatti/subiti contano metà ciascuno
 
 # --- Voto medio ---------------------------------------------------------------------------------
 # La Media Voto di Leghe su 12-13 partite è in buona parte caso (un voto singolo varia di circa ±0,6),
 # quindi la si avvicina a una stima di partenza: la media del ruolo corretta con il rating FotMob.
+# Medie di ruolo, peso del rating e scarto del rating medio di ogni ruolo vengono dalle stagioni passate
+# (fanta/taratura.json): per esempio i difensori prendono in media 5,9 e i portieri hanno su FotMob rating
+# più bassi degli altri ruoli, senza che questo voglia dire voti più bassi.
 VOTO_MEDIO_TITOLARE = 6.0
-MEDIA_VOTO_RUOLO = {"P": 6.05, "D": 6.0, "C": 6.0, "A": 6.0}
-PARTITE_PESO_VOTO = 18  # con 12 partite la Media Voto di Leghe pesa il 40%
-PESO_RATING = 0.3  # di quanto si sposta il voto di partenza per ogni punto di rating sopra o sotto la media
+MEDIA_VOTO_RUOLO = TARATURA.media_voto
+PARTITE_PESO_VOTO = 18  # con 12 partite la Media Voto di Leghe pesa il 40% (verificato sui dati: 12-18 è il meglio)
+PESO_RATING = TARATURA.peso_rating  # per ruolo: di quanto si sposta il voto di partenza per ogni punto di rating
+SCARTO_RATING = TARATURA.scarto_rating  # rating medio del ruolo rispetto a quello di tutti i giocatori
 PARTITE_PESO_RATING = 3
 
 # --- Bonus medio ----------------------------------------------------------------------------------
@@ -65,7 +71,7 @@ SCALA_BONUS_MIN, SCALA_BONUS_MAX = 0.4, 2.5
 # Quando ci sono, gol, assist e gol attesi delle squadre vengono soprattutto dalle quote.
 PESO_QUOTE_GIOCATORI = 0.75
 PESO_QUOTE_SQUADRE = 0.8
-QUOTA_GOL_CON_ASSIST = 0.7  # circa 7 gol su 10 hanno un assist valido al fantacalcio
+QUOTA_GOL_CON_ASSIST = TARATURA.assist_per_gol  # circa 6 gol su 10 hanno un assist valido al fantacalcio
 PARTECIPAZIONE_NON_TITOLARE = 0.3  # probabilità di entrare per chi non parte titolare
 MARGINE_MINIMO = 0.95  # le quote dei giocatori hanno sempre almeno questo margine da togliere
 
@@ -290,8 +296,9 @@ def _applica_stats(par: ParametriGiocatore, stats: StatsStagione, chiave: str, r
     # Voto di partenza: media del ruolo, corretta con il rating FotMob (ristretto se ha poche partite).
     par.voto_medio = MEDIA_VOTO_RUOLO[r]
     if s.rating is not None and s.presenze:
-        rating = (s.rating * s.presenze + rating_medio * PARTITE_PESO_RATING) / (s.presenze + PARTITE_PESO_RATING)
-        par.voto_medio = min(6.6, max(5.7, MEDIA_VOTO_RUOLO[r] + PESO_RATING * (rating - rating_medio)))
+        medio = rating_medio + SCARTO_RATING[r]  # rating medio del suo ruolo
+        rating = (s.rating * s.presenze + medio * PARTITE_PESO_RATING) / (s.presenze + PARTITE_PESO_RATING)
+        par.voto_medio = min(6.6, max(5.7, MEDIA_VOTO_RUOLO[r] + PESO_RATING[r] * (rating - medio)))
         par.fonte_medie = "FotMob"
 
     # Minuti da titolare: chi di solito esce prima (o gioca sempre 90') si discosta dal valore del ruolo.

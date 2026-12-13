@@ -27,6 +27,10 @@ SOGLIA_EQUIVALENTE = 0.3  # punti: sotto questa differenza due scelte sono di fa
 # Tra le alternative solo chi ha almeno questa probabilità di partire titolare: mettere titolare chi non
 # gioca, con lo switch su chi gioca, "vale" uguale ma non è una scelta vera.
 TITOLARE_MINIMO_ALTERNATIVA = 0.4
+# Per lo stesso motivo, nella ricerca chi ha meno di quella probabilità va tra gli 11 (senza uno switch su di lui)
+# solo se fa guadagnare almeno tanti punti: altrimenti si sceglie chi parte titolare. Il punteggio mostrato resta
+# quello vero, senza questa correzione.
+PENALITA_NON_TITOLARE = 0.15
 INCERTO = 0.9  # i titolari sotto questa probabilità sono quelli su cui ha senso lo switch
 MODULI_DA_RIFINIRE = 2  # quanti dei moduli migliori rifinire
 DISTANZA_DA_RIFINIRE = 1.0  # punti: si rifinisce un modulo solo se è vicino al migliore
@@ -60,6 +64,16 @@ class Ottimizzatore:
     def media(self, f: Formazione) -> float:
         return float(calcola(self.mondo, f, self.regole).totale.mean())
 
+    def _obiettivo(self, f: Formazione) -> float:
+        """Punteggio medio, meno la correzione per chi difficilmente parte titolare (vedi PENALITA_NON_TITOLARE)."""
+        non_titolari = sum(
+            1
+            for r in RUOLI
+            for s in f.titolari[r]
+            if s not in f.switch and self.modello.giocatori[s].p_titolare < TITOLARE_MINIMO_ALTERNATIVA
+        )
+        return self.media(f) - PENALITA_NON_TITOLARE * non_titolari
+
     def _panchina(self, titolari: dict[str, list[int]]) -> dict[str, list[int]]:
         panchina = {}
         for r in RUOLI:
@@ -70,7 +84,7 @@ class Ottimizzatore:
         return panchina
 
     def _ricerca_locale(self, f: Formazione) -> tuple[Formazione, float]:
-        attuale = self.media(f)
+        attuale = self._obiettivo(f)
         for _ in range(MAX_GIRI):
             migliore, migliore_media = None, attuale
             for r in RUOLI:
@@ -83,7 +97,7 @@ class Ottimizzatore:
                         nuova = f.copia()
                         nuova.titolari[r] = [c if x == s else x for x in nuova.titolari[r]]
                         nuova.panchina = self._panchina(nuova.titolari)
-                        m = self.media(nuova)
+                        m = self._obiettivo(nuova)
                         if m > migliore_media + 1e-9:
                             migliore, migliore_media = nuova, m
             if migliore is None:
@@ -120,7 +134,7 @@ class Ottimizzatore:
                     if s in f.switch:
                         continue
                     for nuova in self._candidati_switch(f, r, s):
-                        m = self.media(nuova)
+                        m = self._obiettivo(nuova)
                         if m > migliore_media + 1e-9:
                             migliore, migliore_media = nuova, m
             if migliore is None:
@@ -153,7 +167,8 @@ class Ottimizzatore:
             if m >= migliore_media - DISTANZA_DA_RIFINIRE:
                 risultati[nome] = self._rifinisci(f, m)
         nome, (f, _) = max(risultati.items(), key=lambda x: x[1][1])
-        return Risultato(f, calcola(self.mondo, f, self.regole), {k: v[1] for k, v in risultati.items()})
+        medie = {k: self.media(v[0]) for k, v in risultati.items()}
+        return Risultato(f, calcola(self.mondo, f, self.regole), medie)
 
     def _scambi_doppi(self, f: Formazione, attuale: float) -> tuple[Formazione, float]:
         """Cambia due titolari insieme: trova miglioramenti che un cambio alla volta non vede (ad esempio
@@ -174,7 +189,7 @@ class Ottimizzatore:
                     nuova.titolari[r1] = [c1 if x == s1 else x for x in nuova.titolari[r1]]
                     nuova.titolari[r2] = [c2 if x == s2 else x for x in nuova.titolari[r2]]
                     nuova.panchina = self._panchina(nuova.titolari)
-                    m = self.media(nuova)
+                    m = self._obiettivo(nuova)
                     if m > migliore_media + 1e-9:
                         migliore, migliore_media = nuova, m
         return migliore, migliore_media
@@ -190,7 +205,7 @@ class Ottimizzatore:
                         ordine = panchina[:j] + [panchina[i]] + panchina[j:i] + panchina[i + 1 :]
                         nuova = f.copia()
                         nuova.panchina[r] = ordine
-                        m = self.media(nuova)
+                        m = self._obiettivo(nuova)
                         if m > attuale + MIGLIORAMENTO_PANCHINA:
                             f, attuale, migliorata = nuova, m, True
                             break
@@ -209,7 +224,7 @@ class Ottimizzatore:
                 # Lo switch si rifà da capo: con titolari diversi può convenirne un altro.
                 senza = f.copia()
                 senza.switch = {}
-                g, m = self._switch(senza, self.media(senza))
+                g, m = self._switch(senza, self._obiettivo(senza))
                 if m > attuale + 1e-9:
                     f, attuale = g, m
             if attuale <= prima + 1e-9:

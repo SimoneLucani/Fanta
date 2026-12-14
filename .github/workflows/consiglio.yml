@@ -1,10 +1,12 @@
 # Calcola il consiglio e lo pubblica come pagina web (GitHub Pages, dal ramo gh-pages), da aprire sul telefono.
-# Parte da solo tre volte al giorno, quando cambia la rosa o il programma, oppure a mano (Run workflow).
+# Parte da solo ogni due ore di giorno, quando cambia la rosa o il programma, oppure a mano (Run workflow).
+# Il consiglio che vale per la giornata è quello dell'ultimo giro prima della prima partita: più giri ci sono,
+# più è aggiornato. GitHub a volte salta qualche giro programmato (il 14/12 ne ha fatto uno su tre).
 name: Consiglio formazione
 
 on:
   schedule:
-    - cron: "17 6,11,16 * * *" # ore 7:17, 12:17 e 17:17 in Italia (un'ora dopo con l'ora legale)
+    - cron: "17 6-20/2 * * *" # ore 7:17, 9:17, ... 21:17 in Italia (un'ora dopo con l'ora legale)
   workflow_dispatch:
   push:
     branches: [main]

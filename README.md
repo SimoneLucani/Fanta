@@ -6,7 +6,7 @@ Ti consiglia la formazione da schierare al fantacalcio (Classic, Leghe Fantacalc
 
 Il consiglio si può aprire sul telefono come una app: una pagina web che GitHub aggiorna da solo, senza bisogno di tenere acceso il computer.
 
-**Come funziona.** Tre volte al giorno (alle 7:17, 12:17 e 17:17), GitHub fa partire il programma sui suoi computer (`.github/workflows/consiglio.yml`) e pubblica il risultato su `https://simonelucani.github.io/Fanta/`. Il programma riparte anche quando carichi una nuova rosa, oppure quando lo chiedi tu.
+**Come funziona.** Ogni due ore, dalle 7:17 alle 21:17, GitHub fa partire il programma sui suoi computer (`.github/workflows/consiglio.yml`) e pubblica il risultato su `https://simonelucani.github.io/Fanta/`. Il programma riparte anche quando carichi una nuova rosa, oppure quando lo chiedi tu.
 
 **Da fare una volta sola**, dal sito di GitHub: *Settings → Secrets and variables → Actions → New repository secret*, nome `ODDS_API_KEY`, valore la chiave di The Odds API. Senza, il consiglio funziona lo stesso ma senza quote.
 
@@ -14,7 +14,7 @@ La pagina viene pubblicata dal ramo `gh-pages`, che il workflow riscrive a ogni 
 
 Per installarla sul telefono apri `https://simonelucani.github.io/Fanta/` e aggiungila alla schermata Home: su iPhone, in Safari, *Condividi → Aggiungi alla schermata Home*; su Android, in Chrome, *⋮ → Aggiungi a schermata Home*. Si apre come una app e mostra l'ultimo consiglio anche senza rete.
 
-**A giornata iniziata** la formazione non cambia più: la pagina tiene il consiglio dell'ultimo giro prima della prima partita, quello da consegnare. Nella scheda *Com'è andata* compaiono i fantavoti veri man mano che escono i voti ufficiali (vedi "Com'è andata" più sotto). Quindi, prima di consegnare, guarda la pagina più recente.
+**A giornata iniziata** la formazione non cambia più: la pagina tiene il consiglio dell'ultimo giro prima della prima partita, quello da consegnare. Nella scheda *Com'è andata* compaiono i fantavoti veri man mano che escono i voti ufficiali (vedi "Com'è andata" più sotto). Quindi, prima di consegnare, guarda la pagina più recente. GitHub a volte salta qualche giro programmato: se l'ultimo aggiornamento è di molte ore prima, tocca *Aggiorna adesso* in fondo alla pagina.
 
 **Ogni settimana**: carica il nuovo export della rosa di Leghe nella cartella `rosa/` del repository. Dal telefono puoi usare il link *Carica un nuovo export della rosa* in fondo alla pagina. Il consiglio si ricalcola da solo. Per aggiornarlo subito, usa il link *Aggiorna adesso* in fondo alla pagina.
 

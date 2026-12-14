@@ -13,6 +13,7 @@ alla media del ruolo, chi ha giocato tanto vicino ai suoi numeri.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import math
 
@@ -22,6 +23,9 @@ from fanta.fonti.quote import QuoteGiocatore, QuotePartita
 from fanta.fonti.sosfanta import DUBBIO, INDISPONIBILE, Partita, Probabili
 from fanta.nomi import abbina, chiave_squadra, punteggio_migliore
 from fanta.taratura import TARATURA
+
+if TYPE_CHECKING:
+    from fanta.tattica import AnalisiGiornata
 
 # --- Tassi per 90 minuti ---------------------------------------------------------------
 # Valori tipici per ruolo, usati quando un giocatore ha pochi minuti.
@@ -68,7 +72,9 @@ PARTITE_PESO_BONUS = 12
 SCALA_BONUS_MIN, SCALA_BONUS_MAX = 0.4, 2.5
 
 # --- Quote dei bookmaker ----------------------------------------------------------------------------
-# Quando ci sono, gol, assist e gol attesi delle squadre vengono soprattutto dalle quote.
+# Quando ci sono, gol, assist e gol attesi delle squadre vengono soprattutto dalle quote. Per i gol delle squadre,
+# sulle stagioni 2024-25 e 2025-26 il miscuglio di quote e modello tattico fa meglio di ciascuno dei due da solo,
+# con 0,8-0,9 alle quote (strumenti/tattica.py --quote).
 PESO_QUOTE_GIOCATORI = 0.75
 PESO_QUOTE_SQUADRE = 0.8
 QUOTA_GOL_CON_ASSIST = TARATURA.assist_per_gol  # circa 6 gol su 10 hanno un assist valido al fantacalcio
@@ -123,6 +129,8 @@ class ParametriSquadra:
     gol_fatti_base: float  # contro un avversario medio, in campo neutro
     gol_subiti_base: float
     gol_attesi_quote: float | None = None  # solo dalle quote, se disponibili
+    gol_attesi_modello: float | None = None  # dal modello tattico delle partite (o dalla formula semplice)
+    fonte: str = "formula semplice"  # "modello tattico" o "formula semplice"
 
 
 @dataclass
@@ -158,6 +166,7 @@ def costruisci(
     stats: StatsStagione,
     regole: Regole,
     quote: list[QuotePartita] | None = None,
+    analisi: AnalisiGiornata | None = None,
 ) -> ModelloGiornata:
     avvisi: list[str] = []
 
@@ -170,13 +179,23 @@ def costruisci(
     media_gol = stats.media_gol_lega()
     squadre: dict[str, ParametriSquadra] = {}
     for chiave, (p, nome) in partita_di.items():
+        tattica = analisi.trova(p.casa, p.trasferta, chiave_squadra) if analisi else None
+        if tattica:
+            # Modello tattico: attacco di una squadra contro difesa dell'altra, dai numeri delle partite giocate.
+            in_casa = p.in_casa(nome)
+            gol = tattica.gol_casa if in_casa else tattica.gol_trasferta
+            fatti, subiti = tattica.base_casa if in_casa else tattica.base_trasferta
+            squadre[chiave] = ParametriSquadra(nome, gol, fatti, subiti, gol_attesi_modello=gol, fonte="modello tattico")
+            continue
         avv = chiave_squadra(p.avversario(nome))
         casa = FATTORE_CASA if p.in_casa(nome) else FATTORE_TRASFERTA
+        gol = media_gol * _forza(stats, chiave, True) * _forza(stats, avv, False) * casa
         squadre[chiave] = ParametriSquadra(
             nome=nome,
-            gol_attesi=media_gol * _forza(stats, chiave, True) * _forza(stats, avv, False) * casa,
+            gol_attesi=gol,
             gol_fatti_base=media_gol * _forza(stats, chiave, True),
             gol_subiti_base=media_gol * _forza(stats, chiave, False),
+            gol_attesi_modello=gol,
         )
 
     # Rating medio della lega, per convertire il rating FotMob in voto.
@@ -200,9 +219,10 @@ def costruisci(
         _applica_stats(par, stats, chiave, rating_medio)
         _applica_leghe(par, regole)
 
-        # Aggiustamento per la partita: avversario e campo.
-        avv = chiave_squadra(partita.avversario(nome_squadra))
-        fattore = _forza(stats, avv, False) * (FATTORE_CASA if par.in_casa else FATTORE_TRASFERTA)
+        # Aggiustamento per la partita (avversario e campo): gol attesi della squadra in questa partita rispetto a
+        # quelli contro un avversario medio in campo neutro, dove il giocatore ha fatto i suoi numeri.
+        s = squadre[chiave]
+        fattore = s.gol_attesi / s.gol_fatti_base if s.gol_fatti_base > 0 else 1.0
         par.gol_90_base, par.assist_90_base = par.gol_90, par.assist_90
         par.gol_90 *= fattore
         par.assist_90 *= fattore

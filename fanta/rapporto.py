@@ -10,8 +10,10 @@ import numpy as np
 from fanta.config import RUOLI, Regole
 from fanta.fonti.sosfanta import Partita
 from fanta.modello import ModelloGiornata
+from fanta.nomi import chiave_squadra
 from fanta.ottimizzatore import Alternativa, Risultato
 from fanta.simulazione import Mondo
+from fanta.tattica import AnalisiGiornata, NOMI_FASI
 
 try:
     from zoneinfo import ZoneInfo
@@ -67,6 +69,34 @@ class Giocatore:
 
 
 @dataclass
+class SquadraPartita:
+    nome: str
+    gol_attesi: float  # quelli usati nella simulazione
+    gol_modello: float | None  # dal modello tattico (o dalla formula semplice)
+    gol_quote: float | None  # dalle quote dei bookmaker
+    porta_inviolata: float  # probabilità di non subire gol
+    fasi: dict[str, float]  # gol attesi per fase di gioco (azione, contropiede, palla inattiva, rigori)
+    indicatori: dict[str, tuple[float, int]]  # nome -> (valore, posizione in Serie A: 1 = il migliore)
+    miei: list[tuple[str, bool]]  # giocatori della rosa in questa squadra, e se sono tra gli 11 consigliati
+
+
+@dataclass
+class PartitaRapporto:
+    casa: SquadraPartita
+    trasferta: SquadraPartita
+    inizio: str | None
+    p_casa: float
+    p_pareggio: float
+    p_trasferta: float
+    p_over: float  # più di 2,5 gol in tutto
+    risultato: str  # il risultato esatto più probabile
+    p_risultato: float
+    possesso_casa: float | None
+    note: list[str]
+    fonte: str
+
+
+@dataclass
 class Scelta:
     fuori: int
     dentro: int
@@ -100,12 +130,91 @@ class Rapporto:
     giocatori: list[Giocatore]
     avvisi: list[str] = field(default_factory=list)
     info: list[str] = field(default_factory=list)  # rosa usata, quote, crediti...
+    partite: list[PartitaRapporto] = field(default_factory=list)  # analisi delle partite della giornata
 
     def g(self, i: int) -> Giocatore:
         return self.giocatori[i]
 
     def come_dizionario(self) -> dict:
         return asdict(self)
+
+
+def _poisson(lam: float, massimo: int = 10) -> np.ndarray:
+    k = np.arange(massimo + 1)
+    return np.exp(k * np.log(max(lam, 1e-9)) - lam - np.cumsum(np.log(np.maximum(k, 1))))
+
+
+# Indicatori mostrati per ogni squadra: nome -> (classifica in tattica, True se la posizione va letta al contrario).
+INDICATORI = {
+    "xG creati": ("xg_fatti", False),
+    "xG concessi": ("xg_subiti", True),  # 1ª = la difesa che concede meno
+    "Possesso": ("possesso", False),
+    "Pressing (PPDA)": ("pressing", False),  # 1ª = il pressing più intenso
+    "Campo occupato": ("campo", False),
+    "Duelli aerei vinti": ("aerei", False),
+}
+
+
+def _indicatori(analisi: AnalisiGiornata, nome: str) -> dict[str, tuple[float, int]]:
+    k = chiave_squadra(nome)
+    s = analisi.squadre.get(k)
+    if s is None:
+        return {}
+    stile = s.stile()
+    valori = {
+        "xG creati": s.fatti["npxg"], "xG concessi": s.subiti["npxg"], "Possesso": stile["possesso"],
+        "Pressing (PPDA)": stile["ppda"], "Campo occupato": 100 * stile["campo"], "Duelli aerei vinti": 100 * stile["aerei"],
+    }
+    n = len(analisi.squadre)
+    risultato = {}
+    for etichetta, (classifica, inversa) in INDICATORI.items():
+        posto = analisi.classifiche.get(classifica, {}).get(k)
+        if posto is not None:
+            risultato[etichetta] = (float(valori[etichetta]), n + 1 - posto if inversa else posto)
+    return risultato
+
+
+def partite_giornata(
+    modello: ModelloGiornata, partite: list[Partita], analisi: AnalisiGiornata | None, titolari: set[int]
+) -> list[PartitaRapporto]:
+    """Gol attesi, esiti, porta inviolata e numeri tattici di ogni partita della giornata."""
+    risultato = []
+    for p in partite:
+        kc, kt = chiave_squadra(p.casa), chiave_squadra(p.trasferta)
+        sc, st = modello.squadre.get(kc), modello.squadre.get(kt)
+        if sc is None or st is None:
+            continue
+        a = analisi.trova(p.casa, p.trasferta, chiave_squadra) if analisi else None
+        pc, pt = _poisson(sc.gol_attesi), _poisson(st.gol_attesi)
+        m = np.outer(pc, pt)
+        m /= m.sum()
+        i, j = np.unravel_index(np.argmax(m), m.shape)
+        tot = np.add.outer(np.arange(m.shape[0]), np.arange(m.shape[1]))
+
+        def miei(chiave: str) -> list[tuple[str, bool]]:
+            nomi = [(k not in titolari, x.rosa.nome) for k, x in enumerate(modello.giocatori)
+                    if x.squadra_sos and chiave_squadra(x.squadra_sos) == chiave]
+            return [(n, not fuori) for fuori, n in sorted(nomi)]
+
+        def squadra(s, fasi: dict[str, float] | None, nome: str, subiti: float, chiave: str) -> SquadraPartita:
+            totale = sum(fasi.values()) if fasi else 0.0
+            return SquadraPartita(
+                nome=nome, gol_attesi=float(s.gol_attesi), gol_modello=s.gol_attesi_modello, gol_quote=s.gol_attesi_quote,
+                porta_inviolata=float(np.exp(-subiti)),
+                fasi={NOMI_FASI[f]: float(s.gol_attesi * v / totale) for f, v in fasi.items()} if totale > 0 else {},
+                indicatori=_indicatori(analisi, nome) if analisi else {}, miei=miei(chiave),
+            )
+
+        fonte = sc.fonte + (" e quote dei bookmaker" if sc.gol_attesi_quote is not None else "")
+        risultato.append(PartitaRapporto(
+            casa=squadra(sc, a.fasi_casa if a else None, p.casa, st.gol_attesi, kc),
+            trasferta=squadra(st, a.fasi_trasferta if a else None, p.trasferta, sc.gol_attesi, kt),
+            inizio=ora(p.inizio) if p.inizio else None,
+            p_casa=float(np.tril(m, -1).sum()), p_pareggio=float(np.trace(m)), p_trasferta=float(np.triu(m, 1).sum()),
+            p_over=float(m[tot > 2.5].sum()), risultato=f"{i}-{j}", p_risultato=float(m[i, j]),
+            possesso_casa=float(a.possesso_casa) if a else None, note=list(a.note) if a else [], fonte=fonte,
+        ))
+    return risultato
 
 
 def crea(
@@ -118,6 +227,7 @@ def crea(
     adesso: datetime | None = None,
     info: list[str] | None = None,
     avvisi: list[str] | None = None,
+    analisi: AnalisiGiornata | None = None,
 ) -> Rapporto:
     adesso = adesso or datetime.now(timezone.utc)
     f, esito = risultato.formazione, risultato.esito
@@ -193,6 +303,7 @@ def crea(
         giocatori=giocatori,
         avvisi=list(avvisi or []) + modello.avvisi + [a for x in modello.giocatori for a in x.avvisi],
         info=list(info or []),
+        partite=partite_giornata(modello, partite, analisi, {i for r in RUOLI for i in f.titolari[r]}),
     )
 
 

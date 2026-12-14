@@ -1,0 +1,379 @@
+{
+  "_nota": "Modello tattico delle partite: gol attesi = exp(intercetta + somma coefficiente x caratteristica). a_x = log(quanto la squadra fa di x / media di lega), d_x = log(quanto l'avversaria concede di x / media).",
+  "dati": {
+    "fonte": "FotMob, pagine pubbliche delle partite di Serie A",
+    "stagioni": [
+      "2021-2022",
+      "2022-2023",
+      "2023-2024",
+      "2024-2025",
+      "2025-2026"
+    ],
+    "partite": 1901,
+    "generato": "2026-12-14"
+  },
+  "stime": {
+    "emivita": 1000.0,
+    "peso_prior": 8.0,
+    "ritorno": 1.0,
+    "peso_prior_lega": 60.0,
+    "fattore_neo": {
+      "fatti": {
+        "gol": 0.8009,
+        "xg": 0.846,
+        "npxg": 0.831,
+        "xg_azione": 0.7929,
+        "xg_contropiede": 0.8918,
+        "xg_piazzati": 0.8921,
+        "rigori": 0.9847,
+        "tiri": 0.8848,
+        "tiri_area": 0.8656,
+        "tiri_porta": 0.8746,
+        "grandi_occasioni": 0.8141,
+        "tocchi_area": 0.8607,
+        "possesso": 0.9075,
+        "passaggi": 0.8781,
+        "passaggi_precisi": 0.8449,
+        "passaggi_meta_avv": 0.818,
+        "passaggi_propria_meta": 0.869,
+        "cross": 0.9203,
+        "lanci": 0.9145,
+        "angoli": 0.8941,
+        "aerei": 1.0097,
+        "duelli": 0.998,
+        "contrasti": 1.0189,
+        "intercetti": 1.0382,
+        "falli": 1.0039,
+        "respinte": 1.1449,
+        "parate": 1.1531,
+        "rossi": 1.187,
+        "dribbling": 0.9175
+      },
+      "subiti": {
+        "gol": 1.2235,
+        "xg": 1.18,
+        "npxg": 1.1833,
+        "xg_azione": 1.1949,
+        "xg_contropiede": 1.2282,
+        "xg_piazzati": 1.1271,
+        "rigori": 1.1477,
+        "tiri": 1.1397,
+        "tiri_area": 1.1622,
+        "tiri_porta": 1.1779,
+        "grandi_occasioni": 1.179,
+        "tocchi_area": 1.1513,
+        "possesso": 1.0925,
+        "passaggi": 1.0689,
+        "passaggi_precisi": 1.0785,
+        "passaggi_meta_avv": 1.1296,
+        "passaggi_propria_meta": 1.0323,
+        "cross": 1.1641,
+        "lanci": 1.0716,
+        "angoli": 1.1603,
+        "aerei": 1.0694,
+        "duelli": 1.0296,
+        "contrasti": 0.9949,
+        "intercetti": 0.9609,
+        "falli": 1.0113,
+        "respinte": 0.9727,
+        "parate": 0.9076,
+        "rossi": 0.827,
+        "dribbling": 1.0754
+      }
+    }
+  },
+  "modello": {
+    "intercetta": 0.12117,
+    "alpha": 0.3,
+    "coefficienti": {
+      "casa": 0.11835,
+      "livello": 0.47642,
+      "a_gol": 0.11914,
+      "d_gol": 0.08475,
+      "a_npxg": 0.06843,
+      "d_npxg": 0.26823,
+      "a_rigori": 0.04095,
+      "d_rigori": -0.00817,
+      "a_grandi_occasioni": 0.11298,
+      "d_grandi_occasioni": 0.05951,
+      "a_tiri_area": 0.13181,
+      "d_tiri_area": 0.21297,
+      "a_tocchi_area": 0.1935,
+      "d_tocchi_area": 0.2169,
+      "sT_possesso": 0.38488,
+      "sO_possesso": -0.25855,
+      "sT_ppda": 0.03597,
+      "sO_ppda": -0.06781,
+      "sT_campo": 0.25282,
+      "sO_campo": -0.00731,
+      "sT_aerei": 0.49834,
+      "sO_aerei": -0.26128
+    }
+  },
+  "verifica": {
+    "2024-2025": {
+      "formula_precedente": {
+        "partite": 380,
+        "log_verosimiglianza": -1.4059,
+        "rps": 0.1951,
+        "brier_porta_inviolata": 0.1903,
+        "brier_over": 0.2569,
+        "gol_previsti": 1.327,
+        "gol_veri": 1.28
+      },
+      "modello_tattico": {
+        "partite": 380,
+        "log_verosimiglianza": -1.3796,
+        "rps": 0.1872,
+        "brier_porta_inviolata": 0.1839,
+        "brier_over": 0.2479,
+        "gol_previsti": 1.34,
+        "gol_veri": 1.28
+      },
+      "con_quote": {
+        "partite": 380,
+        "quote": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3708,
+          "rps": 0.1842,
+          "brier_porta_inviolata": 0.1816,
+          "brier_over": 0.2434,
+          "gol_previsti": 1.298,
+          "gol_veri": 1.28
+        },
+        "formula_precedente": {
+          "partite": 380,
+          "log_verosimiglianza": -1.4059,
+          "rps": 0.1951,
+          "brier_porta_inviolata": 0.1903,
+          "brier_over": 0.2569,
+          "gol_previsti": 1.327,
+          "gol_veri": 1.28
+        },
+        "modello_tattico": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3796,
+          "rps": 0.1872,
+          "brier_porta_inviolata": 0.1839,
+          "brier_over": 0.2479,
+          "gol_previsti": 1.34,
+          "gol_veri": 1.28
+        },
+        "quote_0.6_modello": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3721,
+          "rps": 0.1847,
+          "brier_porta_inviolata": 0.1821,
+          "brier_over": 0.2447,
+          "gol_previsti": 1.315,
+          "gol_veri": 1.28
+        },
+        "quote_0.6_formula_precedente": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3799,
+          "rps": 0.1869,
+          "brier_porta_inviolata": 0.1842,
+          "brier_over": 0.2477,
+          "gol_previsti": 1.309,
+          "gol_veri": 1.28
+        },
+        "quote_0.7_modello": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3715,
+          "rps": 0.1845,
+          "brier_porta_inviolata": 0.1819,
+          "brier_over": 0.2443,
+          "gol_previsti": 1.311,
+          "gol_veri": 1.28
+        },
+        "quote_0.7_formula_precedente": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3771,
+          "rps": 0.186,
+          "brier_porta_inviolata": 0.1834,
+          "brier_over": 0.2465,
+          "gol_previsti": 1.307,
+          "gol_veri": 1.28
+        },
+        "quote_0.8_modello": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3711,
+          "rps": 0.1843,
+          "brier_porta_inviolata": 0.1818,
+          "brier_over": 0.2439,
+          "gol_previsti": 1.306,
+          "gol_veri": 1.28
+        },
+        "quote_0.8_formula_precedente": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3746,
+          "rps": 0.1853,
+          "brier_porta_inviolata": 0.1827,
+          "brier_over": 0.2454,
+          "gol_previsti": 1.304,
+          "gol_veri": 1.28
+        },
+        "quote_0.9_modello": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3709,
+          "rps": 0.1842,
+          "brier_porta_inviolata": 0.1816,
+          "brier_over": 0.2436,
+          "gol_previsti": 1.302,
+          "gol_veri": 1.28
+        },
+        "quote_0.9_formula_precedente": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3725,
+          "rps": 0.1847,
+          "brier_porta_inviolata": 0.1821,
+          "brier_over": 0.2443,
+          "gol_previsti": 1.301,
+          "gol_veri": 1.28
+        }
+      }
+    },
+    "2025-2026": {
+      "formula_precedente": {
+        "partite": 380,
+        "log_verosimiglianza": -1.3945,
+        "rps": 0.2065,
+        "brier_porta_inviolata": 0.2101,
+        "brier_over": 0.2553,
+        "gol_previsti": 1.165,
+        "gol_veri": 1.213
+      },
+      "modello_tattico": {
+        "partite": 380,
+        "log_verosimiglianza": -1.3679,
+        "rps": 0.1971,
+        "brier_porta_inviolata": 0.2024,
+        "brier_over": 0.2532,
+        "gol_previsti": 1.273,
+        "gol_veri": 1.213
+      },
+      "con_quote": {
+        "partite": 380,
+        "quote": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3684,
+          "rps": 0.1967,
+          "brier_porta_inviolata": 0.2016,
+          "brier_over": 0.2526,
+          "gol_previsti": 1.249,
+          "gol_veri": 1.213
+        },
+        "formula_precedente": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3945,
+          "rps": 0.2065,
+          "brier_porta_inviolata": 0.2101,
+          "brier_over": 0.2553,
+          "gol_previsti": 1.165,
+          "gol_veri": 1.213
+        },
+        "modello_tattico": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3679,
+          "rps": 0.1971,
+          "brier_porta_inviolata": 0.2024,
+          "brier_over": 0.2532,
+          "gol_previsti": 1.273,
+          "gol_veri": 1.213
+        },
+        "quote_0.6_modello": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3664,
+          "rps": 0.1963,
+          "brier_porta_inviolata": 0.2016,
+          "brier_over": 0.2525,
+          "gol_previsti": 1.259,
+          "gol_veri": 1.213
+        },
+        "quote_0.6_formula_precedente": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3724,
+          "rps": 0.199,
+          "brier_porta_inviolata": 0.2037,
+          "brier_over": 0.2518,
+          "gol_previsti": 1.216,
+          "gol_veri": 1.213
+        },
+        "quote_0.7_modello": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3667,
+          "rps": 0.1963,
+          "brier_porta_inviolata": 0.2016,
+          "brier_over": 0.2525,
+          "gol_previsti": 1.256,
+          "gol_veri": 1.213
+        },
+        "quote_0.7_formula_precedente": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3707,
+          "rps": 0.1982,
+          "brier_porta_inviolata": 0.2031,
+          "brier_over": 0.2518,
+          "gol_previsti": 1.224,
+          "gol_veri": 1.213
+        },
+        "quote_0.8_modello": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3671,
+          "rps": 0.1964,
+          "brier_porta_inviolata": 0.2016,
+          "brier_over": 0.2525,
+          "gol_previsti": 1.254,
+          "gol_veri": 1.213
+        },
+        "quote_0.8_formula_precedente": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3695,
+          "rps": 0.1976,
+          "brier_porta_inviolata": 0.2025,
+          "brier_over": 0.2519,
+          "gol_previsti": 1.232,
+          "gol_veri": 1.213
+        },
+        "quote_0.9_modello": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3677,
+          "rps": 0.1966,
+          "brier_porta_inviolata": 0.2016,
+          "brier_over": 0.2525,
+          "gol_previsti": 1.251,
+          "gol_veri": 1.213
+        },
+        "quote_0.9_formula_precedente": {
+          "partite": 380,
+          "log_verosimiglianza": -1.3687,
+          "rps": 0.1971,
+          "brier_porta_inviolata": 0.202,
+          "brier_over": 0.2522,
+          "gol_previsti": 1.241,
+          "gol_veri": 1.213
+        }
+      }
+    },
+    "2026-2027": {
+      "formula_precedente": {
+        "partite": 148,
+        "log_verosimiglianza": -1.5206,
+        "rps": 0.2043,
+        "brier_porta_inviolata": 0.178,
+        "brier_over": 0.2499,
+        "gol_previsti": 1.471,
+        "gol_veri": 1.534
+      },
+      "modello_tattico": {
+        "partite": 148,
+        "log_verosimiglianza": -1.4965,
+        "rps": 0.193,
+        "brier_porta_inviolata": 0.172,
+        "brier_over": 0.2435,
+        "gol_previsti": 1.387,
+        "gol_veri": 1.534
+      }
+    }
+  }
+}

@@ -95,7 +95,7 @@ Il programma mostra i crediti rimasti. Senza chiave, o con i crediti finiti, fun
 
 Come vengono usate:
 - dalle quote si toglie il margine del bookmaker: le probabilità 1X2 e Over/Under sono normalizzate, e i gol attesi di tutti i giocatori quotati di una squadra vengono riportati ai gol attesi della squadra secondo 1X2 e Over/Under;
-- i gol attesi delle squadre pesano per l'80% le quote e per il 20% il modello da statistiche;
+- i gol attesi delle squadre pesano per l'80% le quote e per il 20% il modello tattico delle partite (vedi sotto): sulle stagioni passate questa miscela prevede come le sole quote o un po' meglio;
 - gol e assist dei giocatori pesano per il 75% le quote e per il 25% il modello (xG, xA e fantamedia di Leghe), così un giocatore che i bookmaker non quotano bene non viene stravolto.
 
 ## Come ragiona
@@ -103,7 +103,7 @@ Come vengono usate:
 1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio. Per chi non parte titolare si stima anche la probabilità di entrare e prendere voto.
 2. **Voto medio** da titolare: la Media Voto di Leghe, avvicinata a un voto di partenza (media del ruolo corretta con il rating FotMob, confrontato con la media del suo ruolo). Su poche partite la media voto è in buona parte caso: con 12 partite pesa il 40%, con 18 metà, poi sempre di più. Medie di ruolo e peso del rating vengono dai voti delle stagioni passate (vedi sotto).
 3. **Bonus medio**: la parte Fanta Media − Media Voto di Leghe, combinata con il bonus atteso dalle occasioni secondo [FotMob](https://www.fotmob.com/leagues/55/stats/serie). Gol e assist si stimano soprattutto da xG e xA, che prevedono i gol futuri meglio dei gol già fatti, e meno dai gol e assist reali. Si tolgono i malus attesi per cartellini e autogol. Con 12 partite il dato di Leghe e quello delle occasioni pesano metà ciascuno; più partite ci sono, più conta Leghe.
-4. **La partita**: la forza di attacco e difesa di ogni squadra (gol e xG, fatti e subiti) e il fattore campo cambiano:
+4. **La partita**: i gol attesi di ogni squadra vengono dal modello tattico delle partite (vedi sotto). Il modello usa quanto ogni squadra crea e concede (xG, grandi occasioni, tiri e tocchi in area), il suo stile di gioco (possesso, pressing, campo occupato, duelli aerei) e il fattore campo. I gol attesi cambiano:
    - i gol e gli assist attesi del giocatore;
    - il voto: chi segna o fa assist prende voti più alti, chi vince un po' anche; portieri e difensori salgono con la porta inviolata e scendono con i gol subiti. Quanto vale ogni cosa, ruolo per ruolo, viene dai voti delle stagioni passate (vedi sotto). Tutto è misurato rispetto a una partita media, quindi una partita facile alza il voto atteso e una difficile lo abbassa;
    - per i portieri: gol subiti, porta inviolata e rigori parati.
@@ -112,6 +112,71 @@ Come vengono usate:
 7. **Scelta**: per ogni modulo cerca la formazione e lo switch con la media più alta. Sui due moduli migliori rifinisce: prova anche a cambiare due titolari insieme (ad esempio due difensori legati dal modificatore), rifà da capo lo switch e sceglie l'ordine della panchina provandolo sulla simulazione. Poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura. Chi ha meno del 40% di probabilità di partire titolare va tra gli 11 (senza uno switch su di lui) solo se fa guadagnare almeno 0,15 punti: altrimenti "vale" quasi come la riserva che entra al suo posto, e si preferisce chi gioca.
 
 I valori usati sono in cima a `fanta/modello.py` e `fanta/simulazione.py`, con una spiegazione per ognuno; quelli ricavati dai dati sono in `fanta/taratura.json`.
+
+## Il modello delle partite
+
+I gol attesi di ogni squadra non vengono più da una formula semplice (gol e xG della stagione, più il fattore campo). Vengono da un modello costruito sui numeri tattici di ogni partita di Serie A già giocata. È l'idea di Math&Sport, che però lavora con dati di tracciamento video non pubblici. Qui si usano le statistiche pubbliche di [FotMob](https://www.fotmob.com/leagues/55/fixtures/serie), partita per partita. Dai gol attesi vengono esiti, porta inviolata e gol subiti; i gol attesi muovono anche gol, assist e voto dei giocatori.
+
+**I numeri di ogni squadra**, a partita, sia quelli fatti sia quelli concessi all'avversaria:
+
+- gol, xG senza rigori, rigori, grandi occasioni, tiri in area, tocchi in area;
+- stile di gioco:
+  - possesso palla;
+  - pressing (PPDA: passaggi lasciati fare all'avversaria nella sua metà campo per ogni contrasto, intercetto o fallo; più è basso, più la squadra pressa);
+  - campo occupato (la quota dei passaggi giocati nella metà campo avversaria);
+  - duelli aerei vinti.
+
+Ogni numero si confronta con la media della Serie A della stagione in corso, perché gol e tiri cambiano molto da una stagione all'altra. La stagione precedente della squadra vale come 8 partite: all'inizio conta molto, poi sempre meno. Le neopromosse partono dai numeri tipici di una neopromossa al primo anno: ad esempio l'80% dei gol fatti di una squadra media e il 122% di quelli subiti.
+
+**Il modello**: una regressione di Poisson che, dai numeri delle due squadre e dal fattore campo, dà i gol attesi di ognuna. È stimata su 1.901 partite, dal 2021-22 al 2025-26. Per ogni partita usa i numeri che le squadre avevano il giorno prima, come fa il programma. I coefficienti sono in `fanta/tattica.json`.
+
+Cosa conta:
+
+- soprattutto quanto la squadra arriva in area (tocchi e tiri in area, grandi occasioni, xG) e quanto l'avversaria ne concede;
+- lo stile aggiunge un po' di precisione: a parità di occasioni segna di più chi tiene palla, occupa la metà campo avversaria e vince i duelli aerei. Serve però stimare il modello su almeno tre stagioni: con una o due, lo stile peggiora la previsione;
+- i gol già fatti contano meno delle occasioni create e concesse, perché in buona parte sono caso.
+
+Le varianti provate e scartate:
+
+- dare più peso alle ultime partite, cioè alla forma recente: prevede peggio della media di tutta la stagione;
+- la correzione di Dixon-Coles per i risultati con pochi gol: quasi nulla in Serie A.
+
+**Verifica** su stagioni tenute da parte. Per ogni stagione di prova, il modello è stimato solo sulle stagioni precedenti. Le sue previsioni sono confrontate con la formula di prima e con le quote 1X2 e Over/Under dei bookmaker. Le quote vengono da football-data.co.uk, tramite il repository pubblico [xgabora/Club-Football-Match-Data-2000-2025](https://github.com/xgabora/Club-Football-Match-Data-2000-2025). Per gli errori, più basso è meglio.
+
+| Stagione di prova | Errore | Formula di prima | Modello tattico | Quote dei bookmaker |
+|---|---|---|---|---|
+| 2024-25 | esito 1X2 (RPS) | 0,1951 | 0,1872 | 0,1842 |
+| 2024-25 | porta inviolata (Brier) | 0,1903 | 0,1839 | 0,1816 |
+| 2025-26 | esito 1X2 (RPS) | 0,2065 | 0,1971 | 0,1967 |
+| 2025-26 | porta inviolata (Brier) | 0,2101 | 0,2024 | 0,2016 |
+| 2026-27, prime 148 partite | esito 1X2 (RPS) | 0,2043 | 0,1930 | – |
+| 2026-27, prime 148 partite | porta inviolata (Brier) | 0,1780 | 0,1720 | – |
+
+Rispetto alla formula di prima, il modello chiude circa l'85% della distanza dalle quote dei bookmaker. Lo stesso vale per la probabilità dei gol veri (log-verosimiglianza per squadra e partita):
+
+- 2024-25: −1,4059 la formula di prima, −1,3796 il modello, −1,3708 le quote;
+- 2025-26: −1,3945, −1,3679 e −1,3684: il modello fa come le quote.
+
+La miscela del programma, 80% quote e 20% modello, fa −1,3711 nel 2024-25 e −1,3671 nel 2025-26: come le sole quote o un po' meglio.
+
+**Nella pagina**, la sezione *Analisi delle partite* mostra per ogni partita:
+
+- gol attesi, probabilità di 1, X e 2, risultato più probabile e porta inviolata;
+- i gol attesi secondo il modello e secondo le quote;
+- da quale fase di gioco arrivano i gol attesi: azione, contropiede, palla inattiva e rigori;
+- i numeri delle due squadre, con la posizione in Serie A;
+- qualche osservazione dove i numeri delle due squadre si incrociano di più, ad esempio una squadra forte sui calci piazzati contro una difesa che ne concede tanti.
+
+Da terminale la tabella *Partite* mostra le partite dei tuoi giocatori; con `--dettagli` mostra tutte le partite e le osservazioni.
+
+Le partite si scaricano dalle pagine pubbliche di FotMob, una volta sola: la prima volta servono alcuni minuti, poi restano nella cache (`.cache/partite`). Per rifare la stima (la prima volta servono 15-20 minuti per scaricare le stagioni passate):
+
+```bash
+python strumenti/tattica.py
+python strumenti/tattica.py --quote Matches.csv
+```
+
+Con `--quote` lo script rifà anche il confronto con le quote dei bookmaker. `Matches.csv` è il file del repository xgabora. Nel repository del programma si salvano solo i coefficienti, non i dati delle partite né le quote.
 
 ## I numeri, dai voti delle stagioni passate
 
@@ -152,7 +217,7 @@ Cosa dicono questi numeri:
 - Il gradient boosting, il classico modello di apprendimento automatico per dati come questi, fa peggio: con un segnale così debole impara anche il rumore.
 - La Media Voto rende al meglio con 12-18 partite di peso: il 40% con 12 partite è confermato.
 
-Math&Sport, che analizza le partite con il tracciamento video, non pubblica i suoi dati. Le statistiche avanzate accessibili sono quelle di FotMob (xG, xA, rating), già usate.
+Math&Sport, che analizza le partite con il tracciamento video, non pubblica i suoi dati. Le statistiche avanzate accessibili sono quelle di FotMob (xG, xA, rating, numeri di ogni partita), usate qui e nel modello delle partite.
 
 Per rifare la taratura (serve `openpyxl`, solo per questo script):
 
@@ -172,6 +237,7 @@ Lo script scarica i dati con git in una cartella temporanea: i file dei voti ven
 - **Quota gol, Quota assist** (con `--dettagli`): probabilità secondo i bookmaker, senza margine, se il giocatore gioca da titolare. "-" se non è quotato.
 - **Punteggio atteso**: media della formazione, modificatore compreso. Le sostituzioni dalla panchina sono già conteggiate.
 - **Gol al fantacalcio**: gol attesi con le soglie della lega (primo gol a 66 punti, poi uno ogni 6; si cambiano in `lega.json`) e probabilità di farne 0, 1, 2, 3, 4 o più. Solo informativo: la formazione consigliata resta quella con più punti attesi.
+- **Partite**: gol attesi di ogni squadra (quote e modello tattico), probabilità di 1, X e 2, porta inviolata di casa e trasferta, risultato più probabile e i tuoi giocatori in quella partita.
 - **Panchina**: ordine di ingresso per ogni ruolo. Di solito prima vengono i giocatori che, quando prendono voto, rendono di più.
 
 - **Scelte quasi equivalenti**: i cambi di un titolare (stesso modulo, con lo switch migliore per quel cambio) che costano meno di 0,3 punti. Differenze così piccole sono entro il margine di incertezza: puoi scegliere tu. Ci sono solo giocatori con almeno il 40% di probabilità di partire titolari.
@@ -182,7 +248,9 @@ Lo script scarica i dati con git in una cartella temporanea: i file dei voti ven
 - Chi tira i rigori non è noto: i rigori sono compresi negli xG e nella fantamedia, ma un cambio di rigorista non viene visto. Il malus per rigore sbagliato è compreso solo nella fantamedia di Leghe.
 - Non c'è la forma recente: le medie sono sull'intera stagione. Sui dati delle stagioni passate, forma recente e stagione precedente migliorano la previsione del voto di poco (circa 0,4 punti percentuali).
 - Il voto di chi entra dalla panchina (6 in media) e quanto risente del risultato non si possono verificare: nei file dei voti non ci sono i minuti giocati.
-- Le probabili si leggono dalla pagina di SOS Fanta e le statistiche dai file di FotMob: se uno dei due siti cambia struttura, il programma avvisa e va aggiornato.
+- Il modello delle partite non sa chi gioca: un'assenza importante (un bomber infortunato) entra solo attraverso le quote dei bookmaker.
+- Quando i gol della Serie A cambiano molto da una stagione all'altra, il modello ci mette qualche giornata a seguirli. In questa stagione si segna molto più della scorsa (1,5 gol a squadra per partita contro 1,2), e il modello prevede circa il 10% di gol in meno di quelli veri. Nella miscela con le quote, che pesano per l'80%, lo scarto pesa solo per un quinto.
+- Le probabili si leggono dalla pagina di SOS Fanta, le statistiche e le partite dalle pagine di FotMob: se uno dei due siti cambia struttura, il programma avvisa e va aggiornato. Senza le partite di FotMob i gol attesi tornano alla formula semplice.
 
 ## Per gli sviluppatori
 
@@ -197,6 +265,8 @@ Il codice è nella cartella `fanta/`:
 | `fonti/sosfanta.py` | lettura delle probabili formazioni da SOS Fanta |
 | `fonti/fotmob.py` | lettura delle statistiche da FotMob |
 | `fonti/quote.py` | quote dei bookmaker da The Odds API |
+| `fonti/partite.py` | calendario e numeri di ogni partita giocata, dalle pagine di FotMob |
+| `tattica.py`, `tattica.json` | modello tattico delle partite: gol attesi, fasi di gioco, osservazioni (i coefficienti li crea `strumenti/tattica.py`) |
 | `nomi.py` | abbinamento dei nomi tra le fonti |
 | `modello.py` | stima dei parametri di ogni giocatore |
 | `simulazione.py` | simulazione Monte Carlo |

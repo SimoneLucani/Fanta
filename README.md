@@ -14,6 +14,8 @@ La pagina viene pubblicata dal ramo `gh-pages`, che il workflow riscrive a ogni 
 
 Per installarla sul telefono apri `https://simonelucani.github.io/Fanta/` e aggiungila alla schermata Home: su iPhone, in Safari, *Condividi → Aggiungi alla schermata Home*; su Android, in Chrome, *⋮ → Aggiungi a schermata Home*. Si apre come una app e mostra l'ultimo consiglio anche senza rete.
 
+**A giornata iniziata** la formazione non cambia più: la pagina tiene il consiglio dell'ultimo giro prima della prima partita, quello da consegnare. Nella scheda *Com'è andata* compaiono i fantavoti veri man mano che escono i voti ufficiali (vedi "Com'è andata" più sotto). Quindi, prima di consegnare, guarda la pagina più recente.
+
 **Ogni settimana**: carica il nuovo export della rosa di Leghe nella cartella `rosa/` del repository. Dal telefono puoi usare il link *Carica un nuovo export della rosa* in fondo alla pagina. Il consiglio si ricalcola da solo. Per aggiornarlo subito, usa il link *Aggiorna adesso* in fondo alla pagina.
 
 Il repository è pubblico, quindi anche la pagina lo è: chi ha il link vede la tua formazione. La chiave di The Odds API invece resta segreta.
@@ -112,6 +114,21 @@ Come vengono usate:
 7. **Scelta**: per ogni modulo cerca la formazione e lo switch con la media più alta. Sui due moduli migliori rifinisce: prova anche a cambiare due titolari insieme (ad esempio due difensori legati dal modificatore), rifà da capo lo switch e sceglie l'ordine della panchina provandolo sulla simulazione. Poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura. Chi ha meno del 40% di probabilità di partire titolare va tra gli 11 (senza uno switch su di lui) solo se fa guadagnare almeno 0,15 punti: altrimenti "vale" quasi come la riserva che entra al suo posto, e si preferisce chi gioca.
 
 I valori usati sono in cima a `fanta/modello.py` e `fanta/simulazione.py`, con una spiegazione per ognuno; quelli ricavati dai dati sono in `fanta/taratura.json`.
+
+## Com'è andata
+
+A ogni giro prima della prima partita, il programma salva il consiglio: formazione, panchina, switch e punti previsti. Lo salva nello storico, `.cache/storico.json`. Sul telefono lo storico è anche nella pagina pubblicata (`storico.json`): se i dati salvati da GitHub si perdono, il workflow lo riprende da lì.
+
+**A giornata iniziata la formazione resta quella salvata.** Va consegnata prima della prima partita, e le partite già giocate non devono cambiarla. Ricalcolarla a giornata in corso darebbe un consiglio diverso da quello che si poteva seguire. Le quote, ad esempio, non si scaricano più, e SOS Fanta mostra già le formazioni ufficiali. Se il consiglio non era stato salvato (ad esempio se il programma non è partito prima della giornata), la pagina lo dice: la formazione è ricalcolata e serve solo come confronto.
+
+Poi, con i **voti ufficiali di Leghe Fantacalcio**, il programma fa il resoconto. I voti li legge dagli articoli "I voti di ... al fanta" di [SOS Fanta](https://www.sosfanta.com/voti-fantacalcio/), che li pubblica dopo ogni partita. Il resoconto mostra:
+
+- i punti veri della formazione consigliata, con le regole della lega: switch, sostituzioni dalla panchina, modificatore, malus per rigore sbagliato. Durante la giornata sono i punti finora, e i posti che aspettano ancora la partita sono segnati;
+- i punti previsti prima della giornata, con l'intervallo in cui cadono 8 volte su 10;
+- a giornata finita, la formazione migliore **col senno di poi**: la formazione con più punti tra quelle possibili, sapendo già i voti;
+- lo **storico** delle giornate: punti fatti, previsti e massimo. Dopo qualche giornata dice se il programma prevede giusto in media.
+
+Il resoconto si aggiorna finché ci sono i voti di tutte le partite, o al massimo fino a 3 giorni dopo l'ultima (ad esempio per una partita rinviata).
 
 ## Il modello delle partite
 
@@ -240,6 +257,8 @@ Lo script scarica i dati con git in una cartella temporanea: i file dei voti ven
 - **Partite**: gol attesi di ogni squadra (quote e modello tattico), probabilità di 1, X e 2, porta inviolata di casa e trasferta, risultato più probabile e i tuoi giocatori in quella partita.
 - **Panchina**: ordine di ingresso per ogni ruolo. Di solito prima vengono i giocatori che, quando prendono voto, rendono di più.
 
+- **Com'è andata** (a giornata iniziata): punti veri della formazione consigliata, posto per posto, con i voti ufficiali di Leghe (vedi "Com'è andata").
+
 - **Scelte quasi equivalenti**: i cambi di un titolare (stesso modulo, con lo switch migliore per quel cambio) che costano meno di 0,3 punti. Differenze così piccole sono entro il margine di incertezza: puoi scegliere tu. Ci sono solo giocatori con almeno il 40% di probabilità di partire titolari.
 
 ## Limiti attuali
@@ -251,6 +270,7 @@ Lo script scarica i dati con git in una cartella temporanea: i file dei voti ven
 - Il modello delle partite non sa chi gioca: un'assenza importante (un bomber infortunato) entra solo attraverso le quote dei bookmaker.
 - Quando i gol della Serie A cambiano molto da una stagione all'altra, il modello ci mette qualche giornata a seguirli. In questa stagione si segna molto più della scorsa (1,5 gol a squadra per partita contro 1,2), e il modello prevede circa il 10% di gol in meno di quelli veri. Nella miscela con le quote, che pesano per l'80%, lo scarto pesa solo per un quinto.
 - Le probabili si leggono dalla pagina di SOS Fanta, le statistiche e le partite dalle pagine di FotMob: se uno dei due siti cambia struttura, il programma avvisa e va aggiornato. Senza le partite di FotMob i gol attesi tornano alla formula semplice.
+- I voti del resoconto sono quelli degli articoli di SOS Fanta appena dopo le partite: una correzione successiva di Leghe (ad esempio un assist assegnato il giorno dopo) non si vede. Un giocatore senza voto (s.v.) conta come senza voto anche se ha segnato.
 
 ## Per gli sviluppatori
 
@@ -266,6 +286,7 @@ Il codice è nella cartella `fanta/`:
 | `fonti/fotmob.py` | lettura delle statistiche da FotMob |
 | `fonti/quote.py` | quote dei bookmaker da The Odds API |
 | `fonti/partite.py` | calendario e numeri di ogni partita giocata, dalle pagine di FotMob |
+| `fonti/voti.py` | voti ufficiali di Leghe Fantacalcio, dagli articoli di SOS Fanta |
 | `tattica.py`, `tattica.json` | modello tattico delle partite: gol attesi, fasi di gioco, osservazioni (i coefficienti li crea `strumenti/tattica.py`) |
 | `nomi.py` | abbinamento dei nomi tra le fonti |
 | `modello.py` | stima dei parametri di ogni giocatore |
@@ -273,6 +294,7 @@ Il codice è nella cartella `fanta/`:
 | `punteggio.py` | regole della lega |
 | `ottimizzatore.py` | ricerca della formazione migliore |
 | `taratura.py`, `taratura.json` | numeri ricavati dai voti delle stagioni passate (li crea `strumenti/taratura.py`) |
+| `resoconto.py` | consiglio bloccato a inizio giornata, storico e resoconto con i voti veri |
 | `rapporto.py` | il risultato della giornata, usato da terminale e pagina |
 | `pagina.py`, `web/` | pagina web per il telefono |
 | `cli.py` | comando da terminale |

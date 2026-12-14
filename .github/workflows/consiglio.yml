@@ -43,6 +43,20 @@ jobs:
           key: dati-${{ github.run_id }}
           restore-keys: dati-
 
+      # Lo storico dei consigli (quello bloccato a inizio giornata e com'è andata) è anche sulla pagina pubblicata:
+      # se i dati salvati si sono persi, si riprende da lì.
+      - name: Recupera lo storico dei consigli
+        run: |
+          if [ ! -f .cache/storico.json ]; then
+            mkdir -p .cache
+            if git fetch -q --depth 1 origin gh-pages && git show FETCH_HEAD:storico.json > .cache/storico.json; then
+              echo "Storico ripreso dalla pagina pubblicata"
+            else
+              rm -f .cache/storico.json
+              echo "Nessuno storico da riprendere"
+            fi
+          fi
+
       # Quote: al massimo una volta ogni 20 ore e solo negli ultimi 2 giorni e mezzo prima della giornata,
       # per stare nei 500 crediti al mese del piano gratuito di The Odds API.
       - name: Calcola il consiglio

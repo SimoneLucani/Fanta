@@ -43,6 +43,7 @@ class Regole:
     switch_massimo: int
     soglia_primo_gol: float = 66  # punti per il primo gol al fantacalcio
     punti_per_gol: float = 6  # poi un gol ogni tanti punti
+    malus_rigore_sbagliato: float = -3  # conta solo nel resoconto con i voti veri: la simulazione non ha i rigori sbagliati
 
     def gol_fanta(self, punti):
         """Gol al fantacalcio corrispondenti ai punti (funziona anche su array numpy)."""
@@ -158,4 +159,5 @@ def leggi_regole(percorso: Path) -> Regole:
         switch_massimo=int(dati.get("switch", {}).get("massimo", 0)),
         soglia_primo_gol=float(dati.get("soglie_gol", {}).get("primo_gol", 66)),
         punti_per_gol=float(dati.get("soglie_gol", {}).get("ogni", 6)),
+        malus_rigore_sbagliato=float(b.get("rigore_sbagliato", -3)),
     )

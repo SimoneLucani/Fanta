@@ -18,7 +18,8 @@ from pathlib import Path
 from fanta.config import RUOLI
 from fanta.modello import PESO_QUOTE_SQUADRE
 from fanta.ottimizzatore import SOGLIA_EQUIVALENTE
-from fanta.rapporto import Giocatore, PartitaRapporto, Rapporto, testo_scelta
+from fanta.rapporto import Giocatore, GiornataGiocata, PartitaRapporto, Rapporto, testo_scelta
+from fanta.resoconto import EsitoGiocatore, Posto
 
 STATICI = Path(__file__).parent / "web"
 NOMI_RUOLI = {"P": "Portieri", "D": "Difensori", "C": "Centrocampisti", "A": "Attaccanti"}
@@ -34,6 +35,11 @@ def _pct(x: float | None) -> str:
 
 def _num(x: float | None, cifre: int = 1) -> str:
     return "–" if x is None else f"{x:.{cifre}f}".replace(".", ",").replace("-", "−")
+
+
+def _fv(x: float | None) -> str:
+    """Un fantavoto vero: 7 -> "7", 5.5 -> "5,5"."""
+    return "–" if x is None else f"{x:g}".replace(".", ",").replace("-", "−")
 
 
 def _diff(x: float, cifre: int = 2) -> str:
@@ -54,8 +60,16 @@ def _partita_breve(g: Giocatore) -> str:
     return f"{'vs' if g.in_casa else '@'} {g.avversario}"
 
 
+def _esiti(r: Rapporto) -> dict[str, EsitoGiocatore]:
+    """Com'è andata ai giocatori nella giornata in corso, se la formazione è quella bloccata a inizio giornata."""
+    if not (r.bloccata and r.storico and r.storico[0].resoconto):
+        return {}
+    return {e.nome: e for e in r.storico[0].resoconto.giocatori}
+
+
 def _campo(r: Rapporto) -> str:
     in_switch = {s: b for s, b in r.switch}
+    esiti = _esiti(r)
     righe = []
     for ruolo in ("A", "C", "D", "P"):
         celle = []
@@ -66,16 +80,114 @@ def _campo(r: Rapporto) -> str:
                 if i in in_switch
                 else ""
             )
+            e = esiti.get(g.nome)
+            if e is not None and e.a_voto:  # ha già giocato: fantavoto e voto veri
+                valore = f'<span class="fv">{_fv(e.fantavoto)}</span>'
+                sotto = f'<span class="tit voto">voto {_fv(e.voto)}</span>'
+            elif e is not None and e.stato in ("non ha giocato", "senza voto"):
+                valore = '<span class="fv">–</span>'
+                sotto = f'<span class="tit rischio">{"senza voto" if e.stato == "senza voto" else "non ha giocato"}</span>'
+            else:
+                valore = f'<span class="fv{" atteso" if esiti else ""}">{_num(g.fv_atteso)}</span>'
+                sotto = f'<span class="tit {_classe_titolare(g.p_titolare)}">{_pct(g.p_titolare)}</span>'
             celle.append(
-                f'<div class="pedina">'
-                f'<span class="fv">{_num(g.fv_atteso)}</span>'
+                f'<div class="pedina">{valore}'
                 f'<span class="nome">{_e(g.nome)}</span>'
                 f'<span class="avv">{_e(_partita_breve(g))}</span>'
-                f'<span class="tit {_classe_titolare(g.p_titolare)}">{_pct(g.p_titolare)}</span>'
-                f"{switch}</div>"
+                f"{sotto}{switch}</div>"
             )
         righe.append(f'<div class="linea">{"".join(celle)}</div>')
     return f'<div class="campo">{"".join(righe)}</div>'
+
+
+def _posto(p: Posto) -> str:
+    if p.come == "da giocare":
+        nome = _e(p.consigliato) if p.chi == p.consigliato else f"{_e(p.consigliato)} → {_e(p.chi)}"
+        return (
+            f'<li class="attesa"><span class="ruolo">{p.ruolo}</span><span class="chi"><b>{nome}</b>'
+            '<span class="piccolo">deve ancora giocare</span></span><span class="fvs">–</span></li>'
+        )
+    if p.come == "nessuno":
+        return (
+            f'<li><span class="ruolo">{p.ruolo}</span><span class="chi"><b>{_e(p.consigliato)}</b>'
+            '<span class="piccolo">senza voto, e nessuno in panchina a voto</span></span><span class="fvs">0</span></li>'
+        )
+    nome = _e(p.consigliato) if p.chi == p.consigliato else f"{_e(p.consigliato)} → {_e(p.chi)}"
+    dettagli = [] if p.come == "titolare" else [p.come]
+    dettagli += [f"voto {_fv(p.voto)}"] + p.eventi
+    return (
+        f'<li><span class="ruolo">{p.ruolo}</span><span class="chi"><b>{nome}</b>'
+        f'<span class="piccolo">{_e(" · ".join(dettagli))}</span></span><span class="fvs">{_fv(p.fantavoto)}</span></li>'
+    )
+
+
+def _storico(storico: list[GiornataGiocata]) -> str:
+    con_voti = [g for g in storico if g.resoconto is not None]
+    if len(con_voti) < 2:
+        return ""
+    righe = "".join(
+        f"<tr><td>{_e(g.breve)}</td><td>{_fv(g.resoconto.punti)}{'' if g.resoconto.completo else '*'}</td>"
+        f"<td>{_num(g.previsti)}</td><td>{_fv(g.resoconto.massimo)}</td></tr>"
+        for g in con_voti
+    )
+    finite = [g for g in con_voti if g.resoconto.completo]
+    media = ""
+    if finite:
+        fatti = sum(g.resoconto.punti for g in finite) / len(finite)
+        previsti = sum(g.previsti for g in finite) / len(finite)
+        media = f"<tr class=\"media\"><td>Media ({len(finite)} finite)</td><td>{_num(fatti)}</td><td>{_num(previsti)}</td><td></td></tr>"
+    nota = "Massimo: i punti della formazione migliore col senno di poi."
+    if len(finite) < len(con_voti):
+        nota += " * Punti finora: mancano partite o voti."
+    return (
+        '<table class="confronto storico"><caption>Le giornate</caption>'
+        f"<tr><th></th><th>Fatti</th><th>Previsti</th><th>Massimo</th></tr>{righe}{media}</table>"
+        f'<p class="nota">{nota}</p>'
+    )
+
+
+def _andata(r: Rapporto) -> str:
+    """Com'è andata l'ultima giornata iniziata: quella in corso, con la formazione bloccata, o quella scorsa."""
+    if not r.storico:
+        return ""
+    g = r.storico[0]
+    titolo = "Com'è andata"
+    previsti = f"previsti {_num(g.previsti)} (8 volte su 10 tra {g.basso:.0f} e {g.alto:.0f})"
+    x = g.resoconto
+    if x is None:
+        corpo = f'<p class="nota">Consiglio di {_e(g.consiglio_del)} ({_e(g.modulo)}): {previsti}. Ancora nessun voto ufficiale.</p>'
+        return f'<section class="scheda andata"><h2>{titolo}</h2><p class="piccolo">{_e(g.titolo)}</p>{corpo}{_storico(r.storico)}</section>'
+    if x.completo:
+        stato = f"Tutte le {x.partite_totali} partite con i voti ufficiali."
+    else:
+        stato = f"{x.partite_con_voti} {'partita' if x.partite_con_voti == 1 else 'partite'} su {x.partite_totali} con i voti ufficiali"
+        stato += f"; {x.da_giocare} {'posto aspetta' if x.da_giocare == 1 else 'posti aspettano'} ancora la partita." if x.da_giocare else "."
+    if x.modificatore is None:
+        modificatore = "Modificatore difesa: si vede quando hanno giocato portiere e difensori."
+    else:
+        modificatore = f"Modificatore difesa: {'+' if x.modificatore > 0 else ''}{_fv(x.modificatore)}."
+    senno = ""
+    if x.massimo is not None and x.formazione_massima:
+        nomi = "; ".join(", ".join(x.formazione_massima[ruolo]) for ruolo in RUOLI if x.formazione_massima[ruolo])
+        senno = (
+            f'<p class="nota">Col senno di poi: <b>{_fv(x.massimo)}</b> punti con il {_e(x.modulo_massimo)} '
+            f"({_e(nomi)}), la formazione migliore possibile sapendo già i voti.</p>"
+        )
+    return f"""
+<section class="scheda andata">
+  <h2>{titolo}</h2>
+  <p class="piccolo">{_e(g.titolo)} · consiglio di {_e(g.consiglio_del)}</p>
+  <div class="punti">
+    <span class="totale">{_fv(x.punti)}</span>
+    <span class="sotto">{"punti" if x.completo else "punti finora"} · {previsti}</span>
+  </div>
+  <p class="nota">{_e(stato)} {_e(modificatore)}</p>
+  <details class="posti"><summary>Posto per posto</summary><ul class="posti">{"".join(_posto(p) for p in x.posti)}</ul></details>
+  {senno}
+  {_storico(r.storico)}
+  <p class="nota">Voti ufficiali di Leghe Fantacalcio, dagli articoli di SOS Fanta. Punti con le regole della lega: switch,
+  sostituzioni dalla panchina e modificatore.</p>
+</section>"""
 
 
 def _riepilogo(r: Rapporto) -> str:
@@ -125,20 +237,30 @@ def _switch(r: Rapporto) -> str:
 
 
 def _panchina(r: Rapporto) -> str:
+    esiti = _esiti(r)
+
+    def destra(g: Giocatore) -> str:
+        e = esiti.get(g.nome)
+        if e is not None and e.a_voto:
+            return f'<span class="tit voto">{_fv(e.fantavoto)}</span>'
+        if e is not None and e.stato in ("non ha giocato", "senza voto"):
+            return '<span class="tit rischio">–</span>'
+        return f'<span class="tit {_classe_titolare(g.p_voto)}">{_pct(g.p_voto)}</span>'
+
     gruppi = []
     for ruolo in RUOLI:
         voci = "".join(
             f'<li><span class="ord">{n}</span><span class="nome">{_e(r.g(i).nome)}</span>'
-            f'<span class="piccolo">{_e(_partita_breve(r.g(i)))}</span>'
-            f'<span class="tit {_classe_titolare(r.g(i).p_voto)}">{_pct(r.g(i).p_voto)}</span></li>'
+            f'<span class="piccolo">{_e(_partita_breve(r.g(i)))}</span>{destra(r.g(i))}</li>'
             for n, i in enumerate(r.panchina[ruolo], 1)
         )
         gruppi.append(f'<div class="gruppo"><h3>{ruolo}</h3><ol class="panca">{voci or "<li>–</li>"}</ol></div>')
-    return (
-        '<section class="scheda"><h2>Panchina</h2>'
-        '<p class="nota">Ordine di ingresso ruolo per ruolo. A destra la probabilità che prenda voto.</p>'
-        f'{"".join(gruppi)}</section>'
+    nota = (
+        "Ordine di ingresso ruolo per ruolo. A destra il fantavoto di chi ha già giocato (– se non ha preso voto) "
+        "o, per chi deve ancora giocare, la probabilità che prenda voto."
+        if esiti else "Ordine di ingresso ruolo per ruolo. A destra la probabilità che prenda voto."
     )
+    return f'<section class="scheda"><h2>Panchina</h2><p class="nota">{nota}</p>{"".join(gruppi)}</section>'
 
 
 def _alternative(r: Rapporto) -> str:
@@ -262,12 +384,16 @@ def _partite(r: Rapporto) -> str:
 
 def _rosa(r: Rapporto) -> str:
     in_campo = {i for v in r.titolari.values() for i in v}
+    esiti = _esiti(r)
     gruppi = []
     for ruolo in RUOLI:
         voci = []
         for g in sorted((g for g in r.giocatori if g.ruolo == ruolo), key=lambda g: -g.fv_atteso):
             portiere = ruolo == "P"
-            righe = [
+            e = esiti.get(g.nome)
+            righe = [("Questa giornata", f"fantavoto {_fv(e.fantavoto)} (voto {_fv(e.voto)}" + "".join(f", {x}" for x in e.eventi) + ")"
+                      if e.a_voto else e.stato)] if e is not None else []
+            righe += [
                 ("Partita", f"{_partita_breve(g)}" + (f" · {g.inizio}" if g.inizio else "")),
                 ("Titolare (SOS Fanta)", _pct(g.p_titolare)),
                 ("Prende voto", _pct(g.p_voto)),
@@ -304,11 +430,45 @@ def _rosa(r: Rapporto) -> str:
 
 
 def _stato(r: Rapporto) -> str:
+    prossima = "Il consiglio per la prossima arriva quando SOS Fanta pubblica le nuove probabili formazioni."
+    if r.bloccata and r.storico:
+        return (
+            f'<div class="stato iniziata">Giornata in corso: la formazione è quella consigliata <b>{_e(r.storico[0].consiglio_del)}</b>, '
+            f"prima della prima partita, e resta questa fino alla fine della giornata. {prossima}</div>"
+        )
+    if r.ricalcolata:
+        return (
+            f'<div class="stato iniziata">La giornata è iniziata ({_e(r.inizio_giornata)}) e non c\'è un consiglio salvato '
+            "prima della prima partita: questa formazione è ricalcolata a giornata in corso e serve solo come confronto. "
+            f"{prossima}</div>"
+        )
     if r.giornata_iniziata:
         return f'<div class="stato iniziata">La giornata è iniziata ({_e(r.inizio_giornata)}). Il consiglio per la prossima arriva quando SOS Fanta pubblica le nuove probabili formazioni.</div>'
     if r.inizio_giornata:
         return f'<div class="stato">Consegna la formazione prima di <b>{_e(r.inizio_giornata)}</b></div>'
     return ""
+
+
+def _testata(r: Rapporto) -> str:
+    x = r.storico[0].resoconto if r.bloccata and r.storico else None
+    if x is not None:
+        punti = f"<b>{_fv(x.punti)}</b> {'punti' if x.completo else 'punti finora'}"
+    elif r.bloccata:
+        punti = f"<b>{_num(r.punteggio)}</b> punti previsti"
+    else:
+        punti = f"<b>{_num(r.punteggio)}</b> punti attesi"
+    return f'<div class="testata"><span class="modulo">{_e(r.modulo)}</span><span>{punti}</span></div>'
+
+
+def _legenda(r: Rapporto) -> str:
+    chip = ('(<span class="tit sicuro">sicuro</span> <span class="tit incerto">incerto</span> '
+            '<span class="tit rischio">a rischio</span>)')
+    if _esiti(r):
+        return (
+            '<p class="nota legenda">Numero in alto: fantavoto vero; in grigio quello atteso per chi deve ancora giocare. '
+            f"In basso: voto in pagella o, per chi deve ancora giocare, probabilità di partire titolare {chip}.</p>"
+        )
+    return f'<p class="nota legenda">Numero in alto: fantavoto atteso. In basso: probabilità di partire titolare {chip}.</p>'
 
 
 def html(r: Rapporto, repo: str | None = None) -> str:
@@ -355,16 +515,17 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 <main>
 {_stato(r)}
 <section class="scheda pulita">
-<div class="testata"><span class="modulo">{_e(r.modulo)}</span><span><b>{_num(r.punteggio)}</b> punti attesi</span></div>
+{_testata(r)}
 {_campo(r)}
-<p class="nota legenda">Numero in alto: fantavoto atteso. In basso: probabilità di partire titolare
-(<span class="tit sicuro">sicuro</span> <span class="tit incerto">incerto</span> <span class="tit rischio">a rischio</span>).</p>
+{_legenda(r)}
 </section>
+{_andata(r) if r.bloccata else ""}
 {_switch(r)}
-{_riepilogo(r)}
+{"" if r.bloccata else _riepilogo(r)}
 {_panchina(r)}
-{_alternative(r)}
-{_moduli(r)}
+{"" if r.bloccata else _alternative(r)}
+{"" if r.bloccata else _moduli(r)}
+{"" if r.bloccata else _andata(r)}
 {avvisi}
 {_partite(r)}
 {_rosa(r)}
@@ -495,4 +656,18 @@ table.confronto td { text-align: right; padding: 3px 0 3px 8px; border-top: 1px 
 table.confronto td:first-child { text-align: left; color: var(--tenue); padding-left: 0; white-space: normal; }
 .posto { color: var(--tenue); font-size: 11px; }
 ul.note { margin-top: 8px; font-size: 13px; }
+.pedina .fv.atteso { color: var(--tenue); font-weight: 600; }
+.tit.voto { background: var(--pedina-testo); }
+.andata .punti { display: flex; flex-direction: column; align-items: flex-start; margin-top: 6px; }
+details.posti { margin-top: 8px; }
+details.posti > summary { font-weight: 600; color: var(--verde); }
+ul.posti { list-style: none; margin: 0 0 6px; padding: 0; }
+ul.posti li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--linea); }
+ul.posti li:first-child { border-top: 0; }
+.posti .ruolo { width: 16px; color: var(--tenue); font-weight: 700; font-size: 12px; }
+.posti .chi { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.posti .chi b { font-weight: 600; overflow-wrap: anywhere; }
+.posti .attesa .chi b, .posti .attesa .fvs { color: var(--tenue); }
+table.storico th { overflow-wrap: normal; white-space: nowrap; }
+table.storico tr.media td { font-weight: 700; }
 """

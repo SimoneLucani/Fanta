@@ -18,6 +18,7 @@ from fanta.ottimizzatore import SOGLIA_EQUIVALENTE, Ottimizzatore
 from fanta.rapporto import Rapporto, crea, ora, testo_scelta
 from fanta.rete import ErroreRete
 from fanta.simulazione import simula
+from fanta.tattica import PARAMETRI as PARAMETRI_TATTICA, scarica_analisi
 
 CARTELLA = Path(__file__).resolve().parent.parent
 MAX_ALTERNATIVE = 10
@@ -88,6 +89,25 @@ def stampa(r: Rapporto, dettagli: bool) -> None:
         print(f"  {testo_scelta(r, s)}: {s.differenza:+.2f}")
     if len(r.alternative) > MAX_ALTERNATIVE:
         print(f"  ... e altre {len(r.alternative) - MAX_ALTERNATIVE}")
+
+    if r.partite:
+        print("\nPARTITE (gol attesi, esiti 1 X 2, porta inviolata)")
+        righe = [["Partita", "Gol attesi", "1", "X", "2", "Porta inv.", "Risultato", "Tuoi"]]
+        for p in r.partite:
+            miei = [n for s in (p.casa, p.trasferta) for n, _ in s.miei]
+            if not dettagli and not miei:
+                continue
+            righe.append([
+                f"{p.casa.nome} - {p.trasferta.nome}", f"{p.casa.gol_attesi:.1f} - {p.trasferta.gol_attesi:.1f}",
+                _pct(p.p_casa), _pct(p.p_pareggio), _pct(p.p_trasferta),
+                f"{_pct(p.casa.porta_inviolata)} / {_pct(p.trasferta.porta_inviolata)}",
+                f"{p.risultato} ({_pct(p.p_risultato)})", ", ".join(miei),
+            ])
+        print(_tabella(righe, {2, 3, 4}))
+        if dettagli:
+            for p in r.partite:
+                for nota in p.note:
+                    print(f"  {p.casa.nome} - {p.trasferta.nome}: {nota}")
 
     if dettagli:
         print("\nTUTTA LA ROSA")
@@ -199,6 +219,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Errore: {e}")
         return 1
 
+    analisi = None
+    if PARAMETRI_TATTICA is not None:
+        print("Scarico le partite giocate da FotMob per l'analisi tattica (la prima volta servono alcuni minuti)...")
+        try:
+            analisi = scarica_analisi([(p.casa, p.trasferta) for p in probabili.partite], usa_cache=not args.aggiorna)
+        except (ErroreRete, RuntimeError, ValueError, KeyError) as e:
+            avvisi.append(f"Analisi tattica delle partite non disponibile ({e}): gol attesi dalla formula semplice.")
+        if analisi is not None:
+            avvisi.extend(analisi.avvisi)
+            info.append(
+                f"Gol attesi delle squadre dal modello tattico: {analisi.partite_stagione} partite giocate della stagione "
+                f"{analisi.stagione} e {analisi.partite_precedente} della precedente; modello tarato su "
+                f"{PARAMETRI_TATTICA.descrizione}."
+            )
+
     adesso = datetime.now(timezone.utc)
     quote = None
     if args.senza_quote:
@@ -233,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
             print(motivo)
             info.append(motivo)
 
-    modello = costruisci(rosa, probabili, stats, regole, quote)
+    modello = costruisci(rosa, probabili, stats, regole, quote, analisi)
     if quote is not None:
         con_quote = sum(1 for g in modello.giocatori if g.p_gol_quote is not None)
         partite = sum(1 for s in modello.squadre.values() if s.gol_attesi_quote is not None) // 2
@@ -252,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
     info.append(f"Effetti sul voto in pagella e pesi tarati su {TARATURA.descrizione}.")
     simulate = f"{args.simulazioni:,}".replace(",", ".")
     info.append(f"{simulate} giornate simulate. Aggiornato {ora(adesso)}.")
-    rapporto = crea(risultato, modello, mondo, probabili.partite, regole, alternative, adesso, info, avvisi)
+    rapporto = crea(risultato, modello, mondo, probabili.partite, regole, alternative, adesso, info, avvisi, analisi)
     stampa(rapporto, args.dettagli)
     if args.pagina:
         from fanta.pagina import scrivi

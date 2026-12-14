@@ -32,9 +32,11 @@ def scarica(
     usa_cache: bool = True,
     intestazioni: dict[str, str] | None = None,
     solo_cache: bool = False,
+    salva: bool = True,
 ) -> bytes:
     """Restituisce il contenuto di `url`, dalla cache se è più recente di `durata_cache_s` secondi.
-    Con `solo_cache` non scarica mai: usa la copia in cache, di qualunque età, o dà errore."""
+    Con `solo_cache` non scarica mai: usa la copia in cache, di qualunque età, o dà errore.
+    Con `salva` falso non tiene una copia (per pagine grandi di cui serve solo una parte)."""
     CARTELLA_CACHE.mkdir(exist_ok=True)
     file_cache = CARTELLA_CACHE / hashlib.sha1(url.encode()).hexdigest()
     if solo_cache:
@@ -56,5 +58,6 @@ def scarica(
     # Alcuni file di FotMob sono compressi senza dichiararlo nell'intestazione.
     if contenuto[:2] == b"\x1f\x8b":
         contenuto = gzip.decompress(contenuto)
-    file_cache.write_bytes(contenuto)
+    if salva:
+        file_cache.write_bytes(contenuto)
     return contenuto

@@ -16,8 +16,9 @@ from html import escape
 from pathlib import Path
 
 from fanta.config import RUOLI
+from fanta.modello import PESO_QUOTE_SQUADRE
 from fanta.ottimizzatore import SOGLIA_EQUIVALENTE
-from fanta.rapporto import Giocatore, Rapporto, testo_scelta
+from fanta.rapporto import Giocatore, PartitaRapporto, Rapporto, testo_scelta
 
 STATICI = Path(__file__).parent / "web"
 NOMI_RUOLI = {"P": "Portieri", "D": "Difensori", "C": "Centrocampisti", "A": "Attaccanti"}
@@ -165,6 +166,100 @@ def _moduli(r: Rapporto) -> str:
     return f'<section class="scheda"><h2>Moduli</h2><ul class="alternative">{voci}</ul></section>'
 
 
+def _valore_indicatore(nome: str, valore: float) -> str:
+    if nome in ("Possesso", "Campo occupato", "Duelli aerei vinti"):
+        return f"{valore:.0f}%"
+    if nome == "Pressing (PPDA)":
+        return _num(valore, 1)
+    return _num(valore, 2)
+
+
+def _partita(p: PartitaRapporto) -> str:
+    c, t = p.casa, p.trasferta
+    miei = [(n, x) for s in (c, t) for n, x in s.miei]
+    chip = (
+        '<span class="miei">' + ", ".join(f"<b>{_e(n)}</b>" if x else _e(n) for n, x in miei) + "</span>" if miei else ""
+    )
+    barra = (
+        f'<div class="barra1x2" aria-hidden="true"><span class="u" style="width:{100 * p.p_casa:.1f}%"></span>'
+        f'<span class="x" style="width:{100 * p.p_pareggio:.1f}%"></span>'
+        f'<span class="d" style="width:{100 * p.p_trasferta:.1f}%"></span></div>'
+    )
+    riga_fasi = ""
+    if c.fasi and t.fasi:
+        riga_fasi = "".join(
+            f"<tr><td>{_e(f.capitalize())}</td><td>{_num(c.fasi.get(f), 2)}</td><td>{_num(t.fasi.get(f), 2)}</td></tr>"
+            for f in c.fasi
+        )
+        riga_fasi = (
+            '<table class="confronto"><caption>Da dove arrivano i gol attesi</caption>'
+            f"<tr><th></th><th>{_e(c.nome)}</th><th>{_e(t.nome)}</th></tr>{riga_fasi}</table>"
+        )
+    riga_ind = ""
+    if c.indicatori and t.indicatori:
+        righe = []
+        for nome in c.indicatori:
+            if nome not in t.indicatori:
+                continue
+            (vc, pc), (vt, pt) = c.indicatori[nome], t.indicatori[nome]
+            righe.append(
+                f"<tr><td>{_e(nome)}</td><td>{_valore_indicatore(nome, vc)} <span class=\"posto\">{pc}ª</span></td>"
+                f"<td>{_valore_indicatore(nome, vt)} <span class=\"posto\">{pt}ª</span></td></tr>"
+            )
+        riga_ind = (
+            '<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption>'
+            f"<tr><th></th><th>{_e(c.nome)}</th><th>{_e(t.nome)}</th></tr>{''.join(righe)}</table>"
+        )
+    fonti = ""
+    if c.gol_modello is not None and t.gol_modello is not None:
+        nome_modello = "Modello tattico" if "tattico" in p.fonte else "Formula semplice"
+        fonti += f"<dt>{nome_modello}</dt><dd>{_num(c.gol_modello, 2)} – {_num(t.gol_modello, 2)}</dd>"
+    if c.gol_quote is not None and t.gol_quote is not None:
+        fonti += f"<dt>Quote dei bookmaker</dt><dd>{_num(c.gol_quote, 2)} – {_num(t.gol_quote, 2)}</dd>"
+    note = "".join(f"<li>{_e(n)}</li>" for n in p.note)
+    possesso = f" · possesso atteso {p.possesso_casa:.0f}% – {100 - p.possesso_casa:.0f}%" if p.possesso_casa is not None else ""
+    return f"""<details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">{_e(c.nome)} – {_e(t.nome)}</span>
+  <span class="golatt">{_num(c.gol_attesi)} – {_num(t.gol_attesi)}</span></div>
+  {barra}
+  <div class="esiti">1 {_pct(p.p_casa)} · X {_pct(p.p_pareggio)} · 2 {_pct(p.p_trasferta)}{chip}</div>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">{_e(p.inizio or "")}{possesso}</p>
+<dl>
+<dt>Risultato più probabile</dt><dd>{_e(p.risultato)} ({_pct(p.p_risultato)})</dd>
+<dt>Porta inviolata</dt><dd>{_e(c.nome)} {_pct(c.porta_inviolata)} · {_e(t.nome)} {_pct(t.porta_inviolata)}</dd>
+<dt>Più di 2,5 gol</dt><dd>{_pct(p.p_over)}</dd>
+{fonti}
+</dl>
+{riga_fasi}
+{riga_ind}
+{f'<ul class="semplice note">{note}</ul>' if note else ""}
+</div>
+</details>"""
+
+
+def _partite(r: Rapporto) -> str:
+    if not r.partite:
+        return ""
+    con_miei = [p for p in r.partite if p.casa.miei or p.trasferta.miei]
+    altre = [p for p in r.partite if not (p.casa.miei or p.trasferta.miei)]
+    altre_html = (
+        f'<h3>Le altre partite</h3>{"".join(_partita(p) for p in altre)}' if altre else ""
+    )
+    return (
+        '<section class="scheda partite"><h2>Analisi delle partite</h2>'
+        '<p class="nota">Gol attesi di ogni squadra, probabilità di 1, X e 2 e, in grassetto, i tuoi giocatori tra gli 11 '
+        "consigliati. Tocca una partita per i dettagli: da quali fasi di gioco arrivano i gol attesi e i numeri delle "
+        f"due squadre. Quando ci sono le quote, i gol attesi sono per il {100 * PESO_QUOTE_SQUADRE:.0f}% dalle quote e per il "
+        f"{100 * (1 - PESO_QUOTE_SQUADRE):.0f}% dal modello tattico. "
+        "PPDA: passaggi lasciati fare all'avversario nella sua metà campo per ogni contrasto, intercetto o fallo "
+        "(più basso = pressing più intenso).</p>"
+        f'{"".join(_partita(p) for p in con_miei)}{altre_html}</section>'
+    )
+
+
 def _rosa(r: Rapporto) -> str:
     in_campo = {i for v in r.titolari.values() for i in v}
     gruppi = []
@@ -271,11 +366,13 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 {_alternative(r)}
 {_moduli(r)}
 {avvisi}
+{_partite(r)}
 {_rosa(r)}
 {aggiorna}
 <section class="scheda info"><h2>Dati usati</h2><ul class="semplice">{info}</ul>
-<p class="nota">Probabili formazioni da SOS Fanta, statistiche da FotMob, quote da The Odds API, medie dall'export di Leghe Fantacalcio.
-Effetti sul voto, medie di ruolo e peso del rating FotMob ricavati dai voti ufficiali delle stagioni passate.</p></section>
+<p class="nota">Probabili formazioni da SOS Fanta, statistiche e partite da FotMob, quote da The Odds API, medie dall'export di Leghe Fantacalcio.
+Effetti sul voto, medie di ruolo e peso del rating FotMob ricavati dai voti ufficiali delle stagioni passate; modello tattico
+delle partite tarato e verificato sulle partite delle stagioni passate.</p></section>
 </main>
 <script>
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
@@ -303,12 +400,14 @@ STILE = """
   --sfondo: #f3f4f1; --scheda: #ffffff; --testo: #1c1f1d; --tenue: #636b66; --linea: #e3e6e2;
   --verde: #14532d; --campo1: #2f7d46; --campo2: #2a7340; --pedina: #ffffffee; --pedina-testo: #1c1f1d;
   --sicuro: #1f7a3d; --incerto: #b26b00; --rischio: #b42318; --stato: #e8f3ec; --iniziata: #fdf1dc;
+  --pari: #b4bbb6; --fuori: #2f6db5;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --sfondo: #111412; --scheda: #1b1f1c; --testo: #e8ebe8; --tenue: #9aa39d; --linea: #2c322e;
     --verde: #86d19c; --campo1: #1d4d2c; --campo2: #1a4527; --pedina: #1b1f1cee; --pedina-testo: #e8ebe8;
     --sicuro: #6fcf8a; --incerto: #f0b44c; --rischio: #f2857a; --stato: #183323; --iniziata: #3a2e14;
+    --pari: #5d6661; --fuori: #7fb0ec;
   }
 }
 * { box-sizing: border-box; }
@@ -377,4 +476,23 @@ dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0 0 
 dt { color: var(--tenue); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 a { color: var(--verde); font-weight: 600; }
 .avvisi { border-left: 4px solid var(--incerto); }
+.partite summary { display: block; }
+.incontro { display: flex; flex-direction: column; gap: 5px; }
+.riga-incontro { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.squadre { font-weight: 600; }
+.golatt { font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.barra1x2 { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--linea); }
+.barra1x2 .u { background: var(--verde); } .barra1x2 .x { background: var(--pari); } .barra1x2 .d { background: var(--fuori); }
+.esiti { font-size: 12px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.miei { display: block; color: var(--testo); margin-top: 2px; }
+.miei b { font-weight: 650; }
+.dettaglio { padding: 2px 0 12px; }
+.dettaglio dl { margin-top: 6px; }
+table.confronto { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+table.confronto caption { text-align: left; color: var(--tenue); font-size: 12px; font-weight: 600; padding-bottom: 4px; }
+table.confronto th { font-weight: 600; text-align: right; padding: 3px 0 3px 8px; overflow-wrap: anywhere; }
+table.confronto td { text-align: right; padding: 3px 0 3px 8px; border-top: 1px solid var(--linea); white-space: nowrap; }
+table.confronto td:first-child { text-align: left; color: var(--tenue); padding-left: 0; white-space: normal; }
+.posto { color: var(--tenue); font-size: 11px; }
+ul.note { margin-top: 8px; font-size: 13px; }
 """

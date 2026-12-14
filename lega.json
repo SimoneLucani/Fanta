@@ -11,6 +11,7 @@
     "gol_subito_portiere": -1,
     "porta_inviolata": 1,
     "rigore_parato": 3,
+    "rigore_sbagliato": -3,
     "autogol": -2
   },
 

@@ -12,6 +12,7 @@ from fanta.fonti.sosfanta import Partita
 from fanta.modello import ModelloGiornata
 from fanta.nomi import chiave_squadra
 from fanta.ottimizzatore import Alternativa, Risultato
+from fanta.resoconto import Resoconto, Voce
 from fanta.simulazione import Mondo
 from fanta.tattica import AnalisiGiornata, NOMI_FASI
 
@@ -31,6 +32,13 @@ def ora(d: datetime | None) -> str:
         return ""
     d = d.astimezone(FUSO)
     return f"{GIORNI[d.weekday()]} {d:%d/%m %H:%M}"
+
+
+def giorno(d: datetime | None) -> str:
+    if not d:
+        return ""
+    d = d.astimezone(FUSO)
+    return f"{GIORNI[d.weekday()]} {d:%d/%m}"
 
 
 @dataclass
@@ -106,6 +114,39 @@ class Scelta:
 
 
 @dataclass
+class GiornataGiocata:
+    """Una giornata dello storico: il consiglio dato prima della prima partita e com'è andata con i voti veri."""
+
+    titolo: str  # "Giornata 15 · ven 11/12 → lun 14/12"
+    breve: str  # "Giornata 15", o "Giornata del 11/12" se il numero non è noto
+    consiglio_del: str  # quando è stato calcolato il consiglio, ad esempio "ven 11/12 17:17"
+    modulo: str
+    previsti: float  # punti attesi prima della giornata
+    basso: float
+    alto: float
+    resoconto: Resoconto | None  # None finché non ci sono voti
+    chiusa: bool  # il resoconto non cambia più
+
+
+def giornate_giocate(voci: list[Voce], adesso: datetime) -> list[GiornataGiocata]:
+    """Le giornate già iniziate dello storico, dalla più recente."""
+    risultato = []
+    for v in sorted(voci, key=lambda v: v.consiglio.chiave, reverse=True):
+        c = v.consiglio
+        if c.inizio() > adesso:
+            continue
+        primo, ultimo = giorno(c.inizio()), giorno(c.fine())
+        periodo = primo if primo == ultimo else f"{primo} → {ultimo}"
+        risultato.append(GiornataGiocata(
+            titolo=(f"Giornata {c.giornata} · " if c.giornata else "Giornata ") + periodo,
+            breve=f"Giornata {c.giornata}" if c.giornata else f"Giornata del {c.inizio().astimezone(FUSO):%d/%m}",
+            consiglio_del=ora(datetime.fromisoformat(c.creato)), modulo=c.modulo,
+            previsti=c.punteggio, basso=c.basso, alto=c.alto, resoconto=v.resoconto, chiusa=v.chiuso,
+        ))
+    return risultato
+
+
+@dataclass
 class Rapporto:
     creato: str
     inizio_giornata: str | None
@@ -131,6 +172,11 @@ class Rapporto:
     avvisi: list[str] = field(default_factory=list)
     info: list[str] = field(default_factory=list)  # rosa usata, quote, crediti...
     partite: list[PartitaRapporto] = field(default_factory=list)  # analisi delle partite della giornata
+    # Giornata iniziata con un consiglio salvato prima della prima partita: la formazione è quella, e non cambia più.
+    bloccata: bool = False
+    # Giornata iniziata senza un consiglio salvato prima: la formazione è ricalcolata a giornata in corso.
+    ricalcolata: bool = False
+    storico: list[GiornataGiocata] = field(default_factory=list)  # dalla più recente; con bloccata, la prima è questa
 
     def g(self, i: int) -> Giocatore:
         return self.giocatori[i]

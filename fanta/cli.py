@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from fanta.config import RUOLI, data_export, leggi_regole, leggi_rosa, trova_rosa
+from fanta import resoconto as rs
+from fanta.config import RUOLI, Regole, data_export, leggi_regole, leggi_rosa, trova_rosa
 from fanta.fonti.fotmob import scarica_stats
 from fanta.fonti.quote import DOVE_CHIAVE, ErroreQuote, crediti_rimasti, scarica_quote, verifica_chiave
 from fanta.fonti.sosfanta import Partita, scarica_probabili
+from fanta.fonti.voti import scarica_voti
 from fanta.taratura import TARATURA
 from fanta.modello import costruisci
 from fanta.nomi import chiave_squadra
-from fanta.ottimizzatore import SOGLIA_EQUIVALENTE, Ottimizzatore
-from fanta.rapporto import Rapporto, crea, ora, testo_scelta
+from fanta.ottimizzatore import SOGLIA_EQUIVALENTE, Ottimizzatore, Risultato
+from fanta.punteggio import calcola
+from fanta.rapporto import GiornataGiocata, Rapporto, crea, giornate_giocate, ora, testo_scelta
 from fanta.rete import ErroreRete
 from fanta.simulazione import simula
 from fanta.tattica import PARAMETRI as PARAMETRI_TATTICA, scarica_analisi
@@ -44,22 +48,85 @@ def _tabella(righe: list[list[str]], allinea_destra: set[int]) -> str:
     return "\n".join(out)
 
 
+def _fv(x: float | None) -> str:
+    return "-" if x is None else f"{x:g}"
+
+
+def stampa_giornata(g: GiornataGiocata, titolo: str) -> None:
+    """Com'è andata una giornata: i punti veri della formazione consigliata prima della prima partita."""
+    print(f"\n{titolo} · {g.titolo}\n")
+    print(f"  Consiglio di {g.consiglio_del} ({g.modulo}): previsti {g.previsti:.1f} (8 volte su 10 tra {g.basso:.0f} e {g.alto:.0f})")
+    r = g.resoconto
+    if r is None:
+        print("  Ancora nessun voto ufficiale.")
+        return
+    partite = "partita" if r.partite_con_voti == 1 else "partite"
+    stato = "" if r.completo else f" finora ({r.partite_con_voti} {partite} su {r.partite_totali} con i voti"
+    stato += "" if r.completo else (f"; {r.da_giocare} da giocare)" if r.da_giocare else ")")
+    print(f"  Punti: {_fv(r.punti)}{stato}")
+    righe = [["Ruolo", "Consigliato", "In campo", "FV", "Note"]]
+    for p in r.posti:
+        if p.come == "da giocare":
+            chi = "da giocare" if p.chi == p.consigliato else f"{p.chi} (da giocare)"
+        elif p.come == "nessuno":
+            chi = "nessuno"
+        else:
+            chi = p.chi + ("" if p.come == "titolare" else f" ({p.come})")
+        righe.append([p.ruolo, p.consigliato, chi, _fv(p.fantavoto), ", ".join(p.eventi)])
+    print(_tabella(righe, {3}))
+    if r.modificatore is not None:
+        print(f"  Modificatore difesa: {'+' if r.modificatore > 0 else ''}{r.modificatore:g}")
+    if r.massimo is not None:
+        formazione = "; ".join(", ".join(r.formazione_massima[ruolo]) for ruolo in RUOLI if r.formazione_massima[ruolo])
+        print(f"  Col senno di poi: {_fv(r.massimo)} con il {r.modulo_massimo} ({formazione})")
+
+
+def stampa_storico(storico: list[GiornataGiocata]) -> None:
+    con_voti = [g for g in storico if g.resoconto is not None]
+    if len(con_voti) < 2:
+        return
+    print("\nSTORICO DEI CONSIGLI")
+    righe = [["Giornata", "Fatti", "Previsti", "Col senno di poi"]]
+    for g in con_voti:
+        r = g.resoconto
+        righe.append([g.breve, _fv(r.punti) + ("" if r.completo else "*"), f"{g.previsti:.1f}", _fv(r.massimo)])
+    print(_tabella(righe, {1, 2, 3}))
+    finite = [g for g in con_voti if g.resoconto.completo]
+    if len(finite) < len(con_voti):
+        print("  * punti finora: mancano partite o voti")
+    if finite:
+        fatti = sum(g.resoconto.punti for g in finite) / len(finite)
+        previsti = sum(g.previsti for g in finite) / len(finite)
+        print(f"  Media delle {len(finite)} giornate finite: fatti {fatti:.1f}, previsti {previsti:.1f}")
+
+
 def stampa(r: Rapporto, dettagli: bool) -> None:
     periodo = f" ({r.inizio_giornata} → {r.fine_giornata})" if r.inizio_giornata else ""
     print(f"\nFORMAZIONE CONSIGLIATA{periodo}\n")
-    if r.giornata_iniziata:
-        print(f"  Attenzione: la giornata è iniziata ({r.inizio_giornata}).\n")
+    if r.bloccata:
+        print(
+            f"  Giornata in corso: la formazione è quella consigliata {r.storico[0].consiglio_del}, prima della prima "
+            "partita, e non cambia più.\n"
+        )
+    elif r.ricalcolata:
+        print(
+            f"  Attenzione: la giornata è iniziata ({r.inizio_giornata}) e non c'è un consiglio salvato prima della "
+            "prima partita. Questa formazione è ricalcolata a giornata in corso: serve solo come confronto.\n"
+        )
     print(f"  Modulo {r.modulo}")
-    print(f"  Punteggio atteso: {r.punteggio:.1f}  (8 volte su 10 tra {r.punteggio_basso:.0f} e {r.punteggio_alto:.0f})")
-    distribuzione = " · ".join(
-        f"{k}{'+' if k == len(r.distribuzione_gol_fanta) - 1 else ''}: {_pct(p)}"
-        for k, p in enumerate(r.distribuzione_gol_fanta)
-    )
-    print(f"  Gol al fantacalcio: {r.gol_fanta_attesi:.2f} attesi  ({distribuzione})")
-    if r.modificatore_medio is not None:
-        print(f"  Modificatore difesa: +{r.modificatore_medio:.2f} in media (scatta nel {_pct(r.p_modificatore)} dei casi)")
-    if r.rischio_meno_di_11 > 0.005:
-        print(f"  Rischio di giocare in meno di 11: {_pct(r.rischio_meno_di_11)}")
+    if r.bloccata:
+        print(f"  Punteggio previsto prima della giornata: {r.punteggio:.1f}  (8 volte su 10 tra {r.punteggio_basso:.0f} e {r.punteggio_alto:.0f})")
+    else:
+        print(f"  Punteggio atteso: {r.punteggio:.1f}  (8 volte su 10 tra {r.punteggio_basso:.0f} e {r.punteggio_alto:.0f})")
+        distribuzione = " · ".join(
+            f"{k}{'+' if k == len(r.distribuzione_gol_fanta) - 1 else ''}: {_pct(p)}"
+            for k, p in enumerate(r.distribuzione_gol_fanta)
+        )
+        print(f"  Gol al fantacalcio: {r.gol_fanta_attesi:.2f} attesi  ({distribuzione})")
+        if r.modificatore_medio is not None:
+            print(f"  Modificatore difesa: +{r.modificatore_medio:.2f} in media (scatta nel {_pct(r.p_modificatore)} dei casi)")
+        if r.rischio_meno_di_11 > 0.005:
+            print(f"  Rischio di giocare in meno di 11: {_pct(r.rischio_meno_di_11)}")
 
     print("\nTITOLARI")
     righe = [["Ruolo", "Giocatore", "Squadra", "Partita", "Titolare", "FV se gioca", "FV atteso"]]
@@ -80,15 +147,21 @@ def stampa(r: Rapporto, dettagli: bool) -> None:
         print(f"  {ruolo}: " + (", ".join(nomi) if nomi else "-"))
     print("  (tra parentesi la probabilità che prenda voto)")
 
-    print("\nALTRI MODULI: " + " · ".join(f"{m} {v:.1f}" for m, v in r.moduli))
+    if r.bloccata:
+        stampa_giornata(r.storico[0], "COM'È ANDATA")
+    else:
+        print("\nALTRI MODULI: " + " · ".join(f"{m} {v:.1f}" for m, v in r.moduli))
 
-    print(f"\nSCELTE QUASI EQUIVALENTI (meno di {SOGLIA_EQUIVALENTE:.1f} punti in meno: vanno bene anche queste)")
-    if not r.alternative:
-        print("  Nessuna: con questo modulo ogni cambio costa di più.")
-    for s in r.alternative[:MAX_ALTERNATIVE]:
-        print(f"  {testo_scelta(r, s)}: {s.differenza:+.2f}")
-    if len(r.alternative) > MAX_ALTERNATIVE:
-        print(f"  ... e altre {len(r.alternative) - MAX_ALTERNATIVE}")
+        print(f"\nSCELTE QUASI EQUIVALENTI (meno di {SOGLIA_EQUIVALENTE:.1f} punti in meno: vanno bene anche queste)")
+        if not r.alternative:
+            print("  Nessuna: con questo modulo ogni cambio costa di più.")
+        for s in r.alternative[:MAX_ALTERNATIVE]:
+            print(f"  {testo_scelta(r, s)}: {s.differenza:+.2f}")
+        if len(r.alternative) > MAX_ALTERNATIVE:
+            print(f"  ... e altre {len(r.alternative) - MAX_ALTERNATIVE}")
+        if r.storico:
+            stampa_giornata(r.storico[0], "COM'È ANDATA")
+    stampa_storico(r.storico)
 
     if r.partite:
         print("\nPARTITE (gol attesi, esiti 1 X 2, porta inviolata)")
@@ -155,6 +228,18 @@ def quote_da_scaricare(partite: list[Partita], adesso: datetime, giorni_prima: f
             "Si scaricano più avanti (per ora si usano le ultime salvate, se ci sono)."
         )
     return True, None
+
+
+def aggiorna_resoconti(storico: list[rs.Voce], regole: Regole, adesso: datetime, avvisi: list[str], usa_cache: bool = True) -> None:
+    """Com'è andata nelle giornate iniziate: i punti veri dei consigli salvati, con i voti ufficiali già pubblicati."""
+    for v in rs.da_aggiornare(storico, adesso):
+        print("Scarico i voti ufficiali della giornata da SOS Fanta...")
+        try:
+            voti = scarica_voti(v.consiglio.partite_sos(), usa_cache=usa_cache)
+        except Exception as e:  # il resoconto non deve mai fermare il consiglio
+            voti = None
+            avvisi.append(f"Voti ufficiali non disponibili ({e}): il resoconto della giornata si aggiorna al prossimo giro.")
+        rs.aggiorna(v, voti, regole, adesso)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -235,6 +320,13 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     adesso = datetime.now(timezone.utc)
+    # Il consiglio dato prima della prima partita resta quello per tutta la giornata: va consegnato prima, e le partite
+    # già giocate non devono cambiarlo. Con i voti ufficiali si vede com'è andata.
+    storico = rs.carica_storico()
+    aggiorna_resoconti(storico, regole, adesso, avvisi, usa_cache=not args.aggiorna)
+    salvata = rs.trova(storico, probabili.partite)
+    bloccata = salvata if salvata is not None and salvata.consiglio.inizio() <= adesso else None
+
     quote = None
     if args.senza_quote:
         info.append("Quote dei bookmaker non usate (--senza-quote).")
@@ -248,7 +340,7 @@ def main(argv: list[str] | None = None) -> int:
             elif stato == "rifiutata":
                 avvisi.append(f"The Odds API rifiuta la chiave. {DOVE_CHIAVE}")
             elif stato == "ok":
-                motivo += f" Chiave di The Odds API valida" + (f", {crediti} crediti rimasti." if crediti else ".")
+                motivo += " Chiave di The Odds API valida" + (f", {crediti} crediti rimasti." if crediti else ".")
         print("Scarico le quote dei bookmaker da The Odds API..." if scaricare else "Uso le quote salvate...")
         squadre_rosa = {chiave_squadra(g.squadra) for g in rosa}
         servono = {
@@ -279,19 +371,49 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(testo)
         info.append(testo)
-    print(f"Simulo {args.simulazioni} giornate e cerco la formazione migliore...")
+    print(f"Simulo {args.simulazioni} giornate...")
     mondo = simula(modello, regole, n=args.simulazioni)
-    ottimizzatore = Ottimizzatore(mondo, modello, regole)
-    risultato = ottimizzatore.migliore()
-    alternative = ottimizzatore.alternative(risultato.formazione)
+    formazione = rs.formazione_salvata(bloccata.consiglio, modello) if bloccata else None
+    if bloccata is not None and formazione is None:
+        avvisi.append(
+            "La rosa è cambiata dopo il consiglio dato prima della giornata: la formazione qui sotto è ricalcolata, "
+            "il resoconto resta quello della formazione consigliata allora."
+        )
+    if formazione is not None:
+        print(f"Giornata iniziata: tengo la formazione consigliata prima della prima partita ({ora(bloccata.consiglio.inizio())}).")
+        esito = calcola(mondo, formazione, regole)
+        risultato = Risultato(formazione, esito, {bloccata.consiglio.modulo: float(esito.totale.mean())})
+        alternative = []
+    else:
+        print("Cerco la formazione migliore...")
+        ottimizzatore = Ottimizzatore(mondo, modello, regole)
+        risultato = ottimizzatore.migliore()
+        alternative = ottimizzatore.alternative(risultato.formazione)
     info.append(f"Effetti sul voto in pagella e pesi tarati su {TARATURA.descrizione}.")
     simulate = f"{args.simulazioni:,}".replace(",", ".")
     info.append(f"{simulate} giornate simulate. Aggiornato {ora(adesso)}.")
     rapporto = crea(risultato, modello, mondo, probabili.partite, regole, alternative, adesso, info, avvisi, analisi)
+    if formazione is not None:
+        c = bloccata.consiglio
+        rapporto.bloccata = rapporto.giornata_iniziata = True
+        rapporto.punteggio, rapporto.punteggio_basso, rapporto.punteggio_alto = c.punteggio, c.basso, c.alto
+    elif rapporto.giornata_iniziata:
+        rapporto.ricalcolata = True
+    else:
+        consiglio = rs.consiglio_da_rapporto(rapporto, modello, probabili.partite, analisi.giornata if analisi else None, adesso)
+        if consiglio is not None:
+            rs.registra(storico, consiglio)
+    rapporto.storico = giornate_giocate(storico, adesso)
+    try:
+        rs.salva_storico(storico)
+    except OSError as e:
+        rapporto.avvisi.append(f"Non riesco a salvare lo storico dei consigli ({e}).")
     stampa(rapporto, args.dettagli)
     if args.pagina:
         from fanta.pagina import scrivi
 
         scrivi(rapporto, args.pagina)
+        if rs.FILE_STORICO.exists():  # anche sulla pagina: se la cache si perde, il workflow lo riprende da lì
+            shutil.copy(rs.FILE_STORICO, Path(args.pagina) / "storico.json")
         print(f"Pagina scritta in {args.pagina}")
     return 0

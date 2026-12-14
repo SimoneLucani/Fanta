@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import math
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -316,6 +317,7 @@ class AnalisiGiornata:
     partite_stagione: int  # partite della stagione in corso già giocate
     partite_precedente: int
     avvisi: list[str] = field(default_factory=list)
+    giornata: int | None = None  # numero della giornata di Serie A, dal calendario di FotMob
 
     def trova(self, casa: str, trasferta: str, chiave=lambda n: n) -> AnalisiPartita | None:
         for a in self.partite:
@@ -466,6 +468,9 @@ def scarica_analisi(incontri: list[tuple[str, str]], usa_cache: bool = True) -> 
         raise RuntimeError(f"FotMob ha dato solo {len(precedenti)} partite della stagione {elenco[1]}")
     nomi = sorted({i.casa for i in attuale} | {i.trasferta for i in attuale})
     analisi = analizza(incontri, correnti, precedenti, PARAMETRI, nomi, elenco[0], chiave_squadra)
+    coppie = {(chiave_squadra(c), chiave_squadra(t)) for c, t in incontri}
+    turni = Counter(i.giornata for i in attuale if i.giornata and (chiave_squadra(i.casa), chiave_squadra(i.trasferta)) in coppie)
+    analisi.giornata = turni.most_common(1)[0][0] if turni else None
     finite = sum(1 for i in attuale if i.finita)
     if finite - len(correnti) > max(2, finite // 20):
         analisi.avvisi.append(

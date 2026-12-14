@@ -72,3 +72,58 @@ def test_quote_solo_quando_servono():
     assert quote_da_scaricare(partite, INIZIO - timedelta(days=1), 2.5) == (True, None)
     assert not quote_da_scaricare(partite, INIZIO - timedelta(days=5), 2.5)[0]  # troppo presto
     assert not quote_da_scaricare(partite, INIZIO + timedelta(hours=1), 2.5)[0]  # giornata iniziata
+
+
+def _con_storico(r, bloccata: bool, giornate: int = 1):
+    """Il rapporto con il consiglio salvato e i voti veri: tutti 6,5, il portiere con la porta inviolata."""
+    from types import SimpleNamespace
+
+    from fanta import resoconto as rs
+    from fanta.fonti.voti import PartitaVoti, VotoGiocatore
+    from fanta.rapporto import giornate_giocate
+
+    modello = SimpleNamespace(giocatori=[SimpleNamespace(squadra_sos="Casa") for _ in r.giocatori])
+    voci = []
+    for k in range(giornate):
+        prima = INIZIO - timedelta(days=7 * k)
+        partite = [Partita("Casa", "Fuori", prima), Partita(f"Altra{k}", "Squadra", prima + timedelta(days=1))]
+        consiglio = rs.consiglio_da_rapporto(r, modello, partite, 15 - k, prima - timedelta(hours=3))
+        voti = PartitaVoti("Casa", "Fuori", 1, 0, [
+            VotoGiocatore(g.nome, "Casa", 6.5, True, g.ruolo == "P" and g.indice == r.titolari["P"][0], 0) for g in r.giocatori
+        ])
+        voce = rs.Voce(consiglio)
+        rs.aggiorna(voce, {("casa", "fuori"): voti}, REGOLE, prima + timedelta(hours=3))
+        voci.append(voce)
+    r.storico = giornate_giocate(voci, INIZIO + timedelta(hours=3))
+    r.bloccata = r.giornata_iniziata = bloccata
+    return r
+
+
+def test_pagina_giornata_bloccata(tmp_path):
+    r = _con_storico(_giornata(), bloccata=True)
+    x = r.storico[0].resoconto
+    assert not x.completo and x.partite_con_voti == 1 and x.da_giocare == 0
+    scrivi(r, tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "Com&#x27;è andata" in html or "Com'è andata" in html
+    assert "prima della prima partita" in html and "punti finora" in html
+    assert "voto 6,5" in html  # i voti veri sul campo
+    assert "Scelte quasi equivalenti" not in html and "<h2>Moduli</h2>" not in html and "<h2>Previsione</h2>" not in html
+    assert "<b>Strano</b>" not in html
+
+
+def test_pagina_giornata_scorsa_e_storico(tmp_path):
+    r = _con_storico(_giornata(), bloccata=False, giornate=2)
+    assert [g.titolo.split(" · ")[0] for g in r.storico] == ["Giornata 15", "Giornata 14"]
+    scrivi(r, tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "Giornata 15 · sab 12/12" in html and "Le giornate" in html
+    assert "Scelte quasi equivalenti" in html  # il consiglio per la prossima giornata resta tutto
+
+
+def test_pagina_ricalcolata(tmp_path):
+    r = _giornata()
+    r.giornata_iniziata = r.ricalcolata = True
+    scrivi(r, tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "ricalcolata a giornata in corso" in html

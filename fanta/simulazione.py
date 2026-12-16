@@ -84,6 +84,11 @@ class Mondo:
     def n(self) -> int:
         return self.titolare.shape[1]
 
+    def prime(self, n: int) -> "Mondo":
+        """Le prime `n` simulazioni (sono indipendenti tra loro: sono un campione più piccolo della stessa giornata)."""
+        taglia = lambda a: None if a is None else a[:, :n]  # noqa: E731
+        return Mondo(*(taglia(getattr(self, campo)) for campo in self.__dataclass_fields__))
+
 
 def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | None = 42) -> Mondo:
     rng = np.random.default_rng(seme)

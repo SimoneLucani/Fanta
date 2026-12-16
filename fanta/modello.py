@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 
 import math
 
+from fanta.affidabilita import Affidabilita
 from fanta.config import GiocatoreRosa, Regole
 from fanta.fonti.fotmob import StatGiocatore, StatsStagione
 from fanta.fonti.quote import QuoteGiocatore, QuotePartita
@@ -85,6 +86,7 @@ MARGINE_MINIMO = 0.95  # le quote dei giocatori hanno sempre almeno questo margi
 P_SUBENTRA_PORTIERE = 0.02
 P_SUBENTRA_IN_DUBBIO = 0.12
 P_SUBENTRA_NON_ELENCATO = 0.05
+P_SUBENTRA_BALLOTTAGGIO = 0.45  # chi perde un ballottaggio di solito entra comunque a partita in corso
 P_TITOLARE_IN_DUBBIO = 0.15
 P_TITOLARE_NON_ELENCATO = 0.02
 
@@ -167,8 +169,11 @@ def costruisci(
     regole: Regole,
     quote: list[QuotePartita] | None = None,
     analisi: AnalisiGiornata | None = None,
+    affidabilita: Affidabilita | None = None,
 ) -> ModelloGiornata:
+    """`affidabilita`: quanto ci hanno preso le probabili di SOS Fanta nelle giornate passate (corregge le percentuali)."""
     avvisi: list[str] = []
+    affidabilita = affidabilita or Affidabilita()  # senza dati le percentuali di SOS Fanta restano come sono
 
     # Squadre che giocano questa giornata (secondo SOS Fanta) e gol attesi di ognuna.
     partita_di: dict[str, tuple[Partita, str]] = {}
@@ -215,7 +220,7 @@ def costruisci(
         partita, nome_squadra = partita_di[chiave]
         par.partita, par.squadra_sos, par.in_casa = partita, nome_squadra, partita.in_casa(nome_squadra)
 
-        _applica_probabili(par, probabili, nome_squadra)
+        _applica_probabili(par, probabili, nome_squadra, affidabilita)
         _applica_stats(par, stats, chiave, rating_medio)
         _applica_leghe(par, regole)
 
@@ -238,14 +243,19 @@ def costruisci(
         for nome, prob in zip(b.nomi, b.probabilita):
             for i, par in enumerate(risultato):
                 if par.squadra_sos == b.squadra and par.nome_sos == nome:
-                    membri.append((i, prob))
+                    membri.append((i, affidabilita.p_titolare(par.stato_sos, prob, prob)))
+        totale = sum(prob for _, prob in membri)
+        if totale > 1:  # con le percentuali corrette la somma può superare 1 di poco
+            membri = [(i, prob / totale) for i, prob in membri]
         if membri:
             gruppi.append(membri)
 
     return ModelloGiornata(risultato, squadre, gruppi, avvisi)
 
 
-def _applica_probabili(par: ParametriGiocatore, probabili: Probabili, squadra: str) -> None:
+def _applica_probabili(
+    par: ParametriGiocatore, probabili: Probabili, squadra: str, affidabilita: Affidabilita
+) -> None:
     g = par.rosa
     candidati = [x for x in probabili.giocatori if x.squadra == squadra]
     nome_cercato = g.nome_sosfanta or g.nome
@@ -267,22 +277,26 @@ def _applica_probabili(par: ParametriGiocatore, probabili: Probabili, squadra: s
 
     x = candidati[abb.indice]
     par.nome_sos, par.stato_sos = x.nome, x.stato
+    # Le percentuali di SOS Fanta, corrette con quanto ci hanno preso nelle giornate passate (fanta/affidabilita.py).
     if x.stato == INDISPONIBILE:
-        par.p_titolare, par.p_subentra = 0.0, 0.0
+        par.p_titolare = affidabilita.p_titolare(x.stato, x.p_titolare, 0.0)
+        par.p_subentra = affidabilita.p_subentra(x.stato, x.p_titolare, 0.0)
         par.avvisi.append(f"{g.nome} è indisponibile ({x.nota or 'senza dettagli'}).")
         return
     if x.stato == DUBBIO:
-        par.p_titolare = x.p_titolare if x.p_titolare is not None else P_TITOLARE_IN_DUBBIO
-        par.p_subentra = 0.0 if g.ruolo == "P" else P_SUBENTRA_IN_DUBBIO
+        p_sos = x.p_titolare if x.p_titolare is not None else P_TITOLARE_IN_DUBBIO
+        par.p_titolare = affidabilita.p_titolare(x.stato, x.p_titolare, p_sos)
+        par.p_subentra = 0.0 if g.ruolo == "P" else affidabilita.p_subentra(x.stato, x.p_titolare, P_SUBENTRA_IN_DUBBIO)
         par.avvisi.append(f"{g.nome} è in dubbio.")
         return
 
-    par.p_titolare = x.p_titolare if x.p_titolare is not None else P_TITOLARE_NON_ELENCATO
+    p_sos = x.p_titolare if x.p_titolare is not None else P_TITOLARE_NON_ELENCATO
+    par.p_titolare = affidabilita.p_titolare(x.stato, x.p_titolare, p_sos)
     if g.ruolo == "P":
         par.p_subentra = P_SUBENTRA_PORTIERE
-    elif par.p_titolare >= 0.3:
-        # Ha perso un ballottaggio: di solito entra comunque a partita in corso.
-        par.p_subentra = 0.45
+    elif p_sos >= 0.3:
+        # Ha perso un ballottaggio (o rischia di perderlo): di solito entra comunque a partita in corso.
+        par.p_subentra = affidabilita.p_subentra(x.stato, x.p_titolare, P_SUBENTRA_BALLOTTAGGIO)
     else:
         par.p_subentra = None  # deciso in _applica_stats in base a quanto ha giocato finora
 

@@ -1,7 +1,9 @@
 # Calcola il consiglio e lo pubblica come pagina web (GitHub Pages, dal ramo gh-pages), da aprire sul telefono.
 # Parte da solo ogni due ore di giorno, quando cambia la rosa o il programma, oppure a mano (Run workflow).
-# Il consiglio che vale per la giornata è quello dell'ultimo giro prima della prima partita: più giri ci sono,
-# più è aggiornato. GitHub a volte salta qualche giro programmato (il 14/12 ne ha fatto uno su tre).
+# Il consiglio che vale per la giornata è quello dell'ultimo giro prima della prima partita. GitHub salta spesso
+# i giri programmati (a dicembre 2026 circa uno su otto partiva davvero): per questo, nelle 36 ore prima della
+# giornata, ogni giro punta una sveglia (sveglia.yml) che fa partire il successivo, e l'ultimo parte 45 minuti
+# prima della prima partita.
 name: Consiglio formazione
 
 on:
@@ -14,6 +16,7 @@ on:
 
 permissions:
   contents: write # per pubblicare la pagina sul ramo gh-pages
+  actions: write # per puntare la sveglia del prossimo giro
 
 concurrency:
   group: consiglio
@@ -45,26 +48,28 @@ jobs:
           key: dati-${{ github.run_id }}
           restore-keys: dati-
 
-      # Lo storico dei consigli (quello bloccato a inizio giornata e com'è andata) è anche sulla pagina pubblicata:
-      # se i dati salvati si sono persi, si riprende da lì.
+      # Lo storico dei consigli (quello bloccato a inizio giornata e com'è andata) e i conteggi su quanto ci prendono le
+      # probabili sono anche sulla pagina pubblicata: se i dati salvati si sono persi, si riprendono da lì.
       - name: Recupera lo storico dei consigli
         run: |
-          if [ ! -f .cache/storico.json ]; then
-            mkdir -p .cache
-            if git fetch -q --depth 1 origin gh-pages && git show FETCH_HEAD:storico.json > .cache/storico.json; then
-              echo "Storico ripreso dalla pagina pubblicata"
-            else
-              rm -f .cache/storico.json
-              echo "Nessuno storico da riprendere"
+          mkdir -p .cache
+          for file in storico.json affidabilita.json; do
+            if [ ! -f ".cache/$file" ]; then
+              if git fetch -q --depth 1 origin gh-pages 2>/dev/null && git show "FETCH_HEAD:$file" > ".cache/$file" 2>/dev/null; then
+                echo "$file ripreso dalla pagina pubblicata"
+              else
+                rm -f ".cache/$file"
+                echo "$file: niente da riprendere"
+              fi
             fi
-          fi
+          done
 
-      # Quote: al massimo una volta ogni 20 ore e solo negli ultimi 2 giorni e mezzo prima della giornata,
-      # per stare nei 500 crediti al mese del piano gratuito di The Odds API.
+      # Quote: al massimo una volta ogni 20 ore e solo negli ultimi 2 giorni e mezzo prima della giornata, più una
+      # nell'ultima ora e mezza, per stare nei 500 crediti al mese del piano gratuito di The Odds API.
       - name: Calcola il consiglio
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
-        run: python -m fanta --dettagli --quote-ogni 20 --quote-giorni-prima 2.5 --pagina sito
+        run: python -m fanta --dettagli --quote-ogni 20 --quote-giorni-prima 2.5 --pagina sito --prossimo-giro prossimo_giro.txt
 
       - name: Salva i dati
         if: always()
@@ -85,3 +90,12 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Consiglio aggiornato"
           git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+
+      # Se la giornata comincia entro 36 ore, il programma scrive quando fare il prossimo giro: la sveglia lo fa partire.
+      - name: Punta la sveglia per il prossimo giro
+        if: always() && hashFiles('prossimo_giro.txt') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "Prossimo giro: $(cat prossimo_giro.txt)"
+          gh workflow run sveglia.yml --ref "${{ github.event.repository.default_branch }}" -f alle="$(cat prossimo_giro.txt)"

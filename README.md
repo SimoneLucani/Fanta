@@ -8,13 +8,15 @@ Il consiglio si può aprire sul telefono come una app: una pagina web che GitHub
 
 **Come funziona.** Ogni due ore, dalle 7:17 alle 21:17, GitHub fa partire il programma sui suoi computer (`.github/workflows/consiglio.yml`) e pubblica il risultato su `https://simonelucani.github.io/Fanta/`. Il programma riparte anche quando carichi una nuova rosa, oppure quando lo chiedi tu.
 
+GitHub però salta spesso i giri programmati: a dicembre 2026 ne partiva circa uno su otto. Per questo, nelle 36 ore prima della giornata, ogni giro punta una **sveglia** (`.github/workflows/sveglia.yml`). La sveglia aspetta al massimo 5 ore e 40 minuti, poi fa partire il giro successivo. L'ultimo giro parte **45 minuti prima della prima partita**: a quell'ora di solito ci sono già le formazioni ufficiali di quella partita, e il consiglio di quel giro è quello che resta per la giornata. La pagina dice a che ora è previsto.
+
 **Da fare una volta sola**, dal sito di GitHub: *Settings → Secrets and variables → Actions → New repository secret*, nome `ODDS_API_KEY`, valore la chiave di The Odds API. Senza, il consiglio funziona lo stesso ma senza quote.
 
 La pagina viene pubblicata dal ramo `gh-pages`, che il workflow riscrive a ogni giro. Se un giorno non si aprisse, controlla *Settings → Pages*: **Deploy from a branch**, ramo `gh-pages`, cartella `/ (root)`.
 
 Per installarla sul telefono apri `https://simonelucani.github.io/Fanta/` e aggiungila alla schermata Home: su iPhone, in Safari, *Condividi → Aggiungi alla schermata Home*; su Android, in Chrome, *⋮ → Aggiungi a schermata Home*. Si apre come una app e mostra l'ultimo consiglio anche senza rete.
 
-**A giornata iniziata** la formazione non cambia più: la pagina tiene il consiglio dell'ultimo giro prima della prima partita, quello da consegnare. Nella scheda *Com'è andata* compaiono i fantavoti veri man mano che escono i voti ufficiali (vedi "Com'è andata" più sotto). Quindi, prima di consegnare, guarda la pagina più recente. GitHub a volte salta qualche giro programmato: se l'ultimo aggiornamento è di molte ore prima, tocca *Aggiorna adesso* in fondo alla pagina.
+**A giornata iniziata** la formazione non cambia più: la pagina tiene il consiglio dell'ultimo giro prima della prima partita, quello da consegnare. Nella scheda *Com'è andata* compaiono i fantavoti veri man mano che escono i voti ufficiali (vedi "Com'è andata" più sotto). Quindi, prima di consegnare, guarda la pagina più recente: l'ultimo aggiornamento arriva 45 minuti prima della prima partita. Se l'ultimo aggiornamento è di molte ore prima, tocca *Aggiorna adesso* in fondo alla pagina.
 
 **Ogni settimana**: carica il nuovo export della rosa di Leghe nella cartella `rosa/` del repository. Dal telefono puoi usare il link *Carica un nuovo export della rosa* in fondo alla pagina. Il consiglio si ricalcola da solo. Per aggiornarlo subito, usa il link *Aggiorna adesso* in fondo alla pagina.
 
@@ -46,12 +48,13 @@ Opzioni utili:
 |---|---|
 | `--dettagli` | mostra anche la tabella di tutta la rosa, con le stime per ogni giocatore |
 | `--aggiorna` | riscarica tutti i dati, ignorando la cache (utile a ridosso delle partite) |
-| `--simulazioni 10000` | meno simulazioni (default 40.000): più veloce, ma meno preciso |
+| `--simulazioni 40000` | meno simulazioni (default 200.000): più veloce, consiglio quasi sempre uguale (vedi "Quante simulazioni") |
 | `--rosa file.csv` | usa un file della rosa diverso dal più recente in `rosa/` |
 | `--senza-quote` | non usa le quote dei bookmaker (e non consuma crediti di The Odds API) |
 | `--pagina sito` | scrive anche la pagina web (quella del telefono) nella cartella `sito/` |
 | `--quote-ogni 12` | riscarica le quote solo se le ultime hanno più di 12 ore (default 6) |
 | `--quote-giorni-prima 2` | scarica le quote solo negli ultimi 2 giorni prima della giornata (default 4) |
+| `--prossimo-giro file.txt` | scrive nel file l'ora dell'ultimo giro utile prima della giornata (lo usa il workflow per la sveglia) |
 
 I dati scaricati restano in cache per un po' (probabili formazioni 30 minuti, statistiche e quote 6 ore), così puoi rilanciarlo più volte senza attese.
 
@@ -90,6 +93,7 @@ La chiave va nel file `chiave_odds_api.txt` nella cartella del progetto (una rig
 
 Ogni download costa circa 2 crediti più 2 per ogni partita della rosa (circa 20–25). Per non sprecarli:
 - le quote restano in cache 6 ore (sul telefono 20); `--aggiorna` le riscarica;
+- nell'ultima ora e mezza prima della prima partita si riscaricano se hanno più di un'ora: le quote si muovono con le formazioni ufficiali, e quel giro è quello che resta per la giornata. È una scarica in più a giornata;
 - non si scaricano se la prima partita della giornata è lontana (più di 4 giorni; sul telefono 2 e mezzo), né a giornata iniziata, quando la formazione è già consegnata: si usano le ultime salvate;
 - se restano pochi crediti si scaricano solo le quote delle partite (2 crediti), non quelle dei marcatori.
 
@@ -102,7 +106,7 @@ Come vengono usate:
 
 ## Come ragiona
 
-1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio. Per chi non parte titolare si stima anche la probabilità di entrare e prendere voto.
+1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio. Per chi non parte titolare si stima anche la probabilità di entrare e prendere voto. Le percentuali di SOS Fanta vengono corrette con quanto ci hanno preso nelle giornate già giocate (vedi "Quanto ci prendono le probabili").
 2. **Voto medio** da titolare: la Media Voto di Leghe, avvicinata a un voto di partenza (media del ruolo corretta con il rating FotMob, confrontato con la media del suo ruolo). Su poche partite la media voto è in buona parte caso: con 12 partite pesa il 40%, con 18 metà, poi sempre di più. Medie di ruolo e peso del rating vengono dai voti delle stagioni passate (vedi sotto).
 3. **Bonus medio**: la parte Fanta Media − Media Voto di Leghe, combinata con il bonus atteso dalle occasioni secondo [FotMob](https://www.fotmob.com/leagues/55/stats/serie). Gol e assist si stimano soprattutto da xG e xA, che prevedono i gol futuri meglio dei gol già fatti, e meno dai gol e assist reali. Si tolgono i malus attesi per cartellini e autogol. Con 12 partite il dato di Leghe e quello delle occasioni pesano metà ciascuno; più partite ci sono, più conta Leghe.
 4. **La partita**: i gol attesi di ogni squadra vengono dal modello tattico delle partite (vedi sotto). Il modello usa quanto ogni squadra crea e concede (xG, grandi occasioni, tiri e tocchi in area), il suo stile di gioco (possesso, pressing, campo occupato, duelli aerei) e il fattore campo. I gol attesi cambiano:
@@ -110,8 +114,8 @@ Come vengono usate:
    - il voto: chi segna o fa assist prende voti più alti, chi vince un po' anche; portieri e difensori salgono con la porta inviolata e scendono con i gol subiti. Quanto vale ogni cosa, ruolo per ruolo, viene dai voti delle stagioni passate (vedi sotto). Tutto è misurato rispetto a una partita media, quindi una partita facile alza il voto atteso e una difficile lo abbassa;
    - per i portieri: gol subiti, porta inviolata e rigori parati.
 5. **Quote dei bookmaker**: gol attesi delle squadre, gol e assist dei giocatori vengono spostati verso le quote (vedi sopra).
-6. **Simulazione**: simula 40.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore. I gol e gli assist di ogni giocatore vengono dai gol della sua squadra nella stessa simulazione: non segna mai più della squadra, e quando la squadra vince largo è più facile che abbia segnato.
-7. **Scelta**: per ogni modulo cerca la formazione e lo switch con la media più alta. Sui due moduli migliori rifinisce: prova anche a cambiare due titolari insieme (ad esempio due difensori legati dal modificatore), rifà da capo lo switch e sceglie l'ordine della panchina provandolo sulla simulazione. Poi sceglie il modulo migliore. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura. Chi ha meno del 40% di probabilità di partire titolare va tra gli 11 (senza uno switch su di lui) solo se fa guadagnare almeno 0,15 punti: altrimenti "vale" quasi come la riserva che entra al suo posto, e si preferisce chi gioca.
+6. **Simulazione**: simula 200.000 volte la giornata (gol delle squadre, chi gioca, gol, assist, cartellini, voti) e applica le regole della lega: sostituzioni, switch, modificatore. I gol e gli assist di ogni giocatore vengono dai gol della sua squadra nella stessa simulazione: non segna mai più della squadra, e quando la squadra vince largo è più facile che abbia segnato.
+7. **Scelta**: per ogni modulo cerca la formazione e lo switch con la media più alta. Sui due moduli migliori rifinisce: prova anche a cambiare due titolari insieme (ad esempio due difensori legati dal modificatore), rifà da capo lo switch e sceglie l'ordine della panchina provandolo sulla simulazione. Poi sceglie il modulo migliore. La ricerca usa le prime 50.000 giornate simulate; le scelte finali (il modulo tra i migliori, lo switch, i cambi di un titolare, l'ordine della panchina e le alternative) si rifanno su tutte le 200.000. Un titolare vale "probabilità che giochi × quanto fa" più "probabilità che non giochi × quanto fa chi entra al suo posto": per questo un giocatore incerto ma forte può convenire, se dietro c'è una riserva sicura. Chi ha meno del 40% di probabilità di partire titolare va tra gli 11 (senza uno switch su di lui) solo se fa guadagnare almeno 0,15 punti: altrimenti "vale" quasi come la riserva che entra al suo posto, e si preferisce chi gioca.
 
 I valori usati sono in cima a `fanta/modello.py` e `fanta/simulazione.py`, con una spiegazione per ognuno; quelli ricavati dai dati sono in `fanta/taratura.json`.
 
@@ -261,6 +265,42 @@ Lo script scarica i dati con git in una cartella temporanea: i file dei voti ven
 
 - **Scelte quasi equivalenti**: i cambi di un titolare (stesso modulo, con lo switch migliore per quel cambio) che costano meno di 0,3 punti. Differenze così piccole sono entro il margine di incertezza: puoi scegliere tu. Ci sono solo giocatori con almeno il 40% di probabilità di partire titolari.
 
+## Quanto ci prendono le probabili
+
+Il dato che pesa di più su un consiglio è chi parte titolare: un titolare che resta in panchina vale un posto vuoto o una riserva. Per questo il programma misura quanto sono affidabili le percentuali di SOS Fanta. Lo fa sulle giornate giocate, con le probabili su cui si basava il consiglio, cioè quelle dell'ultimo giro prima della prima partita:
+
+- a ogni giro prima della giornata salva stato e percentuale di tutti i giocatori delle probabili. Le salva in `.cache/probabili_al_blocco.json`, solo nella cache, perché sono dati di SOS Fanta;
+- quando escono i voti ufficiali di una partita, guarda chi è partito titolare davvero e chi è entrato dalla panchina prendendo voto (dagli stessi articoli di SOS Fanta del resoconto);
+- tiene i conteggi per fascia, ad esempio "titolare 95%", "titolare 51%", "panchina 49%", "dubbio". I conteggi sono in `.cache/affidabilita.json` e anche sulla pagina pubblicata, così il workflow li riprende se la cache si perde.
+
+Nelle giornate successive la probabilità usata è una media tra la percentuale di SOS Fanta, che vale come 40 giocatori osservati, e quello che è successo davvero. All'inizio conta soprattutto SOS Fanta. Dopo una giornata, la fascia "titolare 95%" ha già circa 160 giocatori e pesa soprattutto il dato vero. Le fasce più rare, come "titolare 60%", restano a lungo vicine a SOS Fanta. Allo stesso modo si corregge la probabilità di entrare dalla panchina di chi perde un ballottaggio (0,45) o è in dubbio (0,12).
+
+La pagina mostra la tabella in *Dati usati → Quanto ci prendono le probabili*, da terminale con `--dettagli`.
+
+Le probabili delle giornate passate non si recuperano: andrebbero scaricate dall'archivio di SOS Fanta, e il suo `robots.txt` chiede ai programmi di non farlo. Per questo i conteggi partono dalla giornata 16.
+
+## Quante simulazioni
+
+Il numero di simulazioni conta poco per la precisione: l'errore della simulazione è molto più piccolo di quello delle stime. Prova fatta sulla giornata 16, con la stessa rosa e gli stessi dati, ripetendo il calcolo con 6 semi diversi per 10.000, 40.000, 100.000 e 200.000 simulazioni (24 prove):
+
+- tutte le 24 prove hanno scelto lo stesso modulo e gli stessi 11 titolari;
+- cambiavano solo lo switch (Ghedjemis, Laurientè o Berardi con Hojlund) e, con 10.000 simulazioni, l'ordine della panchina in due prove. Rivalutate su un milione di simulazioni nuove, queste formazioni differiscono di 0,002 punti al massimo;
+- i punti previsti oscillano tra una prova e l'altra di ±0,04 con 40.000 simulazioni e di ±0,01 con 200.000;
+- l'incertezza vera della giornata è molto più grande: 8 volte su 10 il punteggio cade in un intervallo largo circa 16 punti.
+
+Più simulazioni rendono quindi più **stabili** i numeri e le scelte tra opzioni equivalenti, non più giuste. Ora sono 200.000: la ricerca prova le formazioni sulle prime 50.000, poi rifà le scelte finali su tutte. Il calcolo del punteggio è anche circa 1,4 volte più veloce, con risultati identici (verificato su 224 formazioni). Così un giro completo, con i dati già scaricati, dura circa 40 secondi; con 200.000 simulazioni senza la ricerca a due fasi ne servivano circa 150 solo per la ricerca.
+
+Cosa rende davvero più precisa la previsione, in ordine di peso:
+
+1. **dati freschi al momento giusto**: le notizie decisive (rifinitura, conferenza stampa, formazioni ufficiali circa un'ora prima della partita) arrivano nelle ultime ore. Per questo c'è la sveglia 45 minuti prima della prima partita, con le quote dell'ultima ora;
+2. **la titolarità**: è il dato con l'errore più grande, ed è quello che ora si corregge con i titolari veri (vedi sopra);
+3. **gol attesi e voti**: già tarati sulle stagioni passate (vedi più sotto).
+
+Provate e scartate:
+
+- le **formazioni previste di FotMob** come seconda fonte. FotMob dà una vera previsione solo per le partite più vicine; per le altre mostra l'ultimo 11 schierato. Sulla giornata 16 concordava con SOS Fanta sul 94–97% dei titolari al 95%. Le differenze erano quasi tutte sui ballottaggi al 50%, dove SOS Fanta dà già l'incertezza;
+- uno **spareggio fisso tra switch equivalenti** (scegliere quello sul titolare più incerto): con semi diversi cambiava di più, non di meno, perché molti switch valgono quasi uguale.
+
 ## Limiti attuali
 
 - Media Voto e Fanta Media vanno aggiornate scaricando un nuovo export da Leghe: non posso leggerle in automatico, perché Fantacalcio.it blocca le richieste automatiche.
@@ -295,6 +335,7 @@ Il codice è nella cartella `fanta/`:
 | `ottimizzatore.py` | ricerca della formazione migliore |
 | `taratura.py`, `taratura.json` | numeri ricavati dai voti delle stagioni passate (li crea `strumenti/taratura.py`) |
 | `resoconto.py` | consiglio bloccato a inizio giornata, storico e resoconto con i voti veri |
+| `affidabilita.py` | quanto ci prendono le probabili di SOS Fanta, e correzione delle loro percentuali |
 | `rapporto.py` | il risultato della giornata, usato da terminale e pagina |
 | `pagina.py`, `web/` | pagina web per il telefono |
 | `cli.py` | comando da terminale |

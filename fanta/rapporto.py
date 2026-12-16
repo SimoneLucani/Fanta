@@ -177,6 +177,9 @@ class Rapporto:
     # Giornata iniziata senza un consiglio salvato prima: la formazione è ricalcolata a giornata in corso.
     ricalcolata: bool = False
     storico: list[GiornataGiocata] = field(default_factory=list)  # dalla più recente; con bloccata, la prima è questa
+    # Quanto ci hanno preso le probabili di SOS Fanta nelle giornate giocate (fanta/affidabilita.py).
+    affidabilita: list = field(default_factory=list)  # list[affidabilita.Riga]
+    giornate_affidabilita: int = 0
 
     def g(self, i: int) -> Giocatore:
         return self.giocatori[i]

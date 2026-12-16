@@ -8,14 +8,15 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from fanta import affidabilita as af
 from fanta import resoconto as rs
 from fanta.config import RUOLI, Regole, data_export, leggi_regole, leggi_rosa, trova_rosa
 from fanta.fonti.fotmob import scarica_stats
 from fanta.fonti.quote import DOVE_CHIAVE, ErroreQuote, crediti_rimasti, scarica_quote, verifica_chiave
-from fanta.fonti.sosfanta import Partita, scarica_probabili
+from fanta.fonti.sosfanta import DUBBIO, INDISPONIBILE, Partita, scarica_probabili
 from fanta.fonti.voti import scarica_voti
 from fanta.taratura import TARATURA
-from fanta.modello import costruisci
+from fanta.modello import P_TITOLARE_IN_DUBBIO, costruisci
 from fanta.nomi import chiave_squadra
 from fanta.ottimizzatore import SOGLIA_EQUIVALENTE, Ottimizzatore, Risultato
 from fanta.punteggio import calcola
@@ -26,7 +27,19 @@ from fanta.tattica import PARAMETRI as PARAMETRI_TATTICA, scarica_analisi
 
 CARTELLA = Path(__file__).resolve().parent.parent
 MAX_ALTERNATIVE = 10
+# Giornate simulate. Oltre una certa soglia il consiglio non cambia (vedi SIMULAZIONI_RICERCA in ottimizzatore.py):
+# più simulazioni rendono più stabili i punti previsti e le scelte tra opzioni equivalenti.
+SIMULAZIONI = 200_000
 QUOTE_GIORNI_PRIMA = 4.0  # le quote si scaricano solo da tanti giorni prima della prima partita
+# Nell'ultimo tratto prima della prima partita le quote si riscaricano se hanno più di un'ora: si muovono con le
+# formazioni ufficiali, che escono circa un'ora prima di ogni partita. Costa una scarica in più a giornata.
+QUOTE_ULTIMO_GIRO = timedelta(hours=1.5)
+ETA_QUOTE_ULTIMO_GIRO_ORE = 1.0
+# L'ultimo giro automatico prima della giornata (quello che resta come consiglio): 45 minuti prima della prima
+# partita, quando di solito ci sono già le formazioni ufficiali di quella partita. Il workflow si fa svegliare a
+# quell'ora (sveglia.yml) se la giornata comincia entro FINESTRA_SVEGLIA: GitHub salta spesso i giri programmati.
+ANTICIPO_ULTIMO_GIRO = timedelta(minutes=45)
+FINESTRA_SVEGLIA = timedelta(hours=36)
 
 
 def _pct(x: float | None) -> str:
@@ -100,6 +113,17 @@ def stampa_storico(storico: list[GiornataGiocata]) -> None:
         print(f"  Media delle {len(finite)} giornate finite: fatti {fatti:.1f}, previsti {previsti:.1f}")
 
 
+def stampa_affidabilita(r: Rapporto) -> None:
+    if not r.affidabilita:
+        return
+    giornate = "giornata" if r.giornate_affidabilita == 1 else "giornate"
+    print(f"\nQUANTO CI PRENDONO LE PROBABILI DI SOS FANTA ({r.giornate_affidabilita} {giornate})")
+    righe = [["SOS Fanta", "Giocatori", "Titolari davvero", "Usata nel consiglio"]]
+    for x in r.affidabilita:
+        righe.append([x.fascia, str(x.giocatori), f"{100 * x.titolari:.0f}%", f"{100 * x.usata:.0f}%"])
+    print(_tabella(righe, {1, 2, 3}))
+
+
 def stampa(r: Rapporto, dettagli: bool) -> None:
     periodo = f" ({r.inizio_giornata} → {r.fine_giornata})" if r.inizio_giornata else ""
     print(f"\nFORMAZIONE CONSIGLIATA{periodo}\n")
@@ -162,6 +186,8 @@ def stampa(r: Rapporto, dettagli: bool) -> None:
         if r.storico:
             stampa_giornata(r.storico[0], "COM'È ANDATA")
     stampa_storico(r.storico)
+    if dettagli:
+        stampa_affidabilita(r)
 
     if r.partite:
         print("\nPARTITE (gol attesi, esiti 1 X 2, porta inviolata)")
@@ -230,8 +256,33 @@ def quote_da_scaricare(partite: list[Partita], adesso: datetime, giorni_prima: f
     return True, None
 
 
-def aggiorna_resoconti(storico: list[rs.Voce], regole: Regole, adesso: datetime, avvisi: list[str], usa_cache: bool = True) -> None:
-    """Com'è andata nelle giornate iniziate: i punti veri dei consigli salvati, con i voti ufficiali già pubblicati."""
+def eta_massima_quote(partite: list[Partita], adesso: datetime, ore: float) -> float:
+    """Dopo quante ore riscaricare le quote salvate: `ore`, ma nell'ultima ora e mezza prima della giornata un'ora."""
+    inizi = [p.inizio for p in partite if p.inizio]
+    if inizi and timedelta(0) < min(inizi) - adesso <= QUOTE_ULTIMO_GIRO:
+        return min(ore, ETA_QUOTE_ULTIMO_GIRO_ORE)
+    return ore
+
+
+def prossimo_giro(partite: list[Partita], adesso: datetime) -> datetime | None:
+    """L'ora dell'ultimo giro utile prima della giornata, se la giornata comincia entro FINESTRA_SVEGLIA;
+    None se è lontana, già iniziata o se questo è già l'ultimo giro."""
+    inizi = [p.inizio for p in partite if p.inizio]
+    if not inizi:
+        return None
+    prima = min(inizi)
+    giro = prima - ANTICIPO_ULTIMO_GIRO
+    if prima - adesso > FINESTRA_SVEGLIA or giro - adesso < timedelta(minutes=10):
+        return None
+    return giro
+
+
+def aggiorna_resoconti(
+    storico: list[rs.Voce], regole: Regole, adesso: datetime, avvisi: list[str], usa_cache: bool = True,
+    affidabilita: af.Affidabilita | None = None,
+) -> None:
+    """Com'è andata nelle giornate iniziate: i punti veri dei consigli salvati, con i voti ufficiali già pubblicati.
+    Con gli stessi voti si conta quanto ci hanno preso le probabili (`affidabilita`)."""
     for v in rs.da_aggiornare(storico, adesso):
         print("Scarico i voti ufficiali della giornata da SOS Fanta...")
         try:
@@ -240,6 +291,11 @@ def aggiorna_resoconti(storico: list[rs.Voce], regole: Regole, adesso: datetime,
             voti = None
             avvisi.append(f"Voti ufficiali non disponibili ({e}): il resoconto della giornata si aggiorna al prossimo giro.")
         rs.aggiorna(v, voti, regole, adesso)
+        if affidabilita is not None:
+            if voti:
+                af.conta(affidabilita, v.consiglio.chiave, voti)
+            if v.chiuso:
+                af.chiudi(affidabilita, v.consiglio.chiave)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -249,7 +305,9 @@ def main(argv: list[str] | None = None) -> int:
         help="file della rosa (default: l'export CSV più recente nella cartella rosa/, altrimenti rosa.json)",
     )
     parser.add_argument("--lega", type=Path, default=CARTELLA / "lega.json", help="file delle regole (default: lega.json)")
-    parser.add_argument("--simulazioni", type=int, default=40000, help="quante giornate simulare (default: 40000)")
+    parser.add_argument(
+        "--simulazioni", type=int, default=SIMULAZIONI, help=f"quante giornate simulare (default: {SIMULAZIONI})"
+    )
     parser.add_argument("--aggiorna", action="store_true", help="riscarica tutti i dati ignorando la cache")
     parser.add_argument("--dettagli", action="store_true", help="mostra anche la tabella di tutta la rosa")
     parser.add_argument("--senza-quote", action="store_true", help="non usare le quote dei bookmaker (risparmia crediti)")
@@ -262,6 +320,10 @@ def main(argv: list[str] | None = None) -> int:
         help=f"scarica le quote solo da tanti giorni prima della prima partita (default: {QUOTE_GIORNI_PRIMA:g})",
     )
     parser.add_argument("--pagina", type=Path, default=None, metavar="CARTELLA", help="scrive anche la pagina web in questa cartella")
+    parser.add_argument(
+        "--prossimo-giro", type=Path, default=None, metavar="FILE",
+        help="scrive in FILE l'ora (UTC) dell'ultimo giro utile prima della giornata, se è vicina (per il workflow)",
+    )
     args = parser.parse_args(argv)
 
     if hasattr(sys.stdout, "reconfigure"):
@@ -323,7 +385,8 @@ def main(argv: list[str] | None = None) -> int:
     # Il consiglio dato prima della prima partita resta quello per tutta la giornata: va consegnato prima, e le partite
     # già giocate non devono cambiarlo. Con i voti ufficiali si vede com'è andata.
     storico = rs.carica_storico()
-    aggiorna_resoconti(storico, regole, adesso, avvisi, usa_cache=not args.aggiorna)
+    affidabilita = af.carica()
+    aggiorna_resoconti(storico, regole, adesso, avvisi, usa_cache=not args.aggiorna, affidabilita=affidabilita)
     salvata = rs.trova(storico, probabili.partite)
     bloccata = salvata if salvata is not None and salvata.consiglio.inizio() <= adesso else None
 
@@ -350,7 +413,8 @@ def main(argv: list[str] | None = None) -> int:
         }
         try:
             quote = scarica_quote(
-                CARTELLA, servono, usa_cache=not args.aggiorna, durata_s=args.quote_ogni * 3600,
+                CARTELLA, servono, usa_cache=not args.aggiorna,
+                durata_s=eta_massima_quote(probabili.partite, adesso, args.quote_ogni) * 3600,
                 solo_cache=not scaricare, avvisi=avvisi,
             )
         except ErroreQuote as e:
@@ -360,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
             print(motivo)
             info.append(motivo)
 
-    modello = costruisci(rosa, probabili, stats, regole, quote, analisi)
+    modello = costruisci(rosa, probabili, stats, regole, quote, analisi, affidabilita)
     if quote is not None:
         con_quote = sum(1 for g in modello.giocatori if g.p_gol_quote is not None)
         partite = sum(1 for s in modello.squadre.values() if s.gol_attesi_quote is not None) // 2
@@ -392,6 +456,12 @@ def main(argv: list[str] | None = None) -> int:
     info.append(f"Effetti sul voto in pagella e pesi tarati su {TARATURA.descrizione}.")
     simulate = f"{args.simulazioni:,}".replace(",", ".")
     info.append(f"{simulate} giornate simulate. Aggiornato {ora(adesso)}.")
+    giro = prossimo_giro(probabili.partite, adesso) if args.prossimo_giro else None
+    if giro is not None:
+        info.append(
+            f"Ultimo aggiornamento prima della giornata: {ora(giro)}, 45 minuti prima della prima partita "
+            "(è il consiglio che resta per tutta la giornata)."
+        )
     rapporto = crea(risultato, modello, mondo, probabili.partite, regole, alternative, adesso, info, avvisi, analisi)
     if formazione is not None:
         c = bloccata.consiglio
@@ -403,9 +473,13 @@ def main(argv: list[str] | None = None) -> int:
         consiglio = rs.consiglio_da_rapporto(rapporto, modello, probabili.partite, analisi.giornata if analisi else None, adesso)
         if consiglio is not None:
             rs.registra(storico, consiglio)
+            af.registra_probabili(affidabilita, consiglio.chiave, probabili)
     rapporto.storico = giornate_giocate(storico, adesso)
+    rapporto.affidabilita = af.riepilogo(affidabilita, {DUBBIO: P_TITOLARE_IN_DUBBIO, INDISPONIBILE: 0.0})
+    rapporto.giornate_affidabilita = len(affidabilita.giornate)
     try:
         rs.salva_storico(storico)
+        af.salva(affidabilita)
     except OSError as e:
         rapporto.avvisi.append(f"Non riesco a salvare lo storico dei consigli ({e}).")
     stampa(rapporto, args.dettagli)
@@ -413,7 +487,14 @@ def main(argv: list[str] | None = None) -> int:
         from fanta.pagina import scrivi
 
         scrivi(rapporto, args.pagina)
-        if rs.FILE_STORICO.exists():  # anche sulla pagina: se la cache si perde, il workflow lo riprende da lì
-            shutil.copy(rs.FILE_STORICO, Path(args.pagina) / "storico.json")
+        # Storico e conteggi delle probabili anche sulla pagina: se la cache si perde, il workflow li riprende da lì.
+        for file in (rs.FILE_STORICO, af.FILE):
+            if file.exists():
+                shutil.copy(file, Path(args.pagina) / file.name)
         print(f"Pagina scritta in {args.pagina}")
+    if args.prossimo_giro:
+        if giro is not None:
+            args.prossimo_giro.write_text(giro.astimezone(timezone.utc).isoformat(), encoding="utf-8")
+        else:
+            args.prossimo_giro.unlink(missing_ok=True)
     return 0

@@ -108,6 +108,17 @@ def test_switch_con_riserva_senza_voto_passa_alla_panchina():
     assert esito.in_campo[0] == 10
 
 
+def test_riserva_dello_switch_non_entra_al_posto_di_un_altro_titolare():
+    voti = tutti()
+    voti[12] = 8.0
+    del voti[8]  # il primo centrocampista non prende voto
+    titolari = set(voti) - {11}  # 11 entra a partita in corso: scatta lo switch con 12
+    esito = calcola(mondo(voti, titolari), formazione_442(switch={11: 12}), REGOLE)
+    # 12 gioca al posto di 11 e non può entrare anche al posto di 8: nessun altro centrocampista, si gioca in 10.
+    assert esito.in_campo[0] == 10
+    assert esito.totale[0] == pytest.approx(66 - 6 - 6 + 8 + 1)
+
+
 @pytest.mark.parametrize(
     "voto_portiere, voti_difesa, punti",
     [

@@ -8,6 +8,10 @@ Per ogni modulo ammesso:
 Sui moduli migliori si rifinisce poi la formazione: cambi di due titolari insieme, di nuovo lo switch
 e l'ordine della panchina, provato sulla simulazione (conta anche per il modificatore difesa).
 La panchina è tutta la rosa restante.
+
+La ricerca usa le prime SIMULAZIONI_RICERCA giornate simulate; le scelte finali (il modulo tra i migliori, lo switch,
+i cambi di un titolare, l'ordine della panchina e le alternative) si rifanno su tutte, che sono molte di più: la
+precisione è quella di tutte le simulazioni, il tempo poco più di quello della ricerca.
 """
 
 from __future__ import annotations
@@ -35,6 +39,10 @@ INCERTO = 0.9  # i titolari sotto questa probabilità sono quelli su cui ha sens
 MODULI_DA_RIFINIRE = 2  # quanti dei moduli migliori rifinire
 DISTANZA_DA_RIFINIRE = 1.0  # punti: si rifinisce un modulo solo se è vicino al migliore
 MIGLIORAMENTO_PANCHINA = 0.01  # punti: sotto questo guadagno l'ordine della panchina resta quello naturale
+# Giornate simulate usate per la ricerca. Le prove sulla giornata 16 (6 semi per 10.000, 40.000, 100.000 e 200.000
+# simulazioni) hanno scelto sempre gli stessi 11 titolari; cambiavano solo switch equivalenti (0,002 punti di
+# differenza su un milione di giornate).
+SIMULAZIONI_RICERCA = 50_000
 
 
 @dataclass
@@ -55,6 +63,9 @@ class Risultato:
 class Ottimizzatore:
     def __init__(self, mondo: Mondo, modello: ModelloGiornata, regole: Regole):
         self.mondo, self.modello, self.regole = mondo, modello, regole
+        # Le simulazioni su cui si valutano le formazioni: durante la ricerca solo le prime, poi tutte.
+        self.ricerca = mondo.prime(SIMULAZIONI_RICERCA) if mondo.n > SIMULAZIONI_RICERCA else mondo
+        self.attivo = self.ricerca
         self.per_ruolo = {r: [i for i, g in enumerate(modello.giocatori) if g.rosa.ruolo == r] for r in RUOLI}
         self.valore = mondo.fantavoto.mean(axis=1)  # fantavoto atteso, contando 0 se non gioca
         presenze = mondo.ha_voto.sum(axis=1)
@@ -62,7 +73,7 @@ class Ottimizzatore:
         self.p_voto = mondo.ha_voto.mean(axis=1)
 
     def media(self, f: Formazione) -> float:
-        return float(calcola(self.mondo, f, self.regole).totale.mean())
+        return float(calcola(self.attivo, f, self.regole).totale.mean())
 
     def _obiettivo(self, f: Formazione) -> float:
         """Punteggio medio, meno la correzione per chi difficilmente parte titolare (vedi PENALITA_NON_TITOLARE)."""
@@ -166,9 +177,30 @@ class Ottimizzatore:
             f, m = risultati[nome]
             if m >= migliore_media - DISTANZA_DA_RIFINIRE:
                 risultati[nome] = self._rifinisci(f, m)
+
+        # Verifica su tutte le simulazioni: si rivalutano i moduli e si rifanno le scelte fini dei migliori.
+        self.attivo = self.mondo
+        if self.ricerca is not self.mondo:
+            risultati = {k: (f, self._obiettivo(f)) for k, (f, _) in risultati.items()}
+            migliore_media = max(m for _, m in risultati.values())
+            for nome in sorted(risultati, key=lambda k: -risultati[k][1])[:MODULI_DA_RIFINIRE]:
+                f, m = risultati[nome]
+                if m >= migliore_media - SOGLIA_EQUIVALENTE:
+                    risultati[nome] = self._verifica(f, m)
         nome, (f, _) = max(risultati.items(), key=lambda x: x[1][1])
         medie = {k: self.media(v[0]) for k, v in risultati.items()}
         return Risultato(f, calcola(self.mondo, f, self.regole), medie)
+
+    def _verifica(self, f: Formazione, attuale: float) -> tuple[Formazione, float]:
+        """Rifà lo switch da capo, i cambi di un titolare e l'ordine della panchina (su tutte le simulazioni)."""
+        if self.regole.switch_massimo > 0:
+            senza = f.copia()
+            senza.switch = {}
+            g, m = self._switch(senza, self._obiettivo(senza))
+            if m > attuale + 1e-9:
+                f, attuale = g, m
+        f, attuale = self._ricerca_locale(f)
+        return self._ordina_panchina(f, attuale)
 
     def _scambi_doppi(self, f: Formazione, attuale: float) -> tuple[Formazione, float]:
         """Cambia due titolari insieme: trova miglioramenti che un cambio alla volta non vede (ad esempio
@@ -238,6 +270,7 @@ class Ottimizzatore:
         ogni switch da un titolare incerto a una riserva del suo ruolo, compreso quello dal nuovo titolare
         a quello uscito (es. "gioca Rowe, se non parte gioca Cristante").
         """
+        self.attivo = self.mondo  # le alternative si misurano su tutte le simulazioni
         base = self.media(f)
         trovate = []
         for r in RUOLI:

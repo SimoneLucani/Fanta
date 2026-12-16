@@ -293,13 +293,30 @@ Più simulazioni rendono quindi più **stabili** i numeri e le scelte tra opzion
 Cosa rende davvero più precisa la previsione, in ordine di peso:
 
 1. **dati freschi al momento giusto**: le notizie decisive (rifinitura, conferenza stampa, formazioni ufficiali circa un'ora prima della partita) arrivano nelle ultime ore. Per questo c'è la sveglia 45 minuti prima della prima partita, con le quote dell'ultima ora;
-2. **la titolarità**: è il dato con l'errore più grande, ed è quello che ora si corregge con i titolari veri (vedi sopra);
+2. **la titolarità**: è il dato più incerto, e ora si corregge con i titolari veri (vedi sopra). Pesa però poco sui punti, perché con tutta la rosa in panchina chi non gioca viene sostituito (vedi «Quanto si può ancora migliorare»);
 3. **gol attesi e voti**: già tarati sulle stagioni passate (vedi più sotto).
 
 Provate e scartate:
 
 - le **formazioni previste di FotMob** come seconda fonte. FotMob dà una vera previsione solo per le partite più vicine; per le altre mostra l'ultimo 11 schierato. Sulla giornata 16 concordava con SOS Fanta sul 94–97% dei titolari al 95%. Le differenze erano quasi tutte sui ballottaggi al 50%, dove SOS Fanta dà già l'incertezza;
 - uno **spareggio fisso tra switch equivalenti** (scegliere quello sul titolare più incerto): con semi diversi cambiava di più, non di meno, perché molti switch valgono quasi uguale.
+
+## Quanto si può ancora migliorare
+
+Prova sulla giornata 16 con i dati del 16 dicembre: la formazione consigliata confrontata, sulle stesse 200.000 simulazioni, con formazioni scelte sapendo di più. La scelta "sapendo prima chi gioca" e il controllo usano lo stesso metodo semplice (per ogni ruolo i migliori per fantavoto atteso, poi il modulo migliore): il valore di quell'informazione è la differenza tra le due.
+
+| Scelta | Punti medi a giornata |
+|---|---|
+| formazione consigliata | 73,65 |
+| controllo: scelta semplice, senza informazioni in più | 73,47 |
+| scelta semplice sapendo prima chi parte titolare | 73,68 |
+| col senno di poi, conoscendo tutti i voti | 80,40 |
+
+- **Sapere in anticipo chi gioca varrebbe circa 0,2 punti a giornata** (73,68 contro 73,47). Con tutta la rosa in panchina e sostituzioni senza limiti chi non gioca viene già sostituito, e lo switch copre il caso peggiore. Anche se il "titolare 95%" di SOS Fanta valesse in realtà 85%, varrebbe circa 0,3 punti.
+- **Il resto è fortuna**: col senno di poi si farebbero quasi 7 punti in più, ma sono voti e bonus che nessuno può prevedere. Con la stessa formazione, 8 giornate su 10 finiscono tra 65,5 e 82,5 punti, e circa una su dieci sotto i 66 (zero gol).
+- **Scegliere per i gol al fantacalcio** (66, poi uno ogni 6) invece che per i punti dà la stessa formazione.
+
+Questa prova non vede gli errori sistematici delle stime (percentuali di titolarità, quote, voti medi), perché usa le stesse stime per simulare. Quelli si misurano giornata dopo giornata con il resoconto "Com'è andata" e la tabella delle probabili.
 
 ## Limiti attuali
 

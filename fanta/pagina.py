@@ -146,6 +146,24 @@ def _storico(storico: list[GiornataGiocata]) -> str:
     )
 
 
+def _affidabilita(r: Rapporto) -> str:
+    """Quanto ci hanno preso le probabili di SOS Fanta nelle giornate giocate, e la probabilità che usa il modello."""
+    if not r.affidabilita:
+        return ""
+    righe = "".join(
+        f"<tr><td>{_e(x.fascia)}</td><td>{x.giocatori}</td><td>{_pct(x.titolari)}</td><td>{_pct(x.usata)}</td></tr>"
+        for x in r.affidabilita
+    )
+    giornate = "giornata" if r.giornate_affidabilita == 1 else "giornate"
+    return (
+        f'<details class="affidabilita"><summary>Quanto ci prendono le probabili ({r.giornate_affidabilita} {giornate})</summary>'
+        '<table class="confronto"><tr><th>SOS Fanta</th><th>Giocatori</th><th>Titolari</th><th>Usata</th></tr>'
+        f"{righe}</table>"
+        '<p class="nota">Titolari: quanti sono partiti titolari davvero. Usata: la probabilità di partire titolare che usa '
+        "il consiglio, tra quella di SOS Fanta e quella vera: più giornate si contano, più conta quella vera.</p></details>"
+    )
+
+
 def _andata(r: Rapporto) -> str:
     """Com'è andata l'ultima giornata iniziata: quella in corso, con la formazione bloccata, o quella scorsa."""
     if not r.storico:
@@ -531,6 +549,7 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 {_rosa(r)}
 {aggiorna}
 <section class="scheda info"><h2>Dati usati</h2><ul class="semplice">{info}</ul>
+{_affidabilita(r)}
 <p class="nota">Probabili formazioni da SOS Fanta, statistiche e partite da FotMob, quote da The Odds API, medie dall'export di Leghe Fantacalcio.
 Effetti sul voto, medie di ruolo e peso del rating FotMob ricavati dai voti ufficiali delle stagioni passate; modello tattico
 delle partite tarato e verificato sulle partite delle stagioni passate.</p></section>
@@ -670,4 +689,7 @@ ul.posti li:first-child { border-top: 0; }
 .posti .attesa .chi b, .posti .attesa .fvs { color: var(--tenue); }
 table.storico th { overflow-wrap: normal; white-space: nowrap; }
 table.storico tr.media td { font-weight: 700; }
+details.affidabilita { margin-top: 10px; }
+details.affidabilita > summary { font-weight: 600; color: var(--verde); }
+details.affidabilita th { white-space: nowrap; }
 """

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from fanta.cli import quote_da_scaricare
+from fanta.cli import eta_massima_quote, prossimo_giro, quote_da_scaricare
 from fanta.config import GiocatoreRosa, leggi_regole
 from fanta.fonti.sosfanta import Partita
 from fanta.modello import ModelloGiornata, ParametriGiocatore, ParametriSquadra
@@ -72,6 +72,24 @@ def test_quote_solo_quando_servono():
     assert quote_da_scaricare(partite, INIZIO - timedelta(days=1), 2.5) == (True, None)
     assert not quote_da_scaricare(partite, INIZIO - timedelta(days=5), 2.5)[0]  # troppo presto
     assert not quote_da_scaricare(partite, INIZIO + timedelta(hours=1), 2.5)[0]  # giornata iniziata
+
+
+def test_quote_fresche_prima_della_giornata():
+    partite = [Partita("A", "B", INIZIO), Partita("C", "D", INIZIO + timedelta(days=2))]
+    assert eta_massima_quote(partite, INIZIO - timedelta(hours=10), 20) == 20
+    assert eta_massima_quote(partite, INIZIO - timedelta(minutes=45), 20) == 1  # ultimo giro: quote dell'ultima ora
+    assert eta_massima_quote(partite, INIZIO + timedelta(hours=1), 20) == 20  # giornata iniziata
+
+
+def test_prossimo_giro():
+    partite = [Partita("A", "B", INIZIO + timedelta(days=2)), Partita("C", "D", INIZIO)]
+    ultimo = INIZIO - timedelta(minutes=45)  # 45 minuti prima della prima partita
+    assert prossimo_giro(partite, INIZIO - timedelta(hours=30)) == ultimo
+    assert prossimo_giro(partite, INIZIO - timedelta(hours=2)) == ultimo
+    assert prossimo_giro(partite, INIZIO - timedelta(days=3)) is None  # giornata lontana: bastano i giri programmati
+    assert prossimo_giro(partite, INIZIO - timedelta(minutes=50)) is None  # questo è già l'ultimo giro
+    assert prossimo_giro(partite, INIZIO + timedelta(hours=1)) is None  # giornata iniziata
+    assert prossimo_giro([Partita("A", "B", None)], INIZIO) is None
 
 
 def _con_storico(r, bloccata: bool, giornate: int = 1):

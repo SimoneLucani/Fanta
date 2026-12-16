@@ -40,18 +40,22 @@ def calcola(mondo: Mondo, f: Formazione, regole: Regole) -> Esito:
     voti_ruolo: dict[str, list[tuple[np.ndarray, np.ndarray]]] = {}
 
     for r in RUOLI:
+        # Il voto senza bonus serve solo al modificatore difesa (portiere e difensori).
+        serve_voto = regole.modificatore_attivo and r in ("P", "D")
         disponibile = {b: mondo.ha_voto[b].copy() for b in f.panchina[r]}
+        # Prima si applicano tutti gli switch del ruolo (la riserva di uno switch scattato non può entrare
+        # al posto di un altro titolare), poi le sostituzioni.
         slot = []
         for s in f.titolari[r]:
             b = f.switch.get(s)
             if b is None:
-                slot.append([mondo.ha_voto[s].copy(), mondo.fantavoto[s].copy(), mondo.voto[s].copy()])
+                slot.append([mondo.ha_voto[s].copy(), mondo.fantavoto[s].copy(), mondo.voto[s].copy() if serve_voto else None])
                 continue
             scatta = ~mondo.titolare[s]  # lo switch scatta se il titolare non parte titolare
             slot.append([
                 np.where(scatta, mondo.ha_voto[b], mondo.ha_voto[s]),
                 np.where(scatta, mondo.fantavoto[b], mondo.fantavoto[s]),
-                np.where(scatta, mondo.voto[b], mondo.voto[s]),
+                np.where(scatta, mondo.voto[b], mondo.voto[s]) if serve_voto else None,
             ])
             if b in disponibile:
                 disponibile[b] &= ~scatta
@@ -63,8 +67,9 @@ def calcola(mondo: Mondo, f: Formazione, regole: Regole) -> Esito:
                 if not manca.any():
                     break
                 entra = manca & disponibile[b]
-                fv[entra] = mondo.fantavoto[b][entra]
-                v[entra] = mondo.voto[b][entra]
+                np.copyto(fv, mondo.fantavoto[b], where=entra)
+                if serve_voto:
+                    np.copyto(v, mondo.voto[b], where=entra)
                 ha |= entra
                 disponibile[b] &= ~entra
                 manca &= ~entra

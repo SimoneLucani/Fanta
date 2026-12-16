@@ -25,6 +25,8 @@ VERSIONE = 1
 FILE_STORICO = CARTELLA_CACHE / "storico.json"
 GIORNI_PER_CHIUDERE = 3  # tanti giorni dopo l'ultima partita il resoconto non si aggiorna più
 MAX_STORICO = 60  # giornate tenute nello storico
+MAX_VERSIONI = 10  # formazioni consigliate prima, per la stessa giornata, tenute nello storico
+NOMI_RUOLI = {"P": "portieri", "D": "difensori", "C": "centrocampisti", "A": "attaccanti"}
 
 
 @dataclass
@@ -35,6 +37,18 @@ class GiocatoreConsiglio:
     squadra_partita: str | None  # come nelle partite della giornata; None se la sua squadra non gioca
     p_titolare: float
     fv_atteso: float
+
+
+@dataclass
+class Versione:
+    """Una formazione consigliata prima per la stessa giornata, poi cambiata da un giro successivo."""
+
+    dal: str  # da quando era il consiglio, in UTC
+    al: str  # quando è stata sostituita, in UTC
+    modulo: str
+    titolari: dict[str, list[str]]  # ruolo -> nomi
+    panchina: dict[str, list[str]]  # ruolo -> nomi, in ordine di ingresso
+    switch: list[tuple[str, str]]  # (titolare, riserva)
 
 
 @dataclass
@@ -53,6 +67,9 @@ class Consiglio:
     basso: float
     alto: float
     giocatori: list[GiocatoreConsiglio]
+    # Da quando la formazione è questa (stessi titolari, switch e panchina), in UTC; None negli storici di prima.
+    invariato_dal: str | None = None
+    precedenti: list[Versione] = field(default_factory=list)  # formazioni consigliate prima, dalla più vecchia
 
     def giocatore(self, nome: str) -> GiocatoreConsiglio | None:
         return next((g for g in self.giocatori if g.nome == nome), None)
@@ -157,7 +174,58 @@ def consiglio_da_rapporto(rapporto, modello, partite: list[Partita], giornata: i
     )
 
 
-def formazione_salvata(consiglio: Consiglio, modello):
+def stessa_formazione(a: Consiglio | Versione, b: Consiglio | Versione) -> bool:
+    """Stesso modulo, stessi titolari, stessi switch e stessa panchina nello stesso ordine: su Leghe non c'è niente da cambiare."""
+    return (
+        a.modulo == b.modulo
+        and all(set(a.titolari[r]) == set(b.titolari[r]) and a.panchina[r] == b.panchina[r] for r in RUOLI)
+        and {tuple(s) for s in a.switch} == {tuple(s) for s in b.switch}
+    )
+
+
+def _elenco(nomi: list[str]) -> str:
+    return nomi[0] if len(nomi) == 1 else ", ".join(nomi[:-1]) + " e " + nomi[-1]
+
+
+def _switch(switch) -> str:
+    return ", ".join(f"{a} ⇄ {b}" for a, b in switch)
+
+
+def differenze(prima: Consiglio | Versione, dopo: Consiglio | Versione) -> list[str]:
+    """Cosa cambiare su Leghe per passare dalla formazione `prima` a `dopo`."""
+    cambi = []
+    if prima.modulo != dopo.modulo:
+        cambi.append(f"modulo {dopo.modulo} invece di {prima.modulo}")
+    for r in RUOLI:
+        entrano = [n for n in dopo.titolari[r] if n not in prima.titolari[r]]
+        escono = [n for n in prima.titolari[r] if n not in dopo.titolari[r]]
+        if len(entrano) == len(escono):
+            cambi += [f"{e} al posto di {u}" for e, u in zip(entrano, escono)]
+            continue
+        if entrano:
+            cambi.append(f"{'entra' if len(entrano) == 1 else 'entrano'} {_elenco(entrano)}")
+        if escono:
+            cambi.append(f"{'esce' if len(escono) == 1 else 'escono'} {_elenco(escono)}")
+    vecchi, nuovi = {tuple(s) for s in prima.switch}, {tuple(s) for s in dopo.switch}
+    if vecchi != nuovi:
+        if nuovi and vecchi:
+            cambi.append(f"switch {_switch(dopo.switch)} invece di {_switch(prima.switch)}")
+        elif nuovi:
+            cambi.append(f"switch {_switch(dopo.switch)} (prima nessuno)")
+        else:
+            cambi.append(f"nessuno switch (prima {_switch(prima.switch)})")
+    # Panchina: conta l'ordine di chi era in panchina anche prima (chi entra o esce dagli 11 è già detto sopra).
+    ruoli = []
+    for r in RUOLI:
+        comuni = set(prima.panchina[r]) & set(dopo.panchina[r])
+        if [n for n in prima.panchina[r] if n in comuni] != [n for n in dopo.panchina[r] if n in comuni]:
+            ruoli.append(NOMI_RUOLI[r])
+    if ruoli:
+        cambi.append(f"ordine della panchina ({_elenco(ruoli)})")
+    return cambi
+
+
+def formazione_salvata(consiglio: Consiglio | Versione, modello):
     """La Formazione del consiglio salvato, con gli indici dei giocatori di `modello` (None se la rosa è cambiata)."""
     from fanta.punteggio import Formazione
 
@@ -359,11 +427,18 @@ def resoconto(consiglio: Consiglio, voti: dict[tuple[str, str], PartitaVoti], re
 # --- Storico ---------------------------------------------------------------------------------------------------------
 
 
+def _versione(d: dict) -> Versione:
+    d = dict(d)
+    d["switch"] = [tuple(x) for x in d["switch"]]
+    return Versione(**d)
+
+
 def _consiglio(d: dict) -> Consiglio:
     d = dict(d)
     d["partite"] = [tuple(x) for x in d["partite"]]
     d["switch"] = [tuple(x) for x in d["switch"]]
     d["giocatori"] = [GiocatoreConsiglio(**g) for g in d["giocatori"]]
+    d["precedenti"] = [_versione(x) for x in d.get("precedenti", [])]
     return Consiglio(**d)
 
 
@@ -421,11 +496,21 @@ def trova(voci: list[Voce], partite: list[Partita]) -> Voce | None:
 
 
 def registra(voci: list[Voce], consiglio: Consiglio) -> None:
-    """Salva il consiglio di una giornata non ancora iniziata, al posto di quello salvato prima per la stessa giornata."""
+    """Salva il consiglio di una giornata non ancora iniziata, al posto di quello salvato prima per la stessa giornata.
+    Se la formazione è cambiata, quella di prima resta tra le versioni precedenti (con da quando a quando valeva)."""
     esistente = trova(voci, consiglio.partite_sos())
     if esistente:
+        prima = esistente.consiglio
+        dal = prima.invariato_dal or prima.creato
+        if stessa_formazione(prima, consiglio):
+            consiglio.invariato_dal, consiglio.precedenti = dal, list(prima.precedenti)
+        else:
+            vecchia = Versione(dal, consiglio.creato, prima.modulo, prima.titolari, prima.panchina, list(prima.switch))
+            consiglio.invariato_dal = consiglio.creato
+            consiglio.precedenti = (list(prima.precedenti) + [vecchia])[-MAX_VERSIONI:]
         esistente.consiglio, esistente.resoconto, esistente.chiuso = consiglio, None, False
     else:
+        consiglio.invariato_dal = consiglio.invariato_dal or consiglio.creato
         voci.append(Voce(consiglio))
 
 

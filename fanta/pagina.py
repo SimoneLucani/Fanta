@@ -463,8 +463,75 @@ def _stato(r: Rapporto) -> str:
     if r.giornata_iniziata:
         return f'<div class="stato iniziata">La giornata è iniziata ({_e(r.inizio_giornata)}). Il consiglio per la prossima arriva quando SOS Fanta pubblica le nuove probabili formazioni.</div>'
     if r.inizio_giornata:
-        return f'<div class="stato">Consegna la formazione prima di <b>{_e(r.inizio_giornata)}</b></div>'
+        conto = f' <span class="mancano" data-quando="{_e(r.inizio_iso)}"></span>' if r.inizio_iso else ""
+        return f'<div class="stato">Consegna la formazione prima di <b>{_e(r.inizio_giornata)}</b>{conto}</div>'
     return ""
+
+
+def _perdita(v) -> str:
+    """Cosa fare se su Leghe c'è questa versione."""
+    if v.perdita is None:
+        return "la rosa è cambiata: inserisci la formazione da capo."
+    if not v.differenze:
+        return "è uguale a quella di adesso."
+    if v.conviene:
+        return f"conviene aggiornarla: +{_num(v.perdita, 2)} punti attesi."
+    return f"puoi anche lasciarla: vale solo {_num(v.perdita, 2)} punti in meno."
+
+
+def _versioni(r: Rapporto) -> str:
+    """Se un giro successivo ha cambiato il consiglio: cosa cambiare su Leghe e se conviene farlo."""
+    if r.giornata_iniziata or r.bloccata:
+        return ""
+    if not r.versioni:
+        if not r.invariato_dal:
+            return ""
+        return f'<p class="invariata">Formazione invariata dal {_e(r.invariato_dal)}: se l\'hai inserita dopo, sei a posto.</p>'
+    v, altre = r.versioni[0], r.versioni[1:]
+    elenco = ""
+    if altre:
+        righe = "".join(
+            f"<li><b>Dal {_e(x.dal)} al {_e(x.al)}</b>: {_e('; '.join(x.differenze) or 'nessuna differenza')}. "
+            f"Se su Leghe hai questa, {_e(_perdita(x))}</li>"
+            for x in altre
+        )
+        elenco = (
+            f'<details class="versioni"><summary>Formazioni consigliate ancora prima ({len(altre)})</summary>'
+            f'<ul class="semplice">{righe}</ul></details>'
+        )
+    return (
+        f'<div class="cambi{" forte" if v.conviene else ""}"><b>Formazione cambiata {_e(r.invariato_dal)}.</b> '
+        f"Rispetto a quella consigliata prima (dal {_e(v.dal)}): {_e('; '.join(v.differenze))}. "
+        f"<b>Se l'hai già inserita su Leghe, {_e(_perdita(v))}</b>{elenco}</div>"
+    )
+
+
+def _allarmi(r: Rapporto, repo: str | None) -> str:
+    """Avvisi che la pagina mostra da sola, guardando l'ora del telefono: manca l'ultimo giro prima della giornata,
+    oppure i giri automatici prima della giornata non sono partiti o si sono fermati (GitHub ne salta molti).
+    Solo con il workflow, che fa partire l'ultimo giro 45 minuti prima della prima partita."""
+    if r.giornata_iniziata or not (r.ultimo_giro_iso and r.inizio_iso and r.creato_iso):
+        return ""
+    if repo:
+        azione = (
+            f'Tocca <a href="https://github.com/{_e(repo)}/actions/workflows/consiglio.yml">Aggiorna adesso</a> '
+            "(poi <i>Run workflow</i>)"
+        )
+    else:
+        azione = "Lancia di nuovo il programma"
+    return (
+        f'<div class="allarmi" data-creato="{_e(r.creato_iso)}" data-inizio="{_e(r.inizio_iso)}" '
+        f'data-ultimo-giro="{_e(r.ultimo_giro_iso)}">'
+        f'<div class="stato allarme" data-caso="ultimo" hidden><b>Manca l\'ultimo aggiornamento</b>, previsto per '
+        f"{_e(r.ultimo_giro)}: GitHub non l'ha fatto partire. {azione} e ricarica la pagina dopo 2-3 minuti. "
+        "Se non fai in tempo, va bene la formazione qui sotto.</div>"
+        '<div class="stato allarme" data-caso="partenza" hidden><b>Gli aggiornamenti prima della giornata non sono '
+        f"partiti</b>: GitHub salta spesso i giri programmati. {azione} una volta: da lì ripartono da soli fino "
+        "all'ultimo, 45 minuti prima della prima partita.</div>"
+        '<div class="stato allarme" data-caso="fermo" hidden><b>Il consiglio non si aggiorna da <span class="ore"></span> '
+        f"ore</b>, ma prima della giornata dovrebbe farlo almeno ogni 6. {azione} per farlo ripartire.</div>"
+        "</div>"
+    )
 
 
 def _testata(r: Rapporto) -> str:
@@ -531,7 +598,9 @@ def html(r: Rapporto, repo: str | None = None) -> str:
   <p class="aggiornato">Aggiornato {_e(r.creato)}</p>
 </header>
 <main>
+{_allarmi(r, repo)}
 {_stato(r)}
+{_versioni(r)}
 <section class="scheda pulita">
 {_testata(r)}
 {_campo(r)}
@@ -554,9 +623,7 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 Effetti sul voto, medie di ruolo e peso del rating FotMob ricavati dai voti ufficiali delle stagioni passate; modello tattico
 delle partite tarato e verificato sulle partite delle stagioni passate.</p></section>
 </main>
-<script>
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-</script>
+{SCRIPT}
 </body>
 </html>
 """
@@ -573,6 +640,45 @@ def scrivi(r: Rapporto, cartella: Path, repo: str | None = None) -> None:
     for f in STATICI.iterdir():
         if f.is_file():
             shutil.copy(f, cartella / f.name)
+
+
+SCRIPT = """<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+(function () {
+  // Quanto manca alla consegna e avvisi sugli aggiornamenti: si ricalcolano ogni 30 secondi con l'ora del telefono.
+  var MIN = 60000, ORA = 60 * MIN;
+  function tra(ms) {
+    var minuti = Math.max(1, Math.round(ms / MIN));
+    if (minuti < 60) return minuti === 1 ? "tra un minuto" : "tra " + minuti + " minuti";
+    var ore = Math.floor(minuti / 60), giorni = Math.floor(ore / 24), m = minuti % 60;
+    if (giorni >= 2) return "tra " + giorni + " giorni";
+    if (giorni === 1) return "tra un giorno" + (ore > 24 ? " e " + (ore - 24) + (ore === 25 ? " ora" : " ore") : "");
+    return "tra " + (ore === 1 ? "un'ora" : ore + " ore") + (ore < 3 && m ? " e " + m + (m === 1 ? " minuto" : " minuti") : "");
+  }
+  function aggiorna() {
+    var adesso = Date.now();
+    document.querySelectorAll(".mancano[data-quando]").forEach(function (el) {
+      var quando = Date.parse(el.dataset.quando);
+      el.textContent = quando > adesso ? "(" + tra(quando - adesso) + ")" : "";
+    });
+    var a = document.querySelector(".allarmi");
+    if (!a) return;
+    var creato = Date.parse(a.dataset.creato), inizio = Date.parse(a.dataset.inizio), giro = Date.parse(a.dataset.ultimoGiro);
+    var caso = "";
+    if (adesso < inizio) {
+      // Come in cli.prossimo_giro: un giro partito meno di 10 minuti prima dell'ultimo vale già come ultimo.
+      if (adesso >= giro + 10 * MIN && creato < giro - 10 * MIN) caso = "ultimo";
+      else if (creato < inizio - 36 * ORA && adesso >= inizio - 32 * ORA) caso = "partenza";
+      else if (creato >= inizio - 36 * ORA && adesso - creato > 6.5 * ORA) caso = "fermo";
+    }
+    a.querySelectorAll("[data-caso]").forEach(function (el) { el.hidden = el.dataset.caso !== caso; });
+    var ore = a.querySelector(".ore");
+    if (ore) ore.textContent = Math.floor((adesso - creato) / ORA);
+  }
+  aggiorna();
+  setInterval(aggiorna, 30000);
+})();
+</script>"""
 
 
 STILE = """
@@ -607,6 +713,15 @@ main { padding: 0 12px 32px; max-width: 640px; margin: 0 auto; }
 .testata .modulo { font-size: 20px; }
 .stato { background: var(--stato); border-radius: 12px; padding: 10px 14px; margin: 8px 0; font-size: 14px; }
 .stato.iniziata { background: var(--iniziata); }
+.stato.allarme { background: var(--iniziata); border-left: 4px solid var(--rischio); }
+.mancano { color: var(--tenue); white-space: nowrap; }
+.invariata { color: var(--tenue); font-size: 13px; margin: 2px 4px 8px; }
+.cambi { background: var(--scheda); border-left: 4px solid var(--pari); border-radius: 12px; padding: 10px 14px;
+  margin: 8px 0; font-size: 14px; }
+.cambi.forte { background: var(--iniziata); border-left-color: var(--incerto); }
+.cambi details.versioni { margin-top: 8px; }
+.cambi details.versioni > summary { font-weight: 600; color: var(--verde); }
+.cambi ul.semplice li { margin: 4px 0; }
 .nota { color: var(--tenue); font-size: 13px; margin: 6px 0 0; }
 .riepilogo .punti { display: flex; flex-direction: column; align-items: flex-start; }
 .modulo { font-weight: 700; color: var(--verde); font-size: 15px; }

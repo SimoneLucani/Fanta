@@ -316,3 +316,76 @@ def test_consiglio_da_rapporto():
     assert c.chiave == INIZIO.isoformat() and c.giornata == 15
     assert c.giocatore("Lookman").squadra_partita is None and c.giocatore("Barella").squadra_partita == "Inter"
     assert rs.consiglio_da_rapporto(rapporto, modello, [Partita("A", "B", None)]) is None
+
+
+# --- Versioni del consiglio --------------------------------------------------------------------------------------------
+
+
+def test_versioni_del_consiglio(tmp_path):
+    t0 = INIZIO - timedelta(days=1)
+    voci: list[rs.Voce] = []
+    rs.registra(voci, _consiglio(creato=t0))
+    assert voci[0].consiglio.invariato_dal == t0.isoformat() and voci[0].consiglio.precedenti == []
+    # Stessa formazione due ore dopo: niente versione nuova, è invariata da prima.
+    rs.registra(voci, _consiglio(creato=t0 + timedelta(hours=2)))
+    c = voci[0].consiglio
+    assert c.invariato_dal == t0.isoformat() and c.precedenti == []
+    # Cambiano un difensore e lo switch: la formazione di prima resta tra le precedenti, con da quando a quando valeva.
+    t2 = t0 + timedelta(hours=4)
+    titolari = {**TITOLARI, "D": ["Dimarco", "Valeri", "Delprato", "Kolasinac"]}
+    panchina = {**PANCHINA, "D": ["Coco", "Comuzzo", "Ranieri L."]}
+    rs.registra(voci, _consiglio(titolari, panchina, switch=(("Barella", "Sierro"),), creato=t2))
+    c = voci[0].consiglio
+    assert c.invariato_dal == t2.isoformat()
+    (v,) = c.precedenti
+    assert (v.dal, v.al) == (t0.isoformat(), t2.isoformat())
+    assert rs.differenze(v, c) == ["Valeri al posto di Coco", "switch Barella ⇄ Sierro invece di Jones C. ⇄ Gineitis"]
+    # Si salvano e si rileggono uguali.
+    file = tmp_path / "storico.json"
+    rs.salva_storico(voci, file)
+    (letta,) = rs.carica_storico(file)
+    assert letta.consiglio == c
+    # Si tengono solo le ultime versioni.
+    for k in range(rs.MAX_VERSIONI + 2):
+        switch = (("Barella", "Sierro"),) if k % 2 else (("Jones C.", "Gineitis"),)
+        rs.registra(voci, _consiglio(switch=switch, creato=t2 + timedelta(hours=k + 1)))
+    assert len(voci[0].consiglio.precedenti) == rs.MAX_VERSIONI
+
+
+def test_storico_senza_versioni(tmp_path):
+    """Gli storici salvati prima delle versioni si leggono lo stesso."""
+    from dataclasses import asdict
+    import json
+
+    d = asdict(_consiglio())
+    del d["invariato_dal"], d["precedenti"]
+    file = tmp_path / "storico.json"
+    file.write_text(json.dumps({"versione": rs.VERSIONE, "giornate": [{"consiglio": d}]}), encoding="utf-8")
+    (letta,) = rs.carica_storico(file)
+    assert letta.consiglio.precedenti == [] and letta.consiglio.invariato_dal is None
+    # Al giro dopo, con la stessa formazione, è invariata da quando era stata calcolata.
+    nuovo = _consiglio(creato=INIZIO - timedelta(hours=1))
+    rs.registra([letta], nuovo)
+    assert nuovo.invariato_dal == d["creato"] and nuovo.precedenti == []
+
+
+def test_differenze():
+    prima = _consiglio()
+    dopo = _consiglio(
+        titolari={**TITOLARI, "D": ["Dimarco", "Coco", "Delprato"], "C": ["Barella", "Jones C.", "Fitz-Jim", "Sierro"]},
+        panchina={**PANCHINA, "D": ["Kolasinac", "Valeri", "Comuzzo", "Ranieri L."],
+                  "C": ["Bernabè", "Gineitis", "Ederson D.S."]},
+        switch=(),
+    )
+    dopo.modulo = "3-4-3"
+    assert rs.differenze(prima, dopo) == [
+        "modulo 3-4-3 invece di 4-3-3", "esce Kolasinac", "entra Sierro",
+        "nessuno switch (prima Jones C. ⇄ Gineitis)", "ordine della panchina (centrocampisti)",
+    ]
+    assert rs.differenze(dopo, prima)[-2] == "switch Jones C. ⇄ Gineitis (prima nessuno)"
+    assert not rs.stessa_formazione(prima, dopo) and rs.stessa_formazione(prima, _consiglio())
+    # L'ordine dei titolari non conta, quello della panchina sì.
+    rovesciati = _consiglio(titolari={**TITOLARI, "A": TITOLARI["A"][::-1]})
+    assert rs.stessa_formazione(prima, rovesciati) and rs.differenze(prima, rovesciati) == []
+    girata = _consiglio(panchina={**PANCHINA, "A": PANCHINA["A"][::-1]})
+    assert rs.differenze(prima, girata) == ["ordine della panchina (attaccanti)"]

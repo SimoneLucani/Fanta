@@ -20,7 +20,7 @@ from fanta.modello import P_TITOLARE_IN_DUBBIO, costruisci
 from fanta.nomi import chiave_squadra
 from fanta.ottimizzatore import SOGLIA_EQUIVALENTE, Ottimizzatore, Risultato
 from fanta.punteggio import calcola
-from fanta.rapporto import GiornataGiocata, Rapporto, crea, giornate_giocate, ora, testo_scelta
+from fanta.rapporto import GiornataGiocata, Rapporto, VersionePrecedente, crea, giornate_giocate, ora, testo_scelta
 from fanta.rete import ErroreRete
 from fanta.simulazione import simula
 from fanta.tattica import PARAMETRI as PARAMETRI_TATTICA, scarica_analisi
@@ -151,6 +151,17 @@ def stampa(r: Rapporto, dettagli: bool) -> None:
             print(f"  Modificatore difesa: +{r.modificatore_medio:.2f} in media (scatta nel {_pct(r.p_modificatore)} dei casi)")
         if r.rischio_meno_di_11 > 0.005:
             print(f"  Rischio di giocare in meno di 11: {_pct(r.rischio_meno_di_11)}")
+        if r.versioni:
+            v = r.versioni[0]
+            print(f"\n  Formazione cambiata {r.invariato_dal}. Rispetto a quella consigliata dal {v.dal}: {'; '.join(v.differenze)}.")
+            if v.perdita is None:
+                print("  La rosa è cambiata: inserisci la formazione da capo.")
+            elif v.conviene:
+                print(f"  Se l'hai già inserita su Leghe, conviene aggiornarla: +{v.perdita:.2f} punti attesi.")
+            else:
+                print(f"  Se l'hai già inserita su Leghe, puoi anche lasciarla: vale solo {v.perdita:.2f} punti in meno.")
+        elif r.invariato_dal:
+            print(f"\n  Formazione invariata dal {r.invariato_dal}: se l'hai inserita dopo, sei a posto.")
 
     print("\nTITOLARI")
     righe = [["Ruolo", "Giocatore", "Squadra", "Partita", "Titolare", "FV se gioca", "FV atteso"]]
@@ -234,6 +245,22 @@ def stampa(r: Rapporto, dettagli: bool) -> None:
         for a in r.avvisi:
             print(f"  - {a}")
     print()
+
+
+def confronta_versioni(consiglio: rs.Consiglio, modello, mondo, regole: Regole, formazione) -> list[VersionePrecedente]:
+    """Le formazioni consigliate prima per questa giornata, dalla più recente: cosa cambia rispetto a quella di adesso
+    e quanti punti attesi perde chi l'ha già inserita su Leghe (con le stesse simulazioni, cioè con i dati di adesso)."""
+    attuale = float(calcola(mondo, formazione, regole).totale.mean())
+    versioni = []
+    for v in reversed(consiglio.precedenti):
+        f = rs.formazione_salvata(v, modello)
+        perdita = None if f is None else max(0.0, attuale - float(calcola(mondo, f, regole).totale.mean()))
+        versioni.append(VersionePrecedente(
+            dal=ora(datetime.fromisoformat(v.dal)), al=ora(datetime.fromisoformat(v.al)),
+            differenze=rs.differenze(v, consiglio), perdita=perdita,
+            conviene=perdita is None or perdita >= SOGLIA_EQUIVALENTE,
+        ))
+    return versioni
 
 
 def quote_da_scaricare(partite: list[Partita], adesso: datetime, giorni_prima: float) -> tuple[bool, str | None]:
@@ -474,6 +501,12 @@ def main(argv: list[str] | None = None) -> int:
         if consiglio is not None:
             rs.registra(storico, consiglio)
             af.registra_probabili(affidabilita, consiglio.chiave, probabili)
+            rapporto.versioni = confronta_versioni(consiglio, modello, mondo, regole, risultato.formazione)
+            rapporto.invariato_dal = ora(datetime.fromisoformat(consiglio.invariato_dal))
+        if args.prossimo_giro and rapporto.inizio_iso:
+            # Con il workflow l'ultimo giro parte 45 minuti prima della prima partita: la pagina avvisa se manca.
+            finale = datetime.fromisoformat(rapporto.inizio_iso) - ANTICIPO_ULTIMO_GIRO
+            rapporto.ultimo_giro, rapporto.ultimo_giro_iso = ora(finale), finale.isoformat()
     rapporto.storico = giornate_giocate(storico, adesso)
     rapporto.affidabilita = af.riepilogo(affidabilita, {DUBBIO: P_TITOLARE_IN_DUBBIO, INDISPONIBILE: 0.0})
     rapporto.giornate_affidabilita = len(affidabilita.giornate)

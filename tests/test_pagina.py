@@ -19,6 +19,11 @@ INIZIO = datetime(2026, 12, 12, 14, 0, tzinfo=timezone.utc)
 
 
 def _giornata():
+    return _giornata_e_dati()[0]
+
+
+def _giornata_e_dati():
+    """Il rapporto di una giornata piccola, con modello, simulazioni e risultato da cui è fatto."""
     partita = Partita("Casa", "Fuori", INIZIO)
     ruoli = ["P", "P"] + ["D"] * 6 + ["C"] * 6 + ["A"] * 4
     giocatori = []
@@ -37,10 +42,11 @@ def _giornata():
     mondo = simula(modello, REGOLE, n=2000)
     ott = Ottimizzatore(mondo, modello, REGOLE)
     risultato = ott.migliore()
-    return crea(
+    r = crea(
         risultato, modello, mondo, [partita], REGOLE, ott.alternative(risultato.formazione),
         adesso=INIZIO - timedelta(days=1), info=["info di prova"],
     )
+    return r, modello, mondo, risultato
 
 
 def test_rapporto():
@@ -145,3 +151,55 @@ def test_pagina_ricalcolata(tmp_path):
     scrivi(r, tmp_path)
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "ricalcolata a giornata in corso" in html
+
+
+def test_versioni_del_consiglio_sulla_pagina(tmp_path):
+    from fanta import resoconto as rs
+    from fanta.cli import confronta_versioni
+    from fanta.rapporto import ora
+
+    r, modello, mondo, risultato = _giornata_e_dati()
+    partite = [Partita("Casa", "Fuori", INIZIO)]
+    adesso = rs.consiglio_da_rapporto(r, modello, partite, 16, INIZIO - timedelta(days=1))
+    # Prima il consiglio era uguale ma con un altro switch (o senza): un giro dopo è cambiato.
+    prima = rs.consiglio_da_rapporto(r, modello, partite, 16, INIZIO - timedelta(days=2))
+    d, c = prima.titolari["D"][0], prima.panchina["D"][0]
+    prima.switch = [] if adesso.switch else [(d, c)]
+    voci: list[rs.Voce] = []
+    rs.registra(voci, prima)
+    rs.registra(voci, adesso)
+    assert adesso.invariato_dal == adesso.creato and len(adesso.precedenti) == 1
+    r.versioni = confronta_versioni(adesso, modello, mondo, REGOLE, risultato.formazione)
+    r.invariato_dal = ora(INIZIO - timedelta(days=1))
+    (v,) = r.versioni
+    assert len(v.differenze) == 1 and "switch" in v.differenze[0]
+    assert v.perdita is not None and v.perdita >= 0 and v.conviene == (v.perdita >= 0.3)
+    scrivi(r, tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "Formazione cambiata ven 11/12" in html and "Rispetto a quella consigliata prima (dal gio 10/12" in html
+    # Con la rosa cambiata non si può confrontare: si dice di inserirla da capo.
+    altra = rs.Versione(prima.creato, adesso.creato, prima.modulo, {**prima.titolari, "P": ["Nuovo"]}, prima.panchina, [])
+    adesso.precedenti = [altra]
+    (v,) = confronta_versioni(adesso, modello, mondo, REGOLE, risultato.formazione)
+    assert v.perdita is None and v.conviene
+
+
+def test_formazione_invariata_e_avvisi(tmp_path):
+    r = _giornata()
+    r.invariato_dal = "gio 10/12 18:00"
+    r.ultimo_giro, r.ultimo_giro_iso = "sab 12/12 14:15", (INIZIO - timedelta(minutes=45)).isoformat()
+    scrivi(r, tmp_path, repo="utente/fanta")
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "Formazione invariata dal gio 10/12 18:00" in html
+    assert f'data-quando="{INIZIO.isoformat()}"' in html  # quanto manca alla consegna
+    assert 'data-ultimo-giro="2026-12-12T13:15:00+00:00"' in html and "previsto per sab 12/12 14:15" in html
+    for caso in ("ultimo", "partenza", "fermo"):
+        assert f'data-caso="{caso}" hidden' in html
+    assert html.count("utente/fanta/actions/workflows/consiglio.yml") == 4  # tre avvisi e la sezione Aggiornare
+    # A giornata iniziata, o senza il workflow, niente avvisi sugli aggiornamenti.
+    r.giornata_iniziata = True
+    scrivi(r, tmp_path)
+    assert 'class="allarmi"' not in (tmp_path / "index.html").read_text(encoding="utf-8")
+    r = _giornata()
+    scrivi(r, tmp_path)
+    assert 'class="allarmi"' not in (tmp_path / "index.html").read_text(encoding="utf-8")

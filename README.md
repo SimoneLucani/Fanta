@@ -14,9 +14,19 @@ GitHub però salta spesso i giri programmati: a dicembre 2026 ne partiva circa u
 
 La pagina viene pubblicata dal ramo `gh-pages`, che il workflow riscrive a ogni giro. Se un giorno non si aprisse, controlla *Settings → Pages*: **Deploy from a branch**, ramo `gh-pages`, cartella `/ (root)`.
 
-Per installarla sul telefono apri `https://simonelucani.github.io/Fanta/` e aggiungila alla schermata Home: su iPhone, in Safari, *Condividi → Aggiungi alla schermata Home*; su Android, in Chrome, *⋮ → Aggiungi a schermata Home*. Si apre come una app e mostra l'ultimo consiglio anche senza rete.
+Per installarla sul telefono apri `https://simonelucani.github.io/Fanta/` e aggiungila alla schermata Home: su iPhone, in Safari, *Condividi → Aggiungi alla schermata Home*; su Android, in Chrome, *⋮ → Aggiungi a schermata Home*. Si apre come una app e mostra l'ultimo consiglio anche senza rete; con la rete chiede sempre al sito la versione più recente.
 
-**A giornata iniziata** la formazione non cambia più: la pagina tiene il consiglio dell'ultimo giro prima della prima partita, quello da consegnare. Nella scheda *Com'è andata* compaiono i fantavoti veri man mano che escono i voti ufficiali (vedi "Com'è andata" più sotto). Quindi, prima di consegnare, guarda la pagina più recente: l'ultimo aggiornamento arriva 45 minuti prima della prima partita. Se l'ultimo aggiornamento è di molte ore prima, tocca *Aggiorna adesso* in fondo alla pagina.
+**A giornata iniziata** la formazione non cambia più: la pagina tiene il consiglio dell'ultimo giro prima della prima partita, quello da consegnare. Nella scheda *Com'è andata* compaiono i fantavoti veri man mano che escono i voti ufficiali (vedi "Com'è andata" più sotto). Quindi, prima di consegnare, guarda la pagina più recente: l'ultimo aggiornamento arriva 45 minuti prima della prima partita, e se manca la pagina lo segnala (vedi sotto).
+
+**Se il consiglio cambia.** Sotto l'orario di consegna c'è scritto da quando la formazione è quella ("Formazione invariata dal…": se l'hai inserita su Leghe dopo, sei a posto). Se un giro successivo la cambia, un riquadro dice cosa cambiare rispetto a quella di prima (chi entra e chi esce, switch, ordine della panchina) e se conviene farlo. I punti attesi in più sono calcolati con i dati di adesso: sotto 0,3 punti, il margine di incertezza, puoi anche lasciarla. Le formazioni consigliate ancora prima, per la stessa giornata, sono nell'elenco del riquadro.
+
+**Avvisi automatici.** Accanto all'orario di consegna c'è quanto manca. La pagina guarda l'ora del telefono e avvisa da sola:
+
+- se l'ultimo aggiornamento non è arrivato 10 minuti dopo l'ora prevista;
+- se nelle 36 ore prima della giornata gli aggiornamenti non sono partiti (dopo 4 ore senza giri);
+- se si sono fermati da più di 6 ore e mezza.
+
+In questi casi basta toccare *Aggiorna adesso* nell'avviso.
 
 **Ogni settimana**: carica il nuovo export della rosa di Leghe nella cartella `rosa/` del repository. Dal telefono puoi usare il link *Carica un nuovo export della rosa* in fondo alla pagina. Il consiglio si ricalcola da solo. Per aggiornarlo subito, usa il link *Aggiorna adesso* in fondo alla pagina.
 

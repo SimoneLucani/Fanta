@@ -147,6 +147,17 @@ def giornate_giocate(voci: list[Voce], adesso: datetime) -> list[GiornataGiocata
 
 
 @dataclass
+class VersionePrecedente:
+    """Una formazione consigliata prima per questa giornata, confrontata con quella di adesso."""
+
+    dal: str
+    al: str
+    differenze: list[str]  # cosa cambiare su Leghe per passare a quella di adesso
+    perdita: float | None  # punti attesi in meno rispetto a quella di adesso (None se la rosa è cambiata)
+    conviene: bool  # la differenza supera il margine di incertezza: conviene aggiornarla
+
+
+@dataclass
 class Rapporto:
     creato: str
     inizio_giornata: str | None
@@ -180,6 +191,15 @@ class Rapporto:
     # Quanto ci hanno preso le probabili di SOS Fanta nelle giornate giocate (fanta/affidabilita.py).
     affidabilita: list = field(default_factory=list)  # list[affidabilita.Riga]
     giornate_affidabilita: int = 0
+    # Formazioni consigliate prima per questa giornata (dalla più recente) e da quando la formazione è questa.
+    versioni: list[VersionePrecedente] = field(default_factory=list)
+    invariato_dal: str | None = None
+    # Orari esatti in UTC, per gli avvisi della pagina: quando è stato fatto il consiglio, quando inizia la giornata
+    # e quando è previsto l'ultimo giro prima della giornata (solo con il workflow che lo fa partire).
+    creato_iso: str | None = None
+    inizio_iso: str | None = None
+    ultimo_giro: str | None = None
+    ultimo_giro_iso: str | None = None
 
     def g(self, i: int) -> Giocatore:
         return self.giocatori[i]
@@ -328,6 +348,8 @@ def crea(
 
     return Rapporto(
         creato=ora(adesso),
+        creato_iso=adesso.astimezone(timezone.utc).isoformat(),
+        inizio_iso=min(inizi).astimezone(timezone.utc).isoformat() if inizi else None,
         inizio_giornata=ora(min(inizi)) if inizi else None,
         fine_giornata=ora(max(inizi)) if inizi else None,
         giornata_iniziata=bool(inizi and min(inizi) <= adesso),

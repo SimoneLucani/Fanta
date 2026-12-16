@@ -1,7 +1,7 @@
 # Calcola il consiglio e lo pubblica come pagina web (GitHub Pages, dal ramo gh-pages), da aprire sul telefono.
 # Parte da solo ogni due ore di giorno, quando cambia la rosa o il programma, oppure a mano (Run workflow).
 # Il consiglio che vale per la giornata è quello dell'ultimo giro prima della prima partita. GitHub salta spesso
-# i giri programmati (a dicembre 2026 circa uno su otto partiva davvero): per questo, nelle 36 ore prima della
+# i giri programmati (a dicembre 2026 ne partiva davvero circa uno su sei): per questo, nelle 36 ore prima della
 # giornata, ogni giro punta una sveglia (sveglia.yml) che fa partire il successivo, e l'ultimo parte 45 minuti
 # prima della prima partita.
 name: Consiglio formazione

@@ -8,7 +8,7 @@ Il consiglio si può aprire sul telefono come una app: una pagina web che GitHub
 
 **Come funziona.** Ogni due ore, dalle 7:17 alle 21:17, GitHub fa partire il programma sui suoi computer (`.github/workflows/consiglio.yml`) e pubblica il risultato su `https://simonelucani.github.io/Fanta/`. Il programma riparte anche quando carichi una nuova rosa, oppure quando lo chiedi tu.
 
-GitHub però salta spesso i giri programmati: a dicembre 2026 ne partiva circa uno su otto. Per questo, nelle 36 ore prima della giornata, ogni giro punta una **sveglia** (`.github/workflows/sveglia.yml`). La sveglia aspetta al massimo 5 ore e 40 minuti, poi fa partire il giro successivo. L'ultimo giro parte **45 minuti prima della prima partita**: a quell'ora di solito ci sono già le formazioni ufficiali di quella partita, e il consiglio di quel giro è quello che resta per la giornata. La pagina dice a che ora è previsto.
+GitHub però salta spesso i giri programmati: a dicembre 2026 ne partiva circa uno su sei (2 su 12 tra il 14 e il 16 dicembre). Per questo, nelle 36 ore prima della giornata, ogni giro punta una **sveglia** (`.github/workflows/sveglia.yml`). La sveglia aspetta al massimo 5 ore e 40 minuti, poi fa partire il giro successivo. L'ultimo giro parte **45 minuti prima della prima partita**: a quell'ora di solito ci sono già le formazioni ufficiali di quella partita, e il consiglio di quel giro è quello che resta per la giornata. La pagina dice a che ora è previsto.
 
 **Da fare una volta sola**, dal sito di GitHub: *Settings → Secrets and variables → Actions → New repository secret*, nome `ODDS_API_KEY`, valore la chiave di The Odds API. Senza, il consiglio funziona lo stesso ma senza quote.
 

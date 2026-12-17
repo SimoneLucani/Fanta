@@ -223,3 +223,25 @@ def test_panchina_sotto_il_campo_e_schede_dei_giocatori(tmp_path):
     g = next(g for g in r.giocatori if g.ruolo != "P" and g.p_voto > 0)
     assert g.p_gol_se_gioca is not None and g.p_gol_se_gioca >= g.p_gol
     assert g.p_giallo_se_gioca is not None and g.fv_basso <= g.fv_se_gioca <= g.fv_alto
+
+
+def test_schede_e_formazione_da_copiare(tmp_path):
+    from fanta.pagina import testo_leghe
+
+    r = _giornata()
+    scrivi(r, tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    # Barra di schede in basso, una vista per scheda.
+    assert '<nav class="schede-nav"' in html
+    for nome in ("formazione", "previsione", "partite", "rosa", "altro"):
+        assert f'data-tab="{nome}"' in html and f'data-vista="{nome}"' in html
+    # Riquadro per Leghe con il testo da copiare: tutti i titolari e tutta la panchina.
+    assert "<h2>Da inserire su Leghe</h2>" in html and 'data-copia="testo-leghe"' in html
+    testo = testo_leghe(r)
+    assert testo.startswith(f"Modulo {r.modulo}")
+    for i in [i for v in r.titolari.values() for i in v] + [i for v in r.panchina.values() for i in v]:
+        assert r.g(i).nome in testo
+    # A giornata bloccata non c'è più niente da inserire.
+    b = _con_storico(_giornata(), bloccata=True)
+    scrivi(b, tmp_path)
+    assert "<h2>Da inserire su Leghe</h2>" not in (tmp_path / "index.html").read_text(encoding="utf-8")

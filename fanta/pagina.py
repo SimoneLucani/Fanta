@@ -244,14 +244,52 @@ def _riepilogo(r: Rapporto) -> str:
 </section>"""
 
 
-def _switch(r: Rapporto) -> str:
-    if not r.switch:
+def testo_leghe(r: Rapporto) -> str:
+    """La formazione da inserire su Leghe, come testo semplice (per il tasto Copia)."""
+    righe = [f"Modulo {r.modulo}"]
+    for ruolo in RUOLI:
+        righe.append(f"{ruolo}: " + ", ".join(r.g(i).nome for i in r.titolari[ruolo]))
+    righe.append("Panchina, in quest'ordine:")
+    for ruolo in RUOLI:
+        if r.panchina[ruolo]:
+            righe.append(f"{ruolo}: " + ", ".join(r.g(i).nome for i in r.panchina[ruolo]))
+    for s_, b_ in r.switch:
+        righe.append(f"Switch: {r.g(s_).nome} ⇄ {r.g(b_).nome}")
+    return "\n".join(righe)
+
+
+def _leghe(r: Rapporto) -> str:
+    """Promemoria per inserire la formazione su Leghe, passo per passo, con il tasto per copiarla."""
+    if r.giornata_iniziata or r.bloccata:
         return ""
-    voci = "".join(
-        f"<li><b>{_e(r.g(s).nome)} ⇄ {_e(r.g(b).nome)}</b>: se {_e(r.g(s).nome)} non parte titolare, gioca {_e(r.g(b).nome)}.</li>"
-        for s, b in r.switch
+
+    def nomi(indici: list[int]) -> str:
+        return ", ".join(_e(r.g(i).nome) for i in indici) or "–"
+
+    titolari = "".join(
+        f'<div class="riga-leghe"><span class="ruolo-badge piccolo-badge r-{ruolo}">{ruolo}</span><span>{nomi(r.titolari[ruolo])}</span></div>'
+        for ruolo in RUOLI
     )
-    return f'<section class="scheda"><h2>Switch</h2><ul class="semplice">{voci}</ul></section>'
+    panchina = "".join(
+        f'<div class="riga-leghe"><span class="ruolo-badge piccolo-badge r-{ruolo}">{ruolo}</span><span>{nomi(r.panchina[ruolo])}</span></div>'
+        for ruolo in RUOLI if r.panchina[ruolo]
+    )
+    switch = "".join(
+        f"<p><b>{_e(r.g(s_).nome)} ⇄ {_e(r.g(b_).nome)}</b>: se {_e(r.g(s_).nome)} non parte titolare, gioca "
+        f"{_e(r.g(b_).nome)}.</p>"
+        for s_, b_ in r.switch
+    ) or "<p>Nessuno.</p>"
+    return f"""<section class="scheda leghe">
+  <div class="riga-titolo"><h2>Da inserire su Leghe</h2>
+  <button type="button" class="copia" data-copia="testo-leghe">Copia</button></div>
+  <ol class="passi">
+    <li><span class="passo">Modulo</span><b class="modulo">{_e(r.modulo)}</b></li>
+    <li><span class="passo">Titolari</span>{titolari}</li>
+    <li><span class="passo">Panchina, in quest'ordine</span>{panchina}</li>
+    <li><span class="passo">Switch</span>{switch}</li>
+  </ol>
+  <textarea id="testo-leghe" class="nascosto" readonly aria-hidden="true" tabindex="-1">{_e(testo_leghe(r))}</textarea>
+</section>"""
 
 
 def _panchina(r: Rapporto) -> str:
@@ -491,12 +529,14 @@ def _partite(r: Rapporto) -> str:
     )
     return (
         '<section class="scheda partite"><h2>Analisi delle partite</h2>'
-        '<p class="nota">Gol attesi di ogni squadra, probabilità di 1, X e 2 e, in grassetto, i tuoi giocatori tra gli 11 '
-        "consigliati. Tocca una partita per i dettagli: da quali fasi di gioco arrivano i gol attesi e i numeri delle "
+        '<p class="nota">Gol attesi, probabilità di 1, X e 2 e i tuoi giocatori (in grassetto quelli tra gli 11). '
+        "Tocca una partita per i dettagli.</p>"
+        '<details class="come"><summary>Come leggere i numeri</summary><p class="nota">'
+        "Nei dettagli di ogni partita: da quali fasi di gioco arrivano i gol attesi e i numeri delle "
         f"due squadre. Quando ci sono le quote, i gol attesi sono per il {100 * PESO_QUOTE_SQUADRE:.0f}% dalle quote e per il "
         f"{100 * (1 - PESO_QUOTE_SQUADRE):.0f}% dal modello tattico. "
         "PPDA: passaggi lasciati fare all'avversario nella sua metà campo per ogni contrasto, intercetto o fallo "
-        "(più basso = pressing più intenso).</p>"
+        "(più basso = pressing più intenso).</p></details>"
         f'{"".join(_partita(p) for p in con_miei)}{altre_html}</section>'
     )
 
@@ -635,6 +675,29 @@ def _legenda(r: Rapporto) -> str:
             "Tocca un giocatore per la sua scheda.</p>")
 
 
+ICONE = {
+    "formazione": '<path d="M4 4h16v16H4z M4 12h16 M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/>',
+    "previsione": '<path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2"/>',
+    "partite": '<path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7l4 3-1.5 4.5h-5L8 10z"/>',
+    "rosa": '<path d="M9 8m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0 M2 20c0-4 3-6 7-6s7 2 7 6 M16 4.5a3.5 3.5 0 0 1 0 7 M18 14c2.5.6 4 2.6 4 6"/>',
+    "altro": '<path d="M5 12h.01 M12 12h.01 M19 12h.01"/>',
+}
+
+
+def _vista(nome: str, contenuto: str) -> str:
+    return f'<div class="vista" id="vista-{nome}" data-vista="{nome}">{contenuto}</div>'
+
+
+def _navigazione(viste: list[tuple[str, str]], segnalate: set[str]) -> str:
+    voci = "".join(
+        f'<button type="button" class="tab" data-tab="{nome}" aria-controls="vista-{nome}">'
+        f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICONE[nome]}</svg>'
+        f'<span>{_e(etichetta)}</span>{"<i class=punto></i>" if nome in segnalate else ""}</button>'
+        for nome, etichetta in viste
+    )
+    return f'<nav class="schede-nav" aria-label="Sezioni">{voci}</nav>'
+
+
 def html(r: Rapporto, repo: str | None = None) -> str:
     avvisi = (
         '<section class="scheda avvisi"><h2>Avvisi</h2><ul class="semplice">'
@@ -656,6 +719,30 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 </section>"""
     info = "".join(f"<li>{_e(x)}</li>" for x in r.info)
     periodo = f"{_e(r.inizio_giornata)} → {_e(r.fine_giornata)}" if r.inizio_giornata else ""
+    formazione = f"""{_versioni(r)}
+<section class="scheda pulita">
+{_testata(r)}
+{_campo(r)}
+{_legenda(r)}
+{_panchina(r)}
+</section>
+{_andata(r) if r.bloccata else ""}
+{_leghe(r)}"""
+    viste = [("formazione", "Formazione", formazione)]
+    if not r.bloccata:
+        viste.append(("previsione", "Previsione", f"{_riepilogo(r)}{_andata(r)}{_alternative(r)}{_moduli(r)}"))
+    viste += [
+        ("partite", "Partite", _partite(r) or '<section class="scheda"><p>Nessuna partita.</p></section>'),
+        ("rosa", "Rosa", _rosa(r)),
+        ("altro", "Altro", f"""{avvisi}
+{aggiorna}
+<section class="scheda info"><h2>Dati usati</h2><ul class="semplice">{info}</ul>
+{_affidabilita(r)}
+<p class="nota">Probabili formazioni da SOS Fanta, statistiche e partite da FotMob, quote da The Odds API, medie dall'export di Leghe Fantacalcio.
+Effetti sul voto, medie di ruolo e peso del rating FotMob ricavati dai voti ufficiali delle stagioni passate; modello tattico
+delle partite tarato e verificato sulle partite delle stagioni passate.</p></section>"""),
+    ]
+    segnalate = {"altro"} if r.avvisi else set()
     return f"""<!DOCTYPE html>
 <html lang="it">
 <head>
@@ -668,12 +755,17 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 <link rel="apple-touch-icon" href="icona-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Formazione">
+<script>document.documentElement.classList.add("js")</script>
 <style>{STILE}</style>
 </head>
 <body>
 <header>
   <div class="testa-dentro">
-    <p class="occhiello">Fantacalcio · consiglio</p>
+    <div class="testa-riga">
+      <p class="occhiello">Fantacalcio · consiglio</p>
+      <button type="button" class="ricarica" data-ricarica aria-label="Ricarica la pagina">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7"/></svg></button>
+    </div>
     <h1>Formazione consigliata</h1>
     <p class="periodo">{periodo}</p>
     <p class="aggiornato">Aggiornato {_e(r.creato)}</p>
@@ -682,29 +774,10 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 <main>
 {_allarmi(r, repo)}
 {_stato(r)}
-{_versioni(r)}
-<section class="scheda pulita">
-{_testata(r)}
-{_campo(r)}
-{_legenda(r)}
-{_panchina(r)}
-</section>
-{_andata(r) if r.bloccata else ""}
-{_switch(r)}
-{"" if r.bloccata else _riepilogo(r)}
-{"" if r.bloccata else _alternative(r)}
-{"" if r.bloccata else _moduli(r)}
-{"" if r.bloccata else _andata(r)}
-{avvisi}
-{_partite(r)}
-{_rosa(r)}
-{aggiorna}
-<section class="scheda info"><h2>Dati usati</h2><ul class="semplice">{info}</ul>
-{_affidabilita(r)}
-<p class="nota">Probabili formazioni da SOS Fanta, statistiche e partite da FotMob, quote da The Odds API, medie dall'export di Leghe Fantacalcio.
-Effetti sul voto, medie di ruolo e peso del rating FotMob ricavati dai voti ufficiali delle stagioni passate; modello tattico
-delle partite tarato e verificato sulle partite delle stagioni passate.</p></section>
+{"".join(_vista(nome, contenuto) for nome, _, contenuto in viste)}
 </main>
+{_navigazione([(nome, etichetta) for nome, etichetta, _ in viste], segnalate)}
+<div class="avviso-copia" role="status" aria-live="polite"></div>
 {_schede(r)}
 {SCRIPT}
 </body>
@@ -784,6 +857,71 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
     });
   });
   if (/^#g-[0-9]+$/.test(location.hash)) apri(location.hash.slice(1));
+
+  // Trascinando la scheda verso il basso si chiude.
+  document.querySelectorAll(".foglio-dentro").forEach(function (f) {
+    var y0 = null, dy = 0;
+    f.addEventListener("touchstart", function (ev) {
+      y0 = f.scrollTop <= 0 ? ev.touches[0].clientY : null; dy = 0;
+    }, { passive: true });
+    f.addEventListener("touchmove", function (ev) {
+      if (y0 === null) return;
+      dy = Math.max(0, ev.touches[0].clientY - y0);
+      f.style.transition = "none";
+      f.style.transform = dy ? "translateY(" + dy + "px)" : "";
+    }, { passive: true });
+    f.addEventListener("touchend", function () {
+      if (y0 === null) return;
+      f.style.transition = ""; f.style.transform = "";
+      if (dy > 90) chiudi(f.closest("dialog"));
+      y0 = null;
+    });
+  });
+})();
+(function () {
+  // Sezioni come le schede di una app; si ricorda l'ultima aperta.
+  var tabs = document.querySelectorAll(".tab"), viste = document.querySelectorAll(".vista");
+  function mostra(nome, scorri) {
+    var c = document.getElementById("vista-" + nome);
+    if (!c) { nome = "formazione"; }
+    viste.forEach(function (v) { v.classList.toggle("attiva", v.dataset.vista === nome); });
+    tabs.forEach(function (t) {
+      var si = t.dataset.tab === nome;
+      t.classList.toggle("attiva", si);
+      if (si) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+    });
+    try { sessionStorage.setItem("vista", nome); } catch (e) {}
+    if (scorri) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  tabs.forEach(function (t) { t.addEventListener("click", function () { mostra(t.dataset.tab, true); }); });
+  var iniziale = "formazione";
+  try { iniziale = sessionStorage.getItem("vista") || iniziale; } catch (e) {}
+  mostra(iniziale, false);
+
+  // Copia della formazione da inserire su Leghe.
+  var avviso = document.querySelector(".avviso-copia"), timer = null;
+  function dici(testo) {
+    if (!avviso) return;
+    avviso.textContent = testo; avviso.classList.add("visibile");
+    clearTimeout(timer); timer = setTimeout(function () { avviso.classList.remove("visibile"); }, 2200);
+  }
+  document.querySelectorAll("[data-copia]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = document.getElementById(b.dataset.copia);
+      if (!t) return;
+      var fatto = function () { dici("Formazione copiata"); b.textContent = "Copiata ✓"; setTimeout(function () { b.textContent = "Copia"; }, 2200); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t.value).then(fatto, function () { dici("Non riesco a copiare"); });
+      } else {
+        t.classList.remove("nascosto"); t.select();
+        try { document.execCommand("copy"); fatto(); } catch (e) { dici("Non riesco a copiare"); }
+        t.classList.add("nascosto");
+      }
+    });
+  });
+  document.querySelectorAll("[data-ricarica]").forEach(function (b) {
+    b.addEventListener("click", function () { b.classList.add("gira"); location.reload(); });
+  });
 })();
 </script>"""
 
@@ -816,7 +954,13 @@ body { margin: 0; background: var(--sfondo); color: var(--testo);
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 body:has(dialog[open]) { overflow: hidden; }
 header { background: linear-gradient(135deg, var(--testa1), var(--testa2)); color: #fff;
-  padding: calc(env(safe-area-inset-top) + 22px) 18px 44px; border-radius: 0 0 24px 24px; }
+  padding: calc(env(safe-area-inset-top) + 16px) 18px 42px; border-radius: 0 0 24px 24px; }
+.testa-riga { display: flex; align-items: center; justify-content: space-between; }
+.ricarica { width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ricarica svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ricarica.gira svg { animation: gira .8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
 .testa-dentro { max-width: 640px; margin: 0 auto; }
 .occhiello { margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
 h1 { font-size: 26px; line-height: 1.15; margin: 0; letter-spacing: -.01em; }
@@ -824,6 +968,46 @@ h2 { font-size: 17px; margin: 0 0 8px; letter-spacing: -.005em; }
 h3 { font-size: 12px; margin: 16px 0 6px; color: var(--tenue); text-transform: uppercase; letter-spacing: .06em; }
 header .periodo, header .aggiornato { margin: 4px 0 0; color: rgba(255,255,255,.78); font-size: 13px; }
 main { padding: 0 12px 40px; max-width: 640px; margin: -28px auto 0; position: relative; }
+.js main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.js .vista:not(.attiva) { display: none; }
+.vista.attiva { animation: entra .18s ease-out; }
+@keyframes entra { from { opacity: .3; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Barra delle sezioni, in basso come in una app */
+.schede-nav { display: none; }
+.js .schede-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; justify-content: center;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--scheda) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
+  border-top: 1px solid var(--linea); }
+.tab { position: relative; flex: 1; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: none; border: 0; padding: 6px 2px; border-radius: 12px; color: var(--tenue); font-size: 11px; font-weight: 650;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tab.attiva { color: var(--verde); }
+.tab.attiva svg { background: var(--verde-chiaro); border-radius: 999px; width: 52px; padding: 0 14px; box-sizing: content-box; margin: 0 -14px; }
+.tab .punto { position: absolute; top: 5px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: var(--rischio); }
+
+/* Da inserire su Leghe */
+.riga-titolo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.riga-titolo h2 { margin: 0; }
+.copia { border: 0; border-radius: 999px; padding: 8px 16px; background: var(--verde); color: var(--scheda); font-weight: 750;
+  font-size: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; min-width: 92px; }
+.copia:active { transform: scale(.96); }
+ol.passi { list-style: none; counter-reset: passo; margin: 8px 0 0; padding: 0; }
+ol.passi > li { counter-increment: passo; position: relative; padding: 10px 0 10px 34px; border-top: 1px solid var(--linea); }
+ol.passi > li:first-child { border-top: 0; }
+ol.passi > li::before { content: counter(passo); position: absolute; left: 0; top: 9px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--sfondo); color: var(--tenue); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.passo { display: block; font-size: 12px; font-weight: 700; color: var(--tenue); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+ol.passi .modulo { font-size: 20px; }
+ol.passi p { margin: 0; }
+.riga-leghe { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; font-weight: 600; }
+.riga-leghe .ruolo-badge { margin-top: 0; }
+.nascosto { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.avviso-copia { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+  background: var(--testo); color: var(--scheda); padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 650;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; }
+.avviso-copia.visibile { opacity: 1; transform: translate(-50%, 0); }
 .scheda { background: var(--scheda); border-radius: 18px; padding: 16px; margin: 12px 0; box-shadow: var(--ombra); }
 .scheda.pulita { padding: 10px; }
 .testata { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 6px 10px; font-size: 14px; color: var(--tenue); }
@@ -962,6 +1146,9 @@ ul.posti li:first-child { border-top: 0; }
 table.storico th { overflow-wrap: normal; white-space: nowrap; }
 table.storico tr.media td { font-weight: 750; }
 details.affidabilita { margin-top: 10px; }
+details.come { border-top: 0; margin-bottom: 6px; }
+details.come > summary { font-weight: 650; color: var(--verde); font-size: 13px; padding: 6px 0; }
+details.come .nota { margin: 0 0 8px; }
 details.affidabilita > summary { font-weight: 650; color: var(--verde); }
 details.affidabilita th { white-space: nowrap; }
 
@@ -969,7 +1156,7 @@ details.affidabilita th { white-space: nowrap; }
 dialog.foglio { padding: 0; border: 0; background: transparent; color: var(--testo); max-width: 560px; width: 100%;
   max-height: 100%; margin: auto auto 0; }
 dialog.foglio::backdrop { background: rgba(5,15,9,.55); }
-.foglio-dentro { background: var(--scheda); border-radius: 22px 22px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
+.foglio-dentro { transition: transform .2s ease; background: var(--scheda); border-radius: 22px 22px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
   max-height: 88vh; overflow-y: auto; box-shadow: 0 -8px 30px rgba(0,0,0,.25); animation: sale .22s ease-out; }
 .foglio-dentro::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--linea); margin: 0 auto 12px; }
 @keyframes sale { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }

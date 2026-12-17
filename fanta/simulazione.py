@@ -86,6 +86,8 @@ class Mondo:
     gol: np.ndarray | None = None  # gol segnati (0 dove non ha voto)
     assist: np.ndarray | None = None  # assist (0 dove non ha voto)
     porta_inviolata: np.ndarray | None = None  # bool: titolare a voto e la sua squadra non subisce gol
+    giallo: np.ndarray | None = None  # bool: ammonito (senza espulsione), solo dove ha voto
+    rosso: np.ndarray | None = None  # bool: espulso, solo dove ha voto
 
     @property
     def n(self) -> int:
@@ -135,6 +137,8 @@ def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | 
     gol_giocatore = np.zeros((k, n), dtype=int)
     assist_giocatore = np.zeros((k, n), dtype=int)
     porta_inviolata = np.zeros((k, n), dtype=bool)
+    ammonito = np.zeros((k, n), dtype=bool)
+    espulso = np.zeros((k, n), dtype=bool)
     for i, g in enumerate(giocatori):
         r = g.rosa.ruolo
         chiave = chiave_squadra(g.squadra_sos) if g.squadra_sos else None
@@ -207,5 +211,7 @@ def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | 
         gol_giocatore[i] = np.where(ha_voto[i], gol, 0)
         assist_giocatore[i] = np.where(ha_voto[i], assist, 0)
         porta_inviolata[i] = ha_voto[i] & tit & (subiti == 0)
+        ammonito[i] = ha_voto[i] & giallo & ~rosso
+        espulso[i] = ha_voto[i] & rosso
 
-    return Mondo(titolare, ha_voto, voto, fantavoto, gol_giocatore, assist_giocatore, porta_inviolata)
+    return Mondo(titolare, ha_voto, voto, fantavoto, gol_giocatore, assist_giocatore, porta_inviolata, ammonito, espulso)

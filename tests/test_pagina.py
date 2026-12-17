@@ -203,3 +203,23 @@ def test_formazione_invariata_e_avvisi(tmp_path):
     r = _giornata()
     scrivi(r, tmp_path)
     assert 'class="allarmi"' not in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_panchina_sotto_il_campo_e_schede_dei_giocatori(tmp_path):
+    r = _giornata()
+    scrivi(r, tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    # La panchina sta nel riquadro del campo, prima delle altre sezioni.
+    assert html.index('class="campo"') < html.index('class="panca-campo"') < html.index("Tutta la rosa")
+    for ruolo in "PDCA":
+        for i in r.panchina[ruolo]:
+            assert f'class="panchinaro" data-g="{i}"' in html
+    # Ogni giocatore della rosa ha la sua scheda, e chi è in campo si può toccare.
+    for g in r.giocatori:
+        assert f'<dialog class="foglio" id="g-{g.indice}"' in html
+    for i in (i for v in r.titolari.values() for i in v):
+        assert f'data-g="{i}"' in html
+    assert "Ammonizione" in html and "Se prende voto" in html
+    g = next(g for g in r.giocatori if g.ruolo != "P" and g.p_voto > 0)
+    assert g.p_gol_se_gioca is not None and g.p_gol_se_gioca >= g.p_gol
+    assert g.p_giallo_se_gioca is not None and g.fv_basso <= g.fv_se_gioca <= g.fv_alto

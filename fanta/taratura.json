@@ -11,7 +11,7 @@
     ],
     "giornate": 137,
     "voti": 38633,
-    "generato": "2026-12-13"
+    "generato": "2026-12-17"
   },
   "voto": {
     "media_ruolo": {
@@ -344,6 +344,30 @@
           "0.6": 3.14
         }
       }
+    }
+  },
+  "in_campo": {
+    "_nota": "Voti ufficiali uniti a titolari e minuti delle partite FotMob: titolari senza voto e subentrati a voto (fattori: gol, assist e cartellini rispetto ai minuti da subentrato della simulazione).",
+    "titolari_senza_voto": 0.0038,
+    "subentrati": {
+      "voto": 5.8893,
+      "peso_risultato": 0.5327,
+      "deviazione": 0.2683,
+      "deviazione_osservata": 0.3051,
+      "minuti_medi": 26.7209,
+      "fattori": {
+        "gol": 2.3633,
+        "assist": 2.2406,
+        "cartellini": 2.9843
+      },
+      "minuti_simulazione": 20
+    },
+    "conteggi": {
+      "squadre_partita": 3040,
+      "voti_abbinati": 42476,
+      "titolari": 30052,
+      "subentrati_a_voto": 8782,
+      "subentrati_con_ritmo": 6310
     }
   }
 }

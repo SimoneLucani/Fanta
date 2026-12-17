@@ -221,12 +221,16 @@ Cosa si ricava:
   - vittoria e sconfitta solo ±0,05.
 
   Prima usavo valori scelti a mano: troppo alti per il risultato e per i portieri, troppo bassi per assist e gol oltre il primo.
-- **Quanto varia il voto per tutto il resto**: circa ±0,45 per i portieri e ±0,32 per gli attaccanti. I voti dei compagni di squadra si muovono insieme quasi solo per il risultato, che la simulazione già lega.
+- **Quanto varia il voto per tutto il resto**: circa ±0,45 per i portieri e ±0,32 per gli attaccanti. I voti dei compagni di squadra si muovono insieme quasi solo per il risultato, che la simulazione già lega: oltre il risultato la correlazione è 0,035.
 - **Voto medio per ruolo**: portieri 6,17, difensori 5,90, centrocampisti 6,02, attaccanti 6,08.
 - **Partita**:
   - un rigore ogni 6 partite per squadra, parato una volta su 6;
   - 0,63 assist per gol;
   - in casa si segna l'8% in più della media, in trasferta l'8% in meno.
+- **Titolari e subentrati**: unendo i voti alle formazioni e ai minuti delle partite FotMob delle stesse stagioni (42.476 voti abbinati):
+  - un titolare resta senza voto solo nello 0,4% dei casi (prima la simulazione usava il 2%, scelto a mano);
+  - chi entra dalla panchina e prende voto ha 5,9 senza eventi personali (prima 6) e risente del risultato la metà dei titolari, come prima;
+  - fa però circa 2,4 volte i gol, 2,2 volte gli assist e 3 volte i cartellini che farebbe in 20 minuti al ritmo che ha da titolare. Gioca in media 27 minuti, i finali di partita hanno più gol, e chi entra negli ultimi minuti prende voto soprattutto se fa qualcosa. Il rapporto è stabile: 2,25 sui gol nel 2021-23, 2,55 nel 2023-25.
 - **Rating FotMob**: un punto di rating in più sposta il voto di partenza di +0,3 per difensori e centrocampisti, +0,4 per gli attaccanti e solo +0,1 per i portieri, il cui rating dice poco sul voto. Il rating si confronta con la media del ruolo: i portieri hanno su FotMob rating più bassi degli altri ruoli, e prima sembravano tutti sotto la media.
 
 **Verifica** su stagioni tenute da parte. I numeri sono stimati su 2021-22 e 2022-23 e controllati sui 17.169 voti del 2023-24 e 2024-25. La tabella dà l'errore sul singolo voto in meno rispetto alla sola media del ruolo:
@@ -326,14 +330,19 @@ Prova sulla giornata 16 con i dati del 16 dicembre: la formazione consigliata co
 - **Il resto è fortuna**: col senno di poi si farebbero quasi 7 punti in più, ma sono voti e bonus che nessuno può prevedere. Con la stessa formazione, 8 giornate su 10 finiscono tra 65,5 e 82,5 punti, e circa una su dieci sotto i 66 (zero gol).
 - **Scegliere per i gol al fantacalcio** (66, poi uno ogni 6) invece che per i punti dà la stessa formazione.
 
+**Complicare la simulazione non rende di più.** Prova del 17 dicembre sulla giornata 16, con le correzioni su titolari e subentrati qui sopra: stessi 11 titolari, stesso switch, cambia solo l'ordine di due coppie in panchina, e tra le due scelte ci sono 0,00 punti. Le altre parti ancora approssimate pesano ancora meno:
+
+- **rigori sbagliati**: un rigorista abituale ne sbaglia 0,024 a partita, cioè circa 0,09 punti a partita con l'effetto sul voto, e buona parte è già nella fantamedia di Leghe. Simularli servirebbe una fonte in più, per un effetto molto sotto la soglia di 0,3 punti che può cambiare una scelta;
+- **voti dei compagni legati tra loro** oltre il risultato: correlazione 0,035, trascurabile;
+- un modello di **apprendimento automatico** per il voto fa peggio della simulazione tarata (vedi la verifica qui sopra).
+
 Questa prova non vede gli errori sistematici delle stime (percentuali di titolarità, quote, voti medi), perché usa le stesse stime per simulare. Quelli si misurano giornata dopo giornata con il resoconto "Com'è andata" e la tabella delle probabili.
 
 ## Limiti attuali
 
 - Media Voto e Fanta Media vanno aggiornate scaricando un nuovo export da Leghe: non posso leggerle in automatico, perché Fantacalcio.it blocca le richieste automatiche.
-- Chi tira i rigori non è noto: i rigori sono compresi negli xG e nella fantamedia, ma un cambio di rigorista non viene visto. Il malus per rigore sbagliato è compreso solo nella fantamedia di Leghe.
+- Chi tira i rigori non è noto: i rigori sono compresi negli xG e nella fantamedia, ma un cambio di rigorista non viene visto. Il malus per rigore sbagliato è compreso solo nella fantamedia di Leghe (vale circa 0,09 punti a partita per un rigorista, vedi «Quanto si può ancora migliorare»).
 - Non c'è la forma recente: le medie sono sull'intera stagione. Sui dati delle stagioni passate, forma recente e stagione precedente migliorano la previsione del voto di poco (circa 0,4 punti percentuali).
-- Il voto di chi entra dalla panchina (6 in media) e quanto risente del risultato non si possono verificare: nei file dei voti non ci sono i minuti giocati.
 - Il modello delle partite non sa chi gioca: un'assenza importante (un bomber infortunato) entra solo attraverso le quote dei bookmaker.
 - Quando i gol della Serie A cambiano molto da una stagione all'altra, il modello ci mette qualche giornata a seguirli. In questa stagione si segna molto più della scorsa (1,5 gol a squadra per partita contro 1,2), e il modello prevede circa il 10% di gol in meno di quelli veri. Nella miscela con le quote, che pesano per l'80%, lo scarto pesa solo per un quinto.
 - Le probabili si leggono dalla pagina di SOS Fanta, le statistiche e le partite dalle pagine di FotMob: se uno dei due siti cambia struttura, il programma avvisa e va aggiornato. Senza le partite di FotMob i gol attesi tornano alla formula semplice.

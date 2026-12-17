@@ -2,13 +2,15 @@
 
 Simulazione e modello li usano al posto di valori scelti a mano: di quanto si muove il voto in pagella per gol, assist,
 cartellini, rigori parati e risultato (per ruolo), quanto varia il voto per tutto il resto, il voto medio di ogni
-ruolo, rigori a partita, assist per gol, vantaggio del campo di casa e peso del rating FotMob.
+ruolo, rigori a partita, assist per gol, vantaggio del campo di casa e peso del rating FotMob. Con le partite FotMob
+delle stesse stagioni anche quanti titolari restano senza voto e come vanno i subentrati a voto (voto, gol, assist,
+cartellini).
 """
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 FILE = Path(__file__).with_name("taratura.json")
@@ -34,6 +36,13 @@ class Taratura:
     scarto_rating: dict[str, float]  # rating FotMob medio del ruolo rispetto a quello di tutti i giocatori
     voti: int
     stagioni: list[str]
+    # Titolari e subentrati (sezione "in_campo"; senza, i valori scelti a mano di prima).
+    titolari_senza_voto: float = 0.02  # titolari veri che restano senza voto (infortunio nei primi minuti, ...)
+    voto_subentrato: float = 6.0  # voto di chi entra e prende voto, senza eventi personali e con un risultato medio
+    deviazione_subentrato: float = 0.25
+    peso_risultato_subentrato: float = 0.5  # chi entra a partita in corso risente meno del risultato
+    # Gol, assist e cartellini di chi entra a voto rispetto ai minuti da subentrato al ritmo che ha da titolare.
+    fattori_subentrato: dict[str, float] = field(default_factory=lambda: {"gol": 1.0, "assist": 1.0, "cartellini": 1.0})
 
     @property
     def descrizione(self) -> str:
@@ -44,6 +53,17 @@ class Taratura:
 def carica(percorso: Path = FILE) -> Taratura:
     d = json.loads(percorso.read_text(encoding="utf-8"))
     voto, partita, rating = d["voto"], d["partita"], d.get("rating", {})
+    campo = d.get("in_campo")
+    extra = {}
+    if campo:
+        sub = campo["subentrati"]
+        extra = dict(
+            titolari_senza_voto=float(campo["titolari_senza_voto"]),
+            voto_subentrato=float(sub["voto"]),
+            deviazione_subentrato=float(sub["deviazione"]),
+            peso_risultato_subentrato=float(sub["peso_risultato"]),
+            fattori_subentrato={k: float(sub["fattori"][k]) for k in ("gol", "assist", "cartellini")},
+        )
     return Taratura(
         media_voto={r: float(voto["media_ruolo"][r]) for r in RUOLI},
         deviazione_voto={r: float(voto["deviazione"][r]) for r in RUOLI},
@@ -57,6 +77,7 @@ def carica(percorso: Path = FILE) -> Taratura:
         scarto_rating={r: float(rating.get("scarto_ruolo", {}).get(r, 0.0)) for r in RUOLI},
         voti=int(d["dati"]["voti"]),
         stagioni=list(d["dati"]["stagioni"]),
+        **extra,
     )
 
 

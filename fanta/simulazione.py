@@ -17,10 +17,17 @@ from fanta.modello import MINUTI_DA_SUBENTRATO, ModelloGiornata
 from fanta.nomi import chiave_squadra
 from fanta.taratura import TARATURA
 
-P_SENZA_VOTO_DA_TITOLARE = 0.02  # infortunio nei primi minuti, ecc.
-DEVIAZIONE_VOTO_SUBENTRATO = 0.25
-VOTO_SUBENTRATO = 6.0
-PESO_PARTITA_SUBENTRATO = 0.5  # chi entra a partita in corso risente meno del risultato
+# Titolari e subentrati, dai voti ufficiali uniti alle partite FotMob delle stesse stagioni (fanta/taratura.json):
+# - un titolare resta senza voto solo nello 0,4% dei casi (infortunio nei primi minuti, ecc.);
+# - chi entra dalla panchina e prende voto ha 5,9 senza eventi personali, risente del risultato la metà dei titolari e
+#   fa circa 2,4 volte i gol, 2,2 volte gli assist e 3 volte i cartellini che farebbe in MINUTI_DA_SUBENTRATO al ritmo
+#   da titolare: gioca in media 27 minuti, i finali di partita hanno più gol e chi entra negli ultimi minuti prende voto
+#   soprattutto se fa qualcosa.
+P_SENZA_VOTO_DA_TITOLARE = TARATURA.titolari_senza_voto
+VOTO_SUBENTRATO = TARATURA.voto_subentrato
+DEVIAZIONE_VOTO_SUBENTRATO = TARATURA.deviazione_subentrato
+PESO_PARTITA_SUBENTRATO = TARATURA.peso_risultato_subentrato
+FATTORI_SUBENTRATO = TARATURA.fattori_subentrato
 QUOTA_MASSIMA_GOL = 0.9  # nessun giocatore segna (o fa assist) su più del 90% dei gol della squadra
 
 # Di quanto si muove il voto in pagella (senza bonus) per quello che succede in partita, per ruolo, e quanto varia per
@@ -143,10 +150,13 @@ def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | 
         # In media i gol restano quelli attesi (un Poisson "diradato" è ancora un Poisson).
         attesi_squadra = modello.squadre[chiave].gol_attesi
         quota = np.where(tit, g.minuti_da_titolare, MINUTI_DA_SUBENTRATO) / 90
-        gol = rng.binomial(fatti, np.minimum(QUOTA_MASSIMA_GOL, g.gol_90 * quota / attesi_squadra))
-        assist = rng.binomial(fatti, np.minimum(QUOTA_MASSIMA_GOL, g.assist_90 * quota / attesi_squadra))
-        giallo = rng.random(n) < g.gialli_90 * quota
-        rosso = rng.random(n) < g.rossi_90 * quota
+        q_gol, q_assist, q_cartellini = (
+            quota * np.where(tit, 1.0, FATTORI_SUBENTRATO[evento]) for evento in ("gol", "assist", "cartellini")
+        )
+        gol = rng.binomial(fatti, np.minimum(QUOTA_MASSIMA_GOL, g.gol_90 * q_gol / attesi_squadra))
+        assist = rng.binomial(fatti, np.minimum(QUOTA_MASSIMA_GOL, g.assist_90 * q_assist / attesi_squadra))
+        giallo = rng.random(n) < g.gialli_90 * q_cartellini
+        rosso = rng.random(n) < g.rossi_90 * q_cartellini
         autogol = rng.poisson(g.autogol_90 * quota)
         nessuno = np.zeros(n, dtype=bool)
         parato = rif_parato = nessuno
@@ -154,21 +164,22 @@ def simula(modello: ModelloGiornata, regole: Regole, n: int = 5000, seme: int | 
             # Rigori parati, solo da titolare: più l'avversario attacca, più rigori contro.
             forza_avversario = modello.squadre[avversario].gol_attesi / media_gol
             parato = tit & (rng.random(n) < P_RIGORE_CONTRO * forza_avversario * P_RIGORE_PARATO)
-            rif_parato = tit & (rng.random(n) < P_RIGORE_CONTRO * P_RIGORE_PARATO)
+            rif_parato = rng.random(n) < P_RIGORE_CONTRO * P_RIGORE_PARATO
 
-        # Stessi eventi nella partita di riferimento, per sapere quanto valgono in media.
+        # Stessi eventi da titolare nella partita di riferimento, per sapere quanto valgono in media.
         rif_fatti, rif_subiti = riferimento[chiave]
+        q_rif = g.minuti_da_titolare / 90
         rif_personale = _effetto_personale(
-            r, rng.poisson(g.gol_90_base * quota), rng.poisson(g.assist_90_base * quota),
-            rng.random(n) < g.gialli_90 * quota, rng.random(n) < g.rossi_90 * quota,
-            rng.poisson(g.autogol_90 * quota), rif_parato,
+            r, rng.poisson(g.gol_90_base * q_rif, n), rng.poisson(g.assist_90_base * q_rif, n),
+            rng.random(n) < g.gialli_90 * q_rif, rng.random(n) < g.rossi_90 * q_rif,
+            rng.poisson(g.autogol_90 * q_rif, n), rif_parato,
         )
         rif_partita = _effetto_partita(r, rif_fatti, rif_subiti).mean()
 
+        # Il titolare parte dalla sua media voto, che contiene già i suoi gol e assist abituali: conta lo scarto dalla
+        # partita di riferimento. Il subentrato parte dal voto senza eventi personali, quindi contano tutti.
         personale = _effetto_personale(r, gol, assist, giallo, rosso, autogol, parato)
-        for gruppo in (tit, ~tit):  # titolari e subentrati hanno medie diverse
-            if gruppo.any():
-                personale = np.where(gruppo, personale - rif_personale[gruppo].mean(), personale)
+        personale = np.where(tit, personale - rif_personale.mean(), personale)
         partita = (_effetto_partita(r, fatti, subiti) - rif_partita) * np.where(tit, 1.0, PESO_PARTITA_SUBENTRATO)
 
         base = np.where(tit, g.voto_medio, VOTO_SUBENTRATO)

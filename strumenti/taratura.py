@@ -550,6 +550,123 @@ def taratura_rating(righe: list[dict], medie: dict[str, float]) -> dict | None:
                 stagioni=[stagione_leggibile(s) for s in stats])
 
 
+# --- Titolari e subentrati (con le partite FotMob) -------------------------------------------------------------------
+
+PARTITE_FOTMOB = Path(__file__).resolve().parent.parent / ".cache" / "partite"
+MINUTI_RITMO = 450  # minuti da titolare nella stagione per misurare il ritmo di gol e assist di un giocatore
+
+
+def _stagione_fotmob(inizio: str) -> str:
+    anno, mese = int(inizio[:4]), int(inizio[5:7])
+    a = anno if mese >= 7 else anno - 1
+    return f"{a % 100:02d}{(a + 1) % 100:02d}"
+
+
+def in_campo(righe: list[dict], stime: dict, cartella: Path = PARTITE_FOTMOB) -> dict | None:
+    """Titolari senza voto e subentrati, unendo i voti ufficiali a titolari e minuti delle partite FotMob in cache.
+
+    - Quota di titolari veri (per FotMob) che restano senza voto.
+    - Subentrati a voto: voto senza eventi personali con un risultato medio, peso del risultato, variabilità, e gol,
+      assist e cartellini rispetto ai minuti da subentrato della simulazione al ritmo che il giocatore ha da titolare.
+      Chi entra negli ultimi minuti prende voto soprattutto se fa qualcosa, e i finali di partita hanno più gol:
+      per questo il ritmo dei subentrati a voto è più alto.
+    """
+    from fanta.modello import MINUTI_DA_SUBENTRATO
+    from fanta.nomi import abbina, chiave_squadra
+
+    stagioni = {r["stagione"] for r in righe}
+    partite = {}
+    for f in sorted(cartella.glob("*.json")) if cartella.is_dir() else []:
+        d = json.loads(f.read_text(encoding="utf-8"))
+        if not d.get("finita") or not str(d.get("giornata", "")).isdigit():
+            continue
+        st = _stagione_fotmob(d["inizio"])
+        if st in stagioni:
+            for lato, sq in enumerate(d["squadre"]):
+                partite[(st, int(d["giornata"]), chiave_squadra(sq["nome"]))] = (d, lato)
+    if not partite:
+        print(f"  Nessuna partita FotMob in {cartella}: salto titolari e subentrati.")
+        return None
+
+    per_squadra = collections.defaultdict(list)
+    for r in righe:
+        per_squadra[(r["stagione"], r["giornata"], chiave_squadra(r["squadra"]))].append(r)
+    eventi = ("gf", "rf", "rs", "rp", "au", "amm", "esp", "ass")
+    titolari = senza_voto = 0
+    subentrati = []  # (riga del voto, minuti)
+    abbinati = 0
+    for chiave, (d, lato) in partite.items():
+        voti = per_squadra.get(chiave)
+        if not voti:
+            continue
+        giocatori = [g for g in d["giocatori"] if g["squadra"] == lato]
+        usati = {}
+        for r in voti:
+            a = abbina(r["nome"], [g["nome"] for g in giocatori])
+            if a.indice is not None and a.indice not in usati:
+                usati[a.indice] = r
+        abbinati += len(usati)
+        for i, g in enumerate(giocatori):
+            r = usati.get(i)
+            con_voto = r is not None and (not r["ufficio"] or any(r[k] for k in eventi))
+            if g["titolare"]:
+                titolari += 1
+                senza_voto += not con_voto
+            elif con_voto and g["minuti"]:
+                subentrati.append((r, float(g["minuti"])))
+
+    # Ritmo da titolare di ogni giocatore nella stagione.
+    ritmo = collections.defaultdict(lambda: np.zeros(4))  # minuti, gol, assist, cartellini
+    for chiave, (d, lato) in partite.items():
+        voti = per_squadra.get(chiave) or []
+        giocatori = [g for g in d["giocatori"] if g["squadra"] == lato and g["titolare"]]
+        for r in voti:
+            a = abbina(r["nome"], [g["nome"] for g in giocatori])
+            if a.indice is not None and (not r["ufficio"] or any(r[k] for k in eventi)):
+                ritmo[(r["stagione"], r["cod"])] += [giocatori[a.indice]["minuti"] or 0, r["gf"] + r["rf"], r["ass"],
+                                                     r["amm"] + r["esp"]]
+    osservati, attesi = np.zeros(3), np.zeros(3)
+    for r, _ in subentrati:
+        p = ritmo[(r["stagione"], r["cod"])]
+        if r["ruolo"] != "P" and p[0] >= MINUTI_RITMO:
+            osservati += [r["gf"] + r["rf"], r["ass"], r["amm"] + r["esp"]]
+            attesi += p[1:] / p[0] * MINUTI_DA_SUBENTRATO
+    fattori = osservati / attesi
+
+    # Voto dei subentrati: base + eventi personali (con gli effetti dei titolari) + peso * (risultato - risultato medio).
+    def risultato(e: dict, r: dict) -> float:
+        f, s = r["fatti"], r["subiti"]
+        return (e.get("vittoria", 0) * (f > s) + e.get("sconfitta", 0) * (f < s) + e.get("gol_squadra", 0) * min(f, 3)
+                + e.get("porta_inviolata", 0) * (s == 0) + e.get("gol_subiti_oltre_primo", 0) * max(s - 1, 0))
+
+    medio = {ruolo: float(np.mean([risultato(stime[ruolo]["effetti"], r) for r in righe if r["ruolo"] == ruolo]))
+             for ruolo in RUOLI}
+    X, y = [], []
+    for r, _ in subentrati:
+        if r["ufficio"] or r["ruolo"] == "P":
+            continue
+        e = stime[r["ruolo"]]["effetti"]
+        personale = sum(e.get(nome, 0.0) * x for nome, x in zip(VARIABILI[:len(PERSONALI)], variabili(r)))
+        X.append([1.0, risultato(e, r) - medio[r["ruolo"]]])
+        y.append(r["voto"] - personale)
+    X, y = np.array(X), np.array(y)
+    (base, peso), *_ = np.linalg.lstsq(X, y, rcond=None)
+    residui = y - X @ np.array([base, peso])
+    return dict(
+        titolari_senza_voto=senza_voto / titolari,
+        subentrati=dict(
+            voto=float(base), peso_risultato=float(peso), deviazione=deviazione_latente(float(residui.var())),
+            deviazione_osservata=float(residui.std()), minuti_medi=float(np.mean([m for _, m in subentrati])),
+            fattori=dict(zip(("gol", "assist", "cartellini"), map(float, fattori))),
+            minuti_simulazione=MINUTI_DA_SUBENTRATO,
+        ),
+        conteggi=dict(squadre_partita=len(partite), voti_abbinati=abbinati, titolari=titolari,
+                      subentrati_a_voto=len(subentrati), subentrati_con_ritmo=int(sum(
+                          1 for r, _ in subentrati if r["ruolo"] != "P"
+                          and ritmo[(r["stagione"], r["cod"])][0] >= MINUTI_RITMO))),
+    )
+
+
 # --- Uscita --------------------------------------------------------------------------------------------------------
 
 
@@ -585,6 +702,8 @@ def main() -> None:
     print("Verifico le previsioni sulle ultime stagioni ...", flush=True)
     controllo = verifica(righe, partite, args.stagioni_verifica, args.confronta_ml)
     rating = None if args.senza_fotmob else taratura_rating(righe, medie)
+    print("Titolari e subentrati con le partite FotMob in cache ...", flush=True)
+    campo = in_campo(righe, stime)
 
     taratura = {
         "_nota": "Generato da strumenti/taratura.py con i voti ufficiali delle stagioni passate: non modificare a mano.",
@@ -617,6 +736,12 @@ def main() -> None:
             "stagioni": rating["stagioni"],
             "verifica": rating["verifica"],
         }
+    if campo:
+        taratura["in_campo"] = {
+            "_nota": "Voti ufficiali uniti a titolari e minuti delle partite FotMob: titolari senza voto e subentrati a voto"
+                     " (fattori: gol, assist e cartellini rispetto ai minuti da subentrato della simulazione).",
+            **arrotonda(campo, 4),
+        }
     args.uscita.write_text(json.dumps(taratura, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(f"\n{taratura['dati']['voti']} voti veri, stagioni {', '.join(taratura['dati']['stagioni'])}")
@@ -644,6 +769,13 @@ def main() -> None:
             v = rating["verifica"][r]
             print(f"  {r}: peso migliore {rating['peso'][r]} -> {v['peso_migliore']:+.2f}% (senza rating {v['senza_rating']:+.2f}%,"
                   f" {v['con_rating']} voti su {v['voti']} con il rating della stagione prima)")
+    if campo:
+        s = campo["subentrati"]
+        print(f"\nTitolari senza voto: {campo['titolari_senza_voto']:.2%} ({campo['conteggi']['titolari']} titolari)")
+        print(f"Subentrati a voto ({campo['conteggi']['subentrati_a_voto']}): voto {s['voto']:.2f}, peso del risultato"
+              f" {s['peso_risultato']:.2f}, variabilità {s['deviazione']:.3f}, minuti medi {s['minuti_medi']:.1f}")
+        print(f"  rispetto a {s['minuti_simulazione']} minuti al ritmo da titolare: "
+              + ", ".join(f"{k} x{v:.2f}" for k, v in s["fattori"].items()))
     print(f"\nScritto {args.uscita}")
 
 

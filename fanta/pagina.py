@@ -91,10 +91,10 @@ def _campo(r: Rapporto) -> str:
                 valore = f'<span class="fv{" atteso" if esiti else ""}">{_num(g.fv_atteso)}</span>'
                 sotto = f'<span class="tit {_classe_titolare(g.p_titolare)}">{_pct(g.p_titolare)}</span>'
             celle.append(
-                f'<div class="pedina">{valore}'
+                f'<button type="button" class="pedina r-{ruolo}" data-g="{i}" aria-label="Scheda di {_e(g.nome)}">{valore}'
                 f'<span class="nome">{_e(g.nome)}</span>'
                 f'<span class="avv">{_e(_partita_breve(g))}</span>'
-                f"{sotto}{switch}</div>"
+                f"{sotto}{switch}</button>"
             )
         righe.append(f'<div class="linea">{"".join(celle)}</div>')
     return f'<div class="campo">{"".join(righe)}</div>'
@@ -255,30 +255,131 @@ def _switch(r: Rapporto) -> str:
 
 
 def _panchina(r: Rapporto) -> str:
+    """Tutta la panchina sotto il campo, ruolo per ruolo in ordine di ingresso, con il fantavoto atteso."""
     esiti = _esiti(r)
 
-    def destra(g: Giocatore) -> str:
+    def voce(n: int, i: int) -> str:
+        g = r.g(i)
         e = esiti.get(g.nome)
         if e is not None and e.a_voto:
-            return f'<span class="tit voto">{_fv(e.fantavoto)}</span>'
-        if e is not None and e.stato in ("non ha giocato", "senza voto"):
-            return '<span class="tit rischio">–</span>'
-        return f'<span class="tit {_classe_titolare(g.p_voto)}">{_pct(g.p_voto)}</span>'
-
-    gruppi = []
-    for ruolo in RUOLI:
-        voci = "".join(
-            f'<li><span class="ord">{n}</span><span class="nome">{_e(r.g(i).nome)}</span>'
-            f'<span class="piccolo">{_e(_partita_breve(r.g(i)))}</span>{destra(r.g(i))}</li>'
-            for n, i in enumerate(r.panchina[ruolo], 1)
+            valore, sotto = _fv(e.fantavoto), f"voto {_fv(e.voto)}"
+            classe = "voto"
+        elif e is not None and e.stato in ("non ha giocato", "senza voto"):
+            valore, sotto, classe = "–", e.stato, "rischio"
+        else:
+            valore, sotto = _num(g.fv_atteso), f"{_pct(g.p_voto)} a voto"
+            classe = _classe_titolare(g.p_voto)
+        return (
+            f'<button type="button" class="panchinaro" data-g="{i}" aria-label="Scheda di {_e(g.nome)}">'
+            f'<span class="ord">{n}</span><span class="chi"><span class="nome">{_e(g.nome)}</span>'
+            f'<span class="piccolo">{_e(_partita_breve(g))}</span></span>'
+            f'<span class="valore"><span class="fv">{valore}</span><span class="pv {classe}">{_e(sotto)}</span></span></button>'
         )
-        gruppi.append(f'<div class="gruppo"><h3>{ruolo}</h3><ol class="panca">{voci or "<li>–</li>"}</ol></div>')
-    nota = (
-        "Ordine di ingresso ruolo per ruolo. A destra il fantavoto di chi ha già giocato (– se non ha preso voto) "
-        "o, per chi deve ancora giocare, la probabilità che prenda voto."
-        if esiti else "Ordine di ingresso ruolo per ruolo. A destra la probabilità che prenda voto."
+
+    gruppi = "".join(
+        f'<div class="panca-ruolo"><span class="ruolo-badge r-{ruolo}" title="{NOMI_RUOLI[ruolo]}">{ruolo}</span>'
+        f'<div class="panca-giocatori">{"".join(voce(n, i) for n, i in enumerate(r.panchina[ruolo], 1)) or "<span class=piccolo>nessuno</span>"}</div></div>'
+        for ruolo in RUOLI
     )
-    return f'<section class="scheda"><h2>Panchina</h2><p class="nota">{nota}</p>{"".join(gruppi)}</section>'
+    nota = (
+        "In ordine di ingresso, ruolo per ruolo: entra il primo che ha preso voto. A destra il fantavoto vero di chi ha "
+        "già giocato o, per gli altri, quello atteso (0 quando non gioca) e la probabilità che prenda voto."
+        if esiti else
+        "In ordine di ingresso, ruolo per ruolo: entra il primo che ha preso voto. A destra il fantavoto atteso "
+        "(0 quando non gioca) e la probabilità che prenda voto."
+    )
+    return f'<div class="panca-campo"><h2>Panchina</h2>{gruppi}<p class="nota">{nota}</p></div>'
+
+
+def _barra(etichetta: str, p: float | None) -> str:
+    if p is None:
+        return ""
+    return (
+        f'<div class="prob"><span class="et">{_e(etichetta)}</span>'
+        f'<span class="traccia"><i style="width:{min(100.0, 100 * p):.1f}%"></i></span>'
+        f'<span class="v">{_pct(p) if p >= 0.01 or p == 0 else "<1%"}</span></div>'
+    )
+
+
+def _dove(r: Rapporto, i: int) -> str:
+    """Il posto del giocatore nella formazione consigliata."""
+    g = r.g(i)
+    for s, b in r.switch:
+        if s == i:
+            return f"Titolare, con switch: se non parte titolare gioca {r.g(b).nome}"
+        if b == i:
+            return f"In panchina, ed entra con lo switch se {r.g(s).nome} non parte titolare"
+    if i in r.titolari[g.ruolo]:
+        return "Titolare"
+    if i in r.panchina[g.ruolo]:
+        n = r.panchina[g.ruolo].index(i) + 1
+        return f"In panchina: {n}° dei {NOMI_RUOLI[g.ruolo].lower()} a entrare"
+    return "Fuori dalla formazione"
+
+
+def _scheda_giocatore(r: Rapporto, g: Giocatore, esiti: dict[str, EsitoGiocatore]) -> str:
+    portiere = g.ruolo == "P"
+    quando = " · ".join(x for x in (g.squadra, _partita_breve(g), g.inizio or "") if x)
+    e = esiti.get(g.nome)
+    oggi = ""
+    if e is not None:
+        testo = (f"fantavoto <b>{_fv(e.fantavoto)}</b> (voto {_fv(e.voto)}" + "".join(f", {_e(x)}" for x in e.eventi) + ")"
+                 if e.a_voto else _e(e.stato))
+        oggi = f'<div class="oggi">Questa giornata: {testo}</div>'
+    cifre = "".join(
+        f'<div class="cifra"><span class="grande">{v}</span><span>{_e(k)}</span></div>'
+        for k, v in (
+            ("fantavoto atteso", _num(g.fv_atteso)),
+            ("fantavoto se gioca", _num(g.fv_se_gioca)),
+            ("titolare", _pct(g.p_titolare)),
+            ("prende voto", _pct(g.p_voto)),
+        )
+    )
+    if portiere:
+        barre = _barra("Porta inviolata", g.p_porta_inviolata_se_gioca)
+    else:
+        barre = _barra("Gol", g.p_gol_se_gioca) + _barra("Assist", g.p_assist_se_gioca)
+    barre += _barra("Ammonizione", g.p_giallo_se_gioca) + _barra("Espulsione", g.p_rosso_se_gioca)
+    se_gioca = [("Voto in pagella", _num(g.voto_se_gioca, 2))]
+    if g.fv_basso is not None and g.fv_alto is not None:
+        se_gioca.append(("Fantavoto, 8 volte su 10", f"tra {_fv(g.fv_basso)} e {_fv(g.fv_alto)}"))
+    if g.minuti_da_titolare:
+        se_gioca.append(("Minuti previsti da titolare", f"{g.minuti_da_titolare:.0f}'"))
+    fonti = [("Stato su SOS Fanta", g.stato or "–")]
+    if not portiere:
+        fonti.append(("Quote: gol / assist se gioca", f"{_pct(g.quota_gol)} / {_pct(g.quota_assist)}"))
+    fonti += [
+        ("Media Voto / Fanta Media Leghe", f"{_num(g.media_voto, 2)} / {_num(g.fanta_media, 2)}"
+         + (f" ({g.partite_a_voto} partite)" if g.partite_a_voto else "")),
+        ("Medie da", g.fonte_medie or "–"),
+    ]
+    if g.nome_fotmob and g.nome_fotmob != g.nome:
+        fonti.append(("Nome su FotMob", g.nome_fotmob))
+    dl = lambda righe: "".join(f"<dt>{_e(k)}</dt><dd>{_e(v)}</dd>" for k, v in righe)  # noqa: E731
+    return f"""<dialog class="foglio" id="g-{g.indice}" aria-labelledby="g-{g.indice}-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-{g.ruolo}">{g.ruolo}</span>
+    <div class="foglio-titolo"><h2 id="g-{g.indice}-t">{_e(g.nome)}</h2><p class="piccolo">{_e(quando)}</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">{_e(_dove(r, g.indice))}</p>
+  {oggi}
+  <div class="cifre">{cifre}</div>
+  <h3>Se prende voto</h3>
+  <div class="probs">{barre}</div>
+  <dl>{dl(se_gioca)}</dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl>{dl(fonti)}</dl>
+  <p class="nota">Fantavoto atteso: media su tutte le simulazioni, con 0 quando non prende voto. Le probabilità
+  «se prende voto» contano solo le simulazioni in cui gioca.</p>
+</div>
+</dialog>"""
+
+
+def _schede(r: Rapporto) -> str:
+    esiti = _esiti(r)
+    return "".join(_scheda_giocatore(r, g, esiti) for g in r.giocatori)
 
 
 def _alternative(r: Rapporto) -> str:
@@ -402,47 +503,23 @@ def _partite(r: Rapporto) -> str:
 
 def _rosa(r: Rapporto) -> str:
     in_campo = {i for v in r.titolari.values() for i in v}
-    esiti = _esiti(r)
     gruppi = []
     for ruolo in RUOLI:
-        voci = []
-        for g in sorted((g for g in r.giocatori if g.ruolo == ruolo), key=lambda g: -g.fv_atteso):
-            portiere = ruolo == "P"
-            e = esiti.get(g.nome)
-            righe = [("Questa giornata", f"fantavoto {_fv(e.fantavoto)} (voto {_fv(e.voto)}" + "".join(f", {x}" for x in e.eventi) + ")"
-                      if e.a_voto else e.stato)] if e is not None else []
-            righe += [
-                ("Partita", f"{_partita_breve(g)}" + (f" · {g.inizio}" if g.inizio else "")),
-                ("Titolare (SOS Fanta)", _pct(g.p_titolare)),
-                ("Prende voto", _pct(g.p_voto)),
-                ("Voto se gioca", _num(g.voto_se_gioca, 2)),
-                ("Fantavoto se gioca", _num(g.fv_se_gioca, 2)),
-            ]
-            if portiere:
-                righe.append(("Porta inviolata", _pct(g.p_porta_inviolata)))
-            else:
-                righe += [
-                    ("Gol (almeno uno)", _pct(g.p_gol)),
-                    ("Assist (almeno uno)", _pct(g.p_assist)),
-                    ("Quote: gol / assist se gioca", f"{_pct(g.quota_gol)} / {_pct(g.quota_assist)}"),
-                ]
-            righe += [
-                ("Media Voto / Fanta Media Leghe", f"{_num(g.media_voto, 2)} / {_num(g.fanta_media, 2)}"
-                 + (f" ({g.partite_a_voto} partite)" if g.partite_a_voto else "")),
-                ("Medie da", g.fonte_medie),
-                ("Stato SOS Fanta", g.stato),
-            ]
-            tabella = "".join(f"<dt>{_e(k)}</dt><dd>{_e(v)}</dd>" for k, v in righe)
-            segno = ' <span class="campo-segno">in campo</span>' if g.indice in in_campo else ""
-            voci.append(
-                f'<details><summary><span class="nome">{_e(g.nome)}{segno}</span>'
-                f'<span class="piccolo">{_e(g.squadra)}</span>'
-                f'<span class="fvs">{_num(g.fv_atteso)}</span></summary><dl>{tabella}</dl></details>'
-            )
-        gruppi.append(f"<h3>{NOMI_RUOLI[ruolo]}</h3>{''.join(voci)}")
+        voci = "".join(
+            f'<button type="button" class="riga-g" data-g="{g.indice}">'
+            f'<span class="ruolo-badge piccolo-badge r-{ruolo}">{ruolo}</span>'
+            f'<span class="chi"><span class="nome">{_e(g.nome)}'
+            f'{" <span class=campo-segno>in campo</span>" if g.indice in in_campo else ""}</span>'
+            f'<span class="piccolo">{_e(g.squadra)} · {_e(_partita_breve(g))}</span></span>'
+            f'<span class="tit {_classe_titolare(g.p_titolare)}">{_pct(g.p_titolare)}</span>'
+            f'<span class="fvs">{_num(g.fv_atteso)}</span></button>'
+            for g in sorted((g for g in r.giocatori if g.ruolo == ruolo), key=lambda g: -g.fv_atteso)
+        )
+        gruppi.append(f"<h3>{NOMI_RUOLI[ruolo]}</h3><div class=\"lista-g\">{voci}</div>")
     return (
         '<section class="scheda rosa"><h2>Tutta la rosa</h2>'
-        '<p class="nota">A destra il fantavoto atteso, contando 0 quando non gioca. Tocca un giocatore per i dettagli.</p>'
+        '<p class="nota">Probabilità di partire titolare e fantavoto atteso (0 quando non gioca). '
+        "Tocca un giocatore per la sua scheda.</p>"
         f'{"".join(gruppi)}</section>'
     )
 
@@ -551,9 +628,11 @@ def _legenda(r: Rapporto) -> str:
     if _esiti(r):
         return (
             '<p class="nota legenda">Numero in alto: fantavoto vero; in grigio quello atteso per chi deve ancora giocare. '
-            f"In basso: voto in pagella o, per chi deve ancora giocare, probabilità di partire titolare {chip}.</p>"
+            f"In basso: voto in pagella o, per chi deve ancora giocare, probabilità di partire titolare {chip}. "
+            "Tocca un giocatore per la sua scheda.</p>"
         )
-    return f'<p class="nota legenda">Numero in alto: fantavoto atteso. In basso: probabilità di partire titolare {chip}.</p>'
+    return (f'<p class="nota legenda">Numero in alto: fantavoto atteso. In basso: probabilità di partire titolare {chip}. '
+            "Tocca un giocatore per la sua scheda.</p>")
 
 
 def html(r: Rapporto, repo: str | None = None) -> str:
@@ -583,7 +662,7 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Formazione {_e(r.modulo)} · {_num(r.punteggio)} punti</title>
-<meta name="theme-color" content="#14532d">
+<meta name="theme-color" content="#0f3d22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icona-192.png">
 <link rel="apple-touch-icon" href="icona-180.png">
@@ -593,9 +672,12 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 </head>
 <body>
 <header>
-  <h1>Formazione consigliata</h1>
-  <p class="periodo">{periodo}</p>
-  <p class="aggiornato">Aggiornato {_e(r.creato)}</p>
+  <div class="testa-dentro">
+    <p class="occhiello">Fantacalcio · consiglio</p>
+    <h1>Formazione consigliata</h1>
+    <p class="periodo">{periodo}</p>
+    <p class="aggiornato">Aggiornato {_e(r.creato)}</p>
+  </div>
 </header>
 <main>
 {_allarmi(r, repo)}
@@ -605,11 +687,11 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 {_testata(r)}
 {_campo(r)}
 {_legenda(r)}
+{_panchina(r)}
 </section>
 {_andata(r) if r.bloccata else ""}
 {_switch(r)}
 {"" if r.bloccata else _riepilogo(r)}
-{_panchina(r)}
 {"" if r.bloccata else _alternative(r)}
 {"" if r.bloccata else _moduli(r)}
 {"" if r.bloccata else _andata(r)}
@@ -623,6 +705,7 @@ def html(r: Rapporto, repo: str | None = None) -> str:
 Effetti sul voto, medie di ruolo e peso del rating FotMob ricavati dai voti ufficiali delle stagioni passate; modello tattico
 delle partite tarato e verificato sulle partite delle stagioni passate.</p></section>
 </main>
+{_schede(r)}
 {SCRIPT}
 </body>
 </html>
@@ -678,133 +761,238 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
   aggiorna();
   setInterval(aggiorna, 30000);
 })();
+(function () {
+  // Schede dei giocatori: si aprono toccando un giocatore, si chiudono con la ✕, toccando fuori o con Esc.
+  function apri(id) {
+    var d = document.getElementById(id);
+    if (!d) return;
+    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+    if (history.replaceState) history.replaceState(null, "", "#" + id);
+  }
+  function chiudi(d) {
+    if (typeof d.close === "function") d.close(); else d.removeAttribute("open");
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-g]");
+    if (b) { apri("g-" + b.dataset.g); return; }
+    var d = ev.target.closest("dialog.foglio");
+    if (d && (ev.target === d || ev.target.closest("[data-chiudi]"))) chiudi(d);
+  });
+  document.querySelectorAll("dialog.foglio").forEach(function (d) {
+    d.addEventListener("close", function () {
+      if (location.hash === "#" + d.id && history.replaceState) history.replaceState(null, "", location.pathname + location.search);
+    });
+  });
+  if (/^#g-[0-9]+$/.test(location.hash)) apri(location.hash.slice(1));
+})();
 </script>"""
 
 
 STILE = """
 :root {
-  --sfondo: #f3f4f1; --scheda: #ffffff; --testo: #1c1f1d; --tenue: #636b66; --linea: #e3e6e2;
-  --verde: #14532d; --campo1: #2f7d46; --campo2: #2a7340; --pedina: #ffffffee; --pedina-testo: #1c1f1d;
-  --sicuro: #1f7a3d; --incerto: #b26b00; --rischio: #b42318; --stato: #e8f3ec; --iniziata: #fdf1dc;
+  --sfondo: #eef1ec; --scheda: #ffffff; --testo: #17201a; --tenue: #5f6a63; --linea: #e2e7e1; --ombra: 0 1px 2px rgba(16,40,24,.06), 0 6px 18px rgba(16,40,24,.06);
+  --verde: #166534; --verde-chiaro: #dcfce7; --testa1: #0b3a20; --testa2: #1d7a3e;
+  --campo1: #2e8048; --campo2: #2a7742; --riga-campo: rgba(255,255,255,.38);
+  --pedina: #ffffff; --pedina-testo: #17201a;
+  --sicuro: #15803d; --incerto: #c26a00; --rischio: #c2271b; --stato: #e5f3e9; --iniziata: #fdf0d8;
   --pari: #b4bbb6; --fuori: #2f6db5;
+  --r-P: #e08a00; --r-D: #1f8f4e; --r-C: #2563c9; --r-A: #d1342b;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --sfondo: #111412; --scheda: #1b1f1c; --testo: #e8ebe8; --tenue: #9aa39d; --linea: #2c322e;
-    --verde: #86d19c; --campo1: #1d4d2c; --campo2: #1a4527; --pedina: #1b1f1cee; --pedina-testo: #e8ebe8;
-    --sicuro: #6fcf8a; --incerto: #f0b44c; --rischio: #f2857a; --stato: #183323; --iniziata: #3a2e14;
+    --sfondo: #0d110e; --scheda: #171c18; --testo: #e7ece8; --tenue: #9aa59e; --linea: #29302b; --ombra: 0 1px 2px rgba(0,0,0,.4);
+    --verde: #7fd69a; --verde-chiaro: #173a24; --testa1: #0a2615; --testa2: #14532d;
+    --campo1: #1b4a2a; --campo2: #184325; --riga-campo: rgba(255,255,255,.22);
+    --pedina: #1d231f; --pedina-testo: #e7ece8;
+    --sicuro: #6fcf8a; --incerto: #f0b44c; --rischio: #f2857a; --stato: #15301f; --iniziata: #382c13;
     --pari: #5d6661; --fuori: #7fb0ec;
+    --r-P: #f0a83a; --r-D: #4cc27a; --r-C: #6b9cf0; --r-A: #f06b62;
   }
 }
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--sfondo); color: var(--testo);
-  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-header { padding: 20px 16px 8px; }
-h1 { font-size: 22px; margin: 0; }
-h2 { font-size: 16px; margin: 0 0 8px; }
-h3 { font-size: 13px; margin: 14px 0 6px; color: var(--tenue); text-transform: uppercase; letter-spacing: .04em; }
-.periodo, .aggiornato { margin: 2px 0 0; color: var(--tenue); font-size: 13px; }
-main { padding: 0 12px 32px; max-width: 640px; margin: 0 auto; }
-.scheda { background: var(--scheda); border-radius: 14px; padding: 14px; margin: 12px 0;
-  box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-.scheda.pulita { padding: 8px; }
-.testata { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 6px 8px; font-size: 15px; }
-.testata .modulo { font-size: 20px; }
-.stato { background: var(--stato); border-radius: 12px; padding: 10px 14px; margin: 8px 0; font-size: 14px; }
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body:has(dialog[open]) { overflow: hidden; }
+header { background: linear-gradient(135deg, var(--testa1), var(--testa2)); color: #fff;
+  padding: calc(env(safe-area-inset-top) + 22px) 18px 44px; border-radius: 0 0 24px 24px; }
+.testa-dentro { max-width: 640px; margin: 0 auto; }
+.occhiello { margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+h1 { font-size: 26px; line-height: 1.15; margin: 0; letter-spacing: -.01em; }
+h2 { font-size: 17px; margin: 0 0 8px; letter-spacing: -.005em; }
+h3 { font-size: 12px; margin: 16px 0 6px; color: var(--tenue); text-transform: uppercase; letter-spacing: .06em; }
+header .periodo, header .aggiornato { margin: 4px 0 0; color: rgba(255,255,255,.78); font-size: 13px; }
+main { padding: 0 12px 40px; max-width: 640px; margin: -28px auto 0; position: relative; }
+.scheda { background: var(--scheda); border-radius: 18px; padding: 16px; margin: 12px 0; box-shadow: var(--ombra); }
+.scheda.pulita { padding: 10px; }
+.testata { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 6px 10px; font-size: 14px; color: var(--tenue); }
+.testata b { color: var(--testo); font-size: 22px; font-variant-numeric: tabular-nums; }
+.testata .modulo { font-size: 24px; letter-spacing: -.01em; }
+.stato { background: var(--stato); border-radius: 14px; padding: 11px 14px; margin: 10px 0; font-size: 14px; box-shadow: var(--ombra); }
+main > .stato:first-child, main > .allarmi + .stato { margin-top: 0; }
 .stato.iniziata { background: var(--iniziata); }
 .stato.allarme { background: var(--iniziata); border-left: 4px solid var(--rischio); }
 .mancano { color: var(--tenue); white-space: nowrap; }
-.invariata { color: var(--tenue); font-size: 13px; margin: 2px 4px 8px; }
-.cambi { background: var(--scheda); border-left: 4px solid var(--pari); border-radius: 12px; padding: 10px 14px;
-  margin: 8px 0; font-size: 14px; }
+.invariata { color: var(--tenue); font-size: 13px; margin: 4px 6px 8px; }
+.cambi { background: var(--scheda); border-left: 4px solid var(--pari); border-radius: 14px; padding: 11px 14px;
+  margin: 10px 0; font-size: 14px; box-shadow: var(--ombra); }
 .cambi.forte { background: var(--iniziata); border-left-color: var(--incerto); }
 .cambi details.versioni { margin-top: 8px; }
 .cambi details.versioni > summary { font-weight: 600; color: var(--verde); }
 .cambi ul.semplice li { margin: 4px 0; }
-.nota { color: var(--tenue); font-size: 13px; margin: 6px 0 0; }
+.nota { color: var(--tenue); font-size: 13px; margin: 8px 0 0; }
 .riepilogo .punti { display: flex; flex-direction: column; align-items: flex-start; }
-.modulo { font-weight: 700; color: var(--verde); font-size: 15px; }
-.totale { font-size: 44px; font-weight: 750; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.modulo { font-weight: 750; color: var(--verde); font-size: 15px; }
+.totale { font-size: 46px; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .sotto { color: var(--tenue); font-size: 13px; }
 .dati { display: flex; gap: 18px; margin-top: 14px; flex-wrap: wrap; }
 .dato { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--tenue); }
-.dato .grande { font-size: 22px; font-weight: 700; color: var(--testo); font-variant-numeric: tabular-nums; }
-.distribuzione { display: flex; gap: 8px; align-items: flex-end; height: 92px; margin-top: 14px; }
+.dato .grande { font-size: 22px; font-weight: 750; color: var(--testo); font-variant-numeric: tabular-nums; }
+.distribuzione { display: flex; gap: 8px; align-items: flex-end; height: 96px; margin-top: 16px; }
 .barra { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
   position: relative; padding-bottom: 18px; }
-.barra .riempi { width: 100%; background: var(--verde); opacity: .85; border-radius: 6px 6px 2px 2px; min-height: 2px; }
+.barra .riempi { width: 100%; background: linear-gradient(180deg, var(--testa2), var(--verde)); border-radius: 8px 8px 3px 3px; min-height: 2px; }
 .barra .val { font-size: 11px; color: var(--tenue); order: -1; }
-.barra .etichetta { position: absolute; bottom: 0; font-size: 12px; font-weight: 600; }
-.campo { background: repeating-linear-gradient(180deg, var(--campo1) 0 44px, var(--campo2) 44px 88px);
-  border-radius: 10px; padding: 12px 4px; display: flex; flex-direction: column; gap: 12px; }
-.linea { display: flex; justify-content: space-evenly; gap: 4px; }
-.pedina { flex: 1 1 0; max-width: 92px; min-width: 0; background: var(--pedina); color: var(--pedina-testo);
-  border-radius: 10px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.pedina .fv { font-weight: 750; font-size: 16px; font-variant-numeric: tabular-nums; }
-.pedina .nome { font-weight: 600; font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; }
+.barra .etichetta { position: absolute; bottom: 0; font-size: 12px; font-weight: 650; }
+
+/* Campo */
+.campo { position: relative; overflow: hidden; border-radius: 14px; padding: 16px 4px; display: flex; flex-direction: column; gap: 14px;
+  background:
+    linear-gradient(var(--riga-campo), var(--riga-campo)) center / 100% 2px no-repeat,
+    radial-gradient(circle at 50% 50%, transparent 0 42px, var(--riga-campo) 43px 45px, transparent 46px),
+    repeating-linear-gradient(180deg, var(--campo1) 0 46px, var(--campo2) 46px 92px); }
+.campo::before, .campo::after { content: ""; position: absolute; left: 22%; right: 22%; height: 46px; border: 2px solid var(--riga-campo); pointer-events: none; }
+.campo::before { top: -2px; border-radius: 0 0 6px 6px; }
+.campo::after { bottom: -2px; border-radius: 6px 6px 0 0; }
+.linea { display: flex; justify-content: space-evenly; gap: 5px; position: relative; z-index: 1; }
+button { font: inherit; color: inherit; }
+.pedina { flex: 1 1 0; max-width: 94px; min-width: 0; background: var(--pedina); color: var(--pedina-testo); border: 0;
+  border-radius: 12px; padding: 7px 4px 6px; display: flex; flex-direction: column; align-items: center; text-align: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,.18); border-top: 3px solid var(--ruolo, var(--verde)); cursor: pointer;
+  transition: transform .12s ease; -webkit-tap-highlight-color: transparent; }
+.pedina:active, .panchinaro:active, .riga-g:active { transform: scale(.96); }
+.pedina.r-P { --ruolo: var(--r-P); } .pedina.r-D { --ruolo: var(--r-D); } .pedina.r-C { --ruolo: var(--r-C); } .pedina.r-A { --ruolo: var(--r-A); }
+.pedina .fv { font-weight: 800; font-size: 18px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pedina .nome { font-weight: 650; font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; margin-top: 1px; }
 .pedina .avv { font-size: 10.5px; color: var(--tenue); line-height: 1.2; overflow-wrap: anywhere; }
-.pedina .sw { font-size: 10.5px; color: var(--verde); font-weight: 600; margin-top: 2px; }
-.tit { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 0 6px; margin-top: 3px; color: #fff; }
+.pedina .sw { font-size: 10.5px; color: var(--verde); font-weight: 650; margin-top: 2px; }
+.pedina .fv.atteso { color: var(--tenue); font-weight: 650; }
+.tit { font-size: 11px; font-weight: 750; border-radius: 999px; padding: 1px 7px; margin-top: 4px; color: #fff; white-space: nowrap; }
 .tit.sicuro { background: var(--sicuro); } .tit.incerto { background: var(--incerto); } .tit.rischio { background: var(--rischio); }
+.tit.voto { background: var(--pedina-testo); }
 @media (prefers-color-scheme: dark) { .tit { color: #111; } }
+.legenda { padding: 0 4px; }
 .legenda .tit { font-size: 10px; }
-ul.semplice { margin: 0; padding-left: 18px; } ul.semplice li { margin: 4px 0; }
-ol.panca { list-style: none; margin: 0; padding: 0; }
-ol.panca li, ul.alternative li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--linea); }
-ol.panca li:first-child, ul.alternative li:first-child { border-top: 0; }
-.ord { width: 20px; color: var(--tenue); font-variant-numeric: tabular-nums; }
-.panca .nome { flex: 1; font-weight: 600; }
-.piccolo { color: var(--tenue); font-size: 12px; }
-.panca .tit { margin: 0; }
+
+/* Panchina sotto il campo */
+.panca-campo { border-top: 1px solid var(--linea); margin-top: 12px; padding: 12px 4px 2px; }
+.panca-ruolo { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+.panca-ruolo + .panca-ruolo { border-top: 1px dashed var(--linea); }
+.ruolo-badge { flex: none; width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 13px; color: #fff; background: var(--verde); margin-top: 6px; }
+.ruolo-badge.r-P { background: var(--r-P); } .ruolo-badge.r-D { background: var(--r-D); }
+.ruolo-badge.r-C { background: var(--r-C); } .ruolo-badge.r-A { background: var(--r-A); }
+@media (prefers-color-scheme: dark) { .ruolo-badge { color: #111; } }
+.piccolo-badge { width: 22px; height: 22px; font-size: 11px; border-radius: 7px; margin-top: 0; }
+.panca-giocatori { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.panchinaro, .riga-g { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0;
+  padding: 7px 4px; border-radius: 10px; cursor: pointer; transition: transform .12s ease, background .12s;
+  -webkit-tap-highlight-color: transparent; }
+.panchinaro:hover, .riga-g:hover { background: var(--sfondo); }
+.panchinaro .ord { width: 16px; color: var(--tenue); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chi { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chi .nome { font-weight: 650; overflow-wrap: anywhere; }
+.valore { display: flex; flex-direction: column; align-items: flex-end; }
+.valore .fv { font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.pv { font-size: 11px; font-weight: 650; white-space: nowrap; }
+.pv.sicuro { color: var(--sicuro); } .pv.incerto { color: var(--incerto); } .pv.rischio { color: var(--rischio); } .pv.voto { color: var(--tenue); }
+.panca-campo h2 { font-size: 15px; margin: 0 0 2px; }
+.panca-campo .nota { margin-top: 6px; }
+
+ul.semplice { margin: 0; padding-left: 18px; } ul.semplice li { margin: 5px 0; }
 ul.alternative { list-style: none; margin: 0; padding: 0; }
-ul.alternative li { justify-content: space-between; }
-.diff { font-variant-numeric: tabular-nums; color: var(--tenue); white-space: nowrap; }
+ul.alternative li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--linea); }
+ul.alternative li:first-child { border-top: 0; }
+.ord { width: 20px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.piccolo { color: var(--tenue); font-size: 12px; }
+.diff { font-variant-numeric: tabular-nums; color: var(--tenue); white-space: nowrap; font-weight: 600; }
 details { border-top: 1px solid var(--linea); }
-summary { display: flex; align-items: center; gap: 8px; padding: 9px 0; cursor: pointer; list-style: none; }
+summary { display: flex; align-items: center; gap: 8px; padding: 10px 0; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary .nome { flex: 1; font-weight: 600; }
-.fvs { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2.5em; text-align: right; }
-.campo-segno { font-size: 10px; font-weight: 700; color: var(--verde); border: 1px solid var(--verde);
-  border-radius: 999px; padding: 0 5px; margin-left: 4px; vertical-align: 2px; }
-dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0 0 10px; font-size: 13px; }
-dt { color: var(--tenue); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-a { color: var(--verde); font-weight: 600; }
+.fvs { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2.4em; text-align: right; font-size: 16px; }
+.campo-segno { font-size: 10px; font-weight: 750; color: var(--verde); background: var(--verde-chiaro);
+  border-radius: 999px; padding: 1px 6px; margin-left: 4px; vertical-align: 2px; white-space: nowrap; }
+.lista-g .riga-g { border-top: 1px solid var(--linea); border-radius: 0; }
+.lista-g .riga-g:first-child { border-top: 0; }
+.riga-g .tit { margin: 0; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0 0 10px; font-size: 13.5px; }
+dt { color: var(--tenue); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+a { color: var(--verde); font-weight: 650; }
 .avvisi { border-left: 4px solid var(--incerto); }
 .partite summary { display: block; }
-.incontro { display: flex; flex-direction: column; gap: 5px; }
+.incontro { display: flex; flex-direction: column; gap: 6px; }
 .riga-incontro { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-.squadre { font-weight: 600; }
-.golatt { font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.barra1x2 { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--linea); }
+.squadre { font-weight: 650; }
+.golatt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.barra1x2 { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--linea); }
 .barra1x2 .u { background: var(--verde); } .barra1x2 .x { background: var(--pari); } .barra1x2 .d { background: var(--fuori); }
 .esiti { font-size: 12px; color: var(--tenue); font-variant-numeric: tabular-nums; }
 .miei { display: block; color: var(--testo); margin-top: 2px; }
 .miei b { font-weight: 650; }
 .dettaglio { padding: 2px 0 12px; }
 .dettaglio dl { margin-top: 6px; }
-table.confronto { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; font-variant-numeric: tabular-nums; }
-table.confronto caption { text-align: left; color: var(--tenue); font-size: 12px; font-weight: 600; padding-bottom: 4px; }
-table.confronto th { font-weight: 600; text-align: right; padding: 3px 0 3px 8px; overflow-wrap: anywhere; }
-table.confronto td { text-align: right; padding: 3px 0 3px 8px; border-top: 1px solid var(--linea); white-space: nowrap; }
+table.confronto { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; font-variant-numeric: tabular-nums; }
+table.confronto caption { text-align: left; color: var(--tenue); font-size: 12px; font-weight: 650; padding-bottom: 4px; }
+table.confronto th { font-weight: 650; text-align: right; padding: 3px 0 3px 8px; overflow-wrap: anywhere; }
+table.confronto td { text-align: right; padding: 4px 0 4px 8px; border-top: 1px solid var(--linea); white-space: nowrap; }
 table.confronto td:first-child { text-align: left; color: var(--tenue); padding-left: 0; white-space: normal; }
 .posto { color: var(--tenue); font-size: 11px; }
 ul.note { margin-top: 8px; font-size: 13px; }
-.pedina .fv.atteso { color: var(--tenue); font-weight: 600; }
-.tit.voto { background: var(--pedina-testo); }
 .andata .punti { display: flex; flex-direction: column; align-items: flex-start; margin-top: 6px; }
 details.posti { margin-top: 8px; }
-details.posti > summary { font-weight: 600; color: var(--verde); }
+details.posti > summary { font-weight: 650; color: var(--verde); }
 ul.posti { list-style: none; margin: 0 0 6px; padding: 0; }
 ul.posti li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--linea); }
 ul.posti li:first-child { border-top: 0; }
-.posti .ruolo { width: 16px; color: var(--tenue); font-weight: 700; font-size: 12px; }
-.posti .chi { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.posti .ruolo { width: 16px; color: var(--tenue); font-weight: 750; font-size: 12px; }
 .posti .chi b { font-weight: 600; overflow-wrap: anywhere; }
 .posti .attesa .chi b, .posti .attesa .fvs { color: var(--tenue); }
 table.storico th { overflow-wrap: normal; white-space: nowrap; }
-table.storico tr.media td { font-weight: 700; }
+table.storico tr.media td { font-weight: 750; }
 details.affidabilita { margin-top: 10px; }
-details.affidabilita > summary { font-weight: 600; color: var(--verde); }
+details.affidabilita > summary { font-weight: 650; color: var(--verde); }
 details.affidabilita th { white-space: nowrap; }
+
+/* Scheda del giocatore */
+dialog.foglio { padding: 0; border: 0; background: transparent; color: var(--testo); max-width: 560px; width: 100%;
+  max-height: 100%; margin: auto auto 0; }
+dialog.foglio::backdrop { background: rgba(5,15,9,.55); }
+.foglio-dentro { background: var(--scheda); border-radius: 22px 22px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
+  max-height: 88vh; overflow-y: auto; box-shadow: 0 -8px 30px rgba(0,0,0,.25); animation: sale .22s ease-out; }
+.foglio-dentro::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--linea); margin: 0 auto 12px; }
+@keyframes sale { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (min-width: 600px) { dialog.foglio { margin: auto; } .foglio-dentro { border-radius: 22px; } }
+.foglio-testa { display: flex; gap: 12px; align-items: flex-start; }
+.foglio-testa .ruolo-badge { width: 40px; height: 40px; border-radius: 12px; font-size: 18px; margin-top: 2px; }
+.foglio-titolo { flex: 1; min-width: 0; }
+.foglio-titolo h2 { font-size: 22px; margin: 0; overflow-wrap: anywhere; }
+.foglio-titolo .piccolo { margin: 2px 0 0; }
+.chiudi { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--sfondo); color: var(--tenue);
+  font-size: 15px; cursor: pointer; }
+.dove { margin: 12px 0 0; font-size: 13.5px; font-weight: 650; color: var(--verde); background: var(--verde-chiaro);
+  border-radius: 10px; padding: 7px 10px; }
+.oggi { margin-top: 8px; font-size: 13.5px; background: var(--iniziata); border-radius: 10px; padding: 7px 10px; }
+.cifre { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.cifra { background: var(--sfondo); border-radius: 12px; padding: 9px 4px; display: flex; flex-direction: column; align-items: center;
+  text-align: center; font-size: 11px; color: var(--tenue); line-height: 1.2; }
+.cifra .grande { font-size: 20px; font-weight: 800; color: var(--testo); font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+.probs { display: flex; flex-direction: column; gap: 7px; margin: 4px 0 12px; }
+.prob { display: grid; grid-template-columns: 96px 1fr 42px; align-items: center; gap: 10px; font-size: 13.5px; }
+.prob .et { color: var(--tenue); }
+.prob .traccia { height: 8px; border-radius: 4px; background: var(--linea); overflow: hidden; }
+.prob .traccia i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--testa2), var(--verde)); }
+.prob .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .foglio-dentro { animation: none; } .pedina, .panchinaro, .riga-g { transition: none; } }
 """

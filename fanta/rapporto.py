@@ -68,6 +68,15 @@ class Giocatore:
     stato: str
     nome_sos: str | None
     nome_fotmob: str | None
+    # Quando prende voto (per la scheda del giocatore sulla pagina).
+    p_gol_se_gioca: float | None = None
+    p_assist_se_gioca: float | None = None
+    p_giallo_se_gioca: float | None = None
+    p_rosso_se_gioca: float | None = None
+    p_porta_inviolata_se_gioca: float | None = None
+    fv_basso: float | None = None  # 8 volte su 10 il fantavoto, se gioca, sta tra fv_basso e fv_alto
+    fv_alto: float | None = None
+    minuti_da_titolare: float | None = None  # minuti previsti quando parte titolare
 
     @property
     def partita(self) -> str:
@@ -305,9 +314,18 @@ def crea(
     se_gioca = np.where(presenze > 0, mondo.fantavoto.sum(axis=1) / np.maximum(presenze, 1), 0.0)
     voto_se_gioca = np.where(presenze > 0, mondo.voto.sum(axis=1) / np.maximum(presenze, 1), 0.0)
 
+    def se_gioca_p(evento, i: int) -> float | None:
+        if evento is None or presenze[i] == 0:
+            return None
+        return float((evento[i] & mondo.ha_voto[i]).sum() / presenze[i])
+
+    segna = None if mondo.gol is None else mondo.gol > 0
+    serve = None if mondo.assist is None else mondo.assist > 0
     giocatori = []
     for i, x in enumerate(modello.giocatori):
         portiere = x.rosa.ruolo == "P"
+        fv_gioca = mondo.fantavoto[i][mondo.ha_voto[i]]
+        basso_g, alto_g = (np.percentile(fv_gioca, [10, 90]) if fv_gioca.size else (None, None))
         p = x.partita
         giocatori.append(
             Giocatore(
@@ -336,6 +354,14 @@ def crea(
                 stato=x.stato_sos,
                 nome_sos=x.nome_sos,
                 nome_fotmob=x.nome_fotmob,
+                p_gol_se_gioca=None if portiere else se_gioca_p(segna, i),
+                p_assist_se_gioca=None if portiere else se_gioca_p(serve, i),
+                p_giallo_se_gioca=se_gioca_p(mondo.giallo, i),
+                p_rosso_se_gioca=se_gioca_p(mondo.rosso, i),
+                p_porta_inviolata_se_gioca=se_gioca_p(mondo.porta_inviolata, i) if portiere else None,
+                fv_basso=None if basso_g is None else float(basso_g),
+                fv_alto=None if alto_g is None else float(alto_g),
+                minuti_da_titolare=float(x.minuti_da_titolare),
             )
         )
 

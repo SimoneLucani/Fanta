@@ -88,10 +88,11 @@ def _campo(r: Rapporto) -> str:
                 valore = '<span class="fv">–</span>'
                 sotto = f'<span class="tit rischio">{"senza voto" if e.stato == "senza voto" else "non ha giocato"}</span>'
             else:
-                valore = f'<span class="fv{" atteso" if esiti else ""}">{_num(g.fv_atteso)}</span>'
+                valore = f'<span class="fv{" atteso" if esiti else ""}">{_num(g.fv_se_gioca)}</span>'
                 sotto = f'<span class="tit {_classe_titolare(g.p_titolare)}">{_pct(g.p_titolare)}</span>'
+            dubbio = " dubbio" if e is None and g.p_titolare < 0.5 else ""
             celle.append(
-                f'<button type="button" class="pedina r-{ruolo}" data-g="{i}" aria-label="Scheda di {_e(g.nome)}">{valore}'
+                f'<button type="button" class="pedina r-{ruolo}{dubbio}" data-g="{i}" aria-label="Scheda di {_e(g.nome)}">{valore}'
                 f'<span class="nome">{_e(g.nome)}</span>'
                 f'<span class="avv">{_e(_partita_breve(g))}</span>'
                 f"{sotto}{switch}</button>"
@@ -293,22 +294,24 @@ def _leghe(r: Rapporto) -> str:
 
 
 def _panchina(r: Rapporto) -> str:
-    """Tutta la panchina sotto il campo, ruolo per ruolo in ordine di ingresso, con il fantavoto atteso."""
+    """Tutta la panchina sotto il campo, ruolo per ruolo in ordine di ingresso, con il fantavoto previsto se gioca."""
     esiti = _esiti(r)
 
     def voce(n: int, i: int) -> str:
         g = r.g(i)
         e = esiti.get(g.nome)
+        lontano = ""
         if e is not None and e.a_voto:
             valore, sotto = _fv(e.fantavoto), f"voto {_fv(e.voto)}"
             classe = "voto"
         elif e is not None and e.stato in ("non ha giocato", "senza voto"):
             valore, sotto, classe = "–", e.stato, "rischio"
         else:
-            valore, sotto = _num(g.fv_atteso), f"{_pct(g.p_voto)} a voto"
+            valore, sotto = _num(g.fv_se_gioca), f"{_pct(g.p_voto)} a voto"
             classe = _classe_titolare(g.p_voto)
+            lontano = " lontano" if g.p_voto < 0.3 else ""
         return (
-            f'<button type="button" class="panchinaro" data-g="{i}" aria-label="Scheda di {_e(g.nome)}">'
+            f'<button type="button" class="panchinaro{lontano}" data-g="{i}" aria-label="Scheda di {_e(g.nome)}">'
             f'<span class="ord">{n}</span><span class="chi"><span class="nome">{_e(g.nome)}</span>'
             f'<span class="piccolo">{_e(_partita_breve(g))}</span></span>'
             f'<span class="valore"><span class="fv">{valore}</span><span class="pv {classe}">{_e(sotto)}</span></span></button>'
@@ -320,13 +323,17 @@ def _panchina(r: Rapporto) -> str:
         for ruolo in RUOLI
     )
     nota = (
-        "In ordine di ingresso, ruolo per ruolo: entra il primo che ha preso voto. A destra il fantavoto vero di chi ha "
-        "già giocato o, per gli altri, quello atteso (0 quando non gioca) e la probabilità che prenda voto."
+        "Entra il primo del ruolo che ha preso voto. A destra il fantavoto vero di chi ha già giocato o, per gli altri, "
+        "quello previsto se gioca e la probabilità che prenda voto."
         if esiti else
-        "In ordine di ingresso, ruolo per ruolo: entra il primo che ha preso voto. A destra il fantavoto atteso "
-        "(0 quando non gioca) e la probabilità che prenda voto."
+        "Entra il primo del ruolo che ha preso voto. A destra il fantavoto previsto se gioca e la probabilità che "
+        "prenda voto; sbiaditi quelli che giocano poco probabilmente."
     )
-    return f'<div class="panca-campo"><h2>Panchina</h2>{gruppi}<p class="nota">{nota}</p></div>'
+    return (
+        '<div class="panca-campo"><div class="panca-testa"><h2>Panchina</h2>'
+        '<span class="piccolo">in ordine di ingresso</span></div>'
+        f'{gruppi}<p class="nota">{nota}</p></div>'
+    )
 
 
 def _barra(etichetta: str, p: float | None) -> str:
@@ -364,13 +371,14 @@ def _scheda_giocatore(r: Rapporto, g: Giocatore, esiti: dict[str, EsitoGiocatore
         testo = (f"fantavoto <b>{_fv(e.fantavoto)}</b> (voto {_fv(e.voto)}" + "".join(f", {_e(x)}" for x in e.eventi) + ")"
                  if e.a_voto else _e(e.stato))
         oggi = f'<div class="oggi">Questa giornata: {testo}</div>'
-    cifre = "".join(
-        f'<div class="cifra"><span class="grande">{v}</span><span>{_e(k)}</span></div>'
-        for k, v in (
-            ("fantavoto atteso", _num(g.fv_atteso)),
-            ("fantavoto se gioca", _num(g.fv_se_gioca)),
-            ("titolare", _pct(g.p_titolare)),
-            ("prende voto", _pct(g.p_voto)),
+    forbice = (f"8 volte su 10 tra {_fv(g.fv_basso)} e {_fv(g.fv_alto)}"
+               if g.fv_basso is not None and g.fv_alto is not None else "")
+    cifre = (
+        f'<div class="cifra principale"><span class="grande">{_num(g.fv_se_gioca)}</span>'
+        f'<span>fantavoto previsto se gioca</span>{f"<small>{forbice}</small>" if forbice else ""}</div>'
+        + "".join(
+            f'<div class="cifra"><span class="grande {_classe_titolare(p)}">{_pct(p)}</span><span>{_e(k)}</span></div>'
+            for k, p in (("parte titolare", g.p_titolare), ("prende voto", g.p_voto))
         )
     )
     if portiere:
@@ -379,8 +387,6 @@ def _scheda_giocatore(r: Rapporto, g: Giocatore, esiti: dict[str, EsitoGiocatore
         barre = _barra("Gol", g.p_gol_se_gioca) + _barra("Assist", g.p_assist_se_gioca)
     barre += _barra("Ammonizione", g.p_giallo_se_gioca) + _barra("Espulsione", g.p_rosso_se_gioca)
     se_gioca = [("Voto in pagella", _num(g.voto_se_gioca, 2))]
-    if g.fv_basso is not None and g.fv_alto is not None:
-        se_gioca.append(("Fantavoto, 8 volte su 10", f"tra {_fv(g.fv_basso)} e {_fv(g.fv_alto)}"))
     if g.minuti_da_titolare:
         se_gioca.append(("Minuti previsti da titolare", f"{g.minuti_da_titolare:.0f}'"))
     fonti = [("Stato su SOS Fanta", g.stato or "–")]
@@ -390,6 +396,7 @@ def _scheda_giocatore(r: Rapporto, g: Giocatore, esiti: dict[str, EsitoGiocatore
         ("Media Voto / Fanta Media Leghe", f"{_num(g.media_voto, 2)} / {_num(g.fanta_media, 2)}"
          + (f" ({g.partite_a_voto} partite)" if g.partite_a_voto else "")),
         ("Medie da", g.fonte_medie or "–"),
+        ("Fantavoto medio, con 0 se non gioca", _num(g.fv_atteso, 2)),
     ]
     if g.nome_fotmob and g.nome_fotmob != g.nome:
         fonti.append(("Nome su FotMob", g.nome_fotmob))
@@ -409,8 +416,9 @@ def _scheda_giocatore(r: Rapporto, g: Giocatore, esiti: dict[str, EsitoGiocatore
   <dl>{dl(se_gioca)}</dl>
   <h3>Da dove vengono i numeri</h3>
   <dl>{dl(fonti)}</dl>
-  <p class="nota">Fantavoto atteso: media su tutte le simulazioni, con 0 quando non prende voto. Le probabilità
-  «se prende voto» contano solo le simulazioni in cui gioca.</p>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
 </div>
 </dialog>"""
 
@@ -546,20 +554,20 @@ def _rosa(r: Rapporto) -> str:
     gruppi = []
     for ruolo in RUOLI:
         voci = "".join(
-            f'<button type="button" class="riga-g" data-g="{g.indice}">'
+            f'<button type="button" class="riga-g{" lontano" if g.p_voto < 0.3 else ""}" data-g="{g.indice}">'
             f'<span class="ruolo-badge piccolo-badge r-{ruolo}">{ruolo}</span>'
             f'<span class="chi"><span class="nome">{_e(g.nome)}'
             f'{" <span class=campo-segno>in campo</span>" if g.indice in in_campo else ""}</span>'
             f'<span class="piccolo">{_e(g.squadra)} · {_e(_partita_breve(g))}</span></span>'
             f'<span class="tit {_classe_titolare(g.p_titolare)}">{_pct(g.p_titolare)}</span>'
-            f'<span class="fvs">{_num(g.fv_atteso)}</span></button>'
-            for g in sorted((g for g in r.giocatori if g.ruolo == ruolo), key=lambda g: -g.fv_atteso)
+            f'<span class="fvs">{_num(g.fv_se_gioca)}</span></button>'
+            for g in sorted((g for g in r.giocatori if g.ruolo == ruolo), key=lambda g: (g.p_voto < 0.3, -g.fv_se_gioca))
         )
         gruppi.append(f"<h3>{NOMI_RUOLI[ruolo]}</h3><div class=\"lista-g\">{voci}</div>")
     return (
         '<section class="scheda rosa"><h2>Tutta la rosa</h2>'
-        '<p class="nota">Probabilità di partire titolare e fantavoto atteso (0 quando non gioca). '
-        "Tocca un giocatore per la sua scheda.</p>"
+        '<p class="nota">Probabilità di partire titolare e fantavoto previsto se gioca; in fondo e sbiaditi quelli '
+        "che giocano poco probabilmente. Tocca un giocatore per la sua scheda.</p>"
         f'{"".join(gruppi)}</section>'
     )
 
@@ -579,10 +587,18 @@ def _stato(r: Rapporto) -> str:
         )
     if r.giornata_iniziata:
         return f'<div class="stato iniziata">La giornata è iniziata ({_e(r.inizio_giornata)}). Il consiglio per la prossima arriva quando SOS Fanta pubblica le nuove probabili formazioni.</div>'
-    if r.inizio_giornata:
-        conto = f' <span class="mancano" data-quando="{_e(r.inizio_iso)}"></span>' if r.inizio_iso else ""
-        return f'<div class="stato">Consegna la formazione prima di <b>{_e(r.inizio_giornata)}</b>{conto}</div>'
     return ""
+
+
+def _consegna(r: Rapporto) -> str:
+    """Entro quando inserire la formazione, in alto: solo prima della giornata."""
+    if r.giornata_iniziata or r.bloccata or r.ricalcolata or not r.inizio_giornata:
+        return ""
+    conto = f'<span class="mancano" data-quando="{_e(r.inizio_iso)}"></span>' if r.inizio_iso else ""
+    return (
+        '<p class="consegna"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0 '
+        f'M12 8v4l2.5 2.5"/></svg><span>Consegna entro <b>{_e(r.inizio_giornata)}</b>{conto}</span></p>'
+    )
 
 
 def _perdita(v) -> str:
@@ -603,7 +619,10 @@ def _versioni(r: Rapporto) -> str:
     if not r.versioni:
         if not r.invariato_dal:
             return ""
-        return f'<p class="invariata">Formazione invariata dal {_e(r.invariato_dal)}: se l\'hai inserita dopo, sei a posto.</p>'
+        return (
+            '<p class="invariata"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+            f'<span>Formazione invariata dal {_e(r.invariato_dal)}: se l\'hai inserita dopo, sei a posto.</span></p>'
+        )
     v, altre = r.versioni[0], r.versioni[1:]
     elenco = ""
     if altre:
@@ -653,13 +672,15 @@ def _allarmi(r: Rapporto, repo: str | None) -> str:
 
 def _testata(r: Rapporto) -> str:
     x = r.storico[0].resoconto if r.bloccata and r.storico else None
+    dato = lambda v, k, c="": f'<div class="t-dato{c}"><b>{v}</b><span>{k}</span></div>'  # noqa: E731
+    celle = [dato(_e(r.modulo), "modulo", " modulo-t")]
     if x is not None:
-        punti = f"<b>{_fv(x.punti)}</b> {'punti' if x.completo else 'punti finora'}"
-    elif r.bloccata:
-        punti = f"<b>{_num(r.punteggio)}</b> punti previsti"
+        celle.append(dato(_fv(x.punti), "punti" if x.completo else "punti finora"))
+        celle.append(dato(_num(r.punteggio), "previsti"))
     else:
-        punti = f"<b>{_num(r.punteggio)}</b> punti attesi"
-    return f'<div class="testata"><span class="modulo">{_e(r.modulo)}</span><span>{punti}</span></div>'
+        celle.append(dato(_num(r.gol_fanta_attesi, 1), "gol fanta attesi"))
+        celle.append(dato(_num(r.punteggio), "punti previsti" if r.bloccata else "punti attesi", " punti-t"))
+    return f'<div class="testata">{"".join(celle)}</div>'
 
 
 def _legenda(r: Rapporto) -> str:
@@ -667,12 +688,12 @@ def _legenda(r: Rapporto) -> str:
             '<span class="tit rischio">a rischio</span>)')
     if _esiti(r):
         return (
-            '<p class="nota legenda">Numero in alto: fantavoto vero; in grigio quello atteso per chi deve ancora giocare. '
+            '<p class="nota legenda">Numero in alto: fantavoto vero; in grigio quello previsto se gioca per chi deve ancora giocare. '
             f"In basso: voto in pagella o, per chi deve ancora giocare, probabilità di partire titolare {chip}. "
             "Tocca un giocatore per la sua scheda.</p>"
         )
-    return (f'<p class="nota legenda">Numero in alto: fantavoto atteso. In basso: probabilità di partire titolare {chip}. '
-            "Tocca un giocatore per la sua scheda.</p>")
+    return (f'<p class="nota legenda">Numero in alto: fantavoto previsto se gioca. In basso: probabilità di partire '
+            f"titolare {chip}. Tocca un giocatore per la sua scheda.</p>")
 
 
 ICONE = {
@@ -768,6 +789,7 @@ delle partite tarato e verificato sulle partite delle stagioni passate.</p></sec
     </div>
     <h1>Formazione consigliata</h1>
     <p class="periodo">{periodo}</p>
+    {_consegna(r)}
     <p class="aggiornato">Aggiornato {_e(r.creato)}</p>
   </div>
 </header>
@@ -815,7 +837,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
     var adesso = Date.now();
     document.querySelectorAll(".mancano[data-quando]").forEach(function (el) {
       var quando = Date.parse(el.dataset.quando);
-      el.textContent = quando > adesso ? "(" + tra(quando - adesso) + ")" : "";
+      el.textContent = quando > adesso ? " · " + tra(quando - adesso) : "";
     });
     var a = document.querySelector(".allarmi");
     if (!a) return;
@@ -967,6 +989,12 @@ h1 { font-size: 26px; line-height: 1.15; margin: 0; letter-spacing: -.01em; }
 h2 { font-size: 17px; margin: 0 0 8px; letter-spacing: -.005em; }
 h3 { font-size: 12px; margin: 16px 0 6px; color: var(--tenue); text-transform: uppercase; letter-spacing: .06em; }
 header .periodo, header .aggiornato { margin: 4px 0 0; color: rgba(255,255,255,.78); font-size: 13px; }
+header .aggiornato { font-size: 12px; color: rgba(255,255,255,.62); }
+.consegna { display: inline-flex; align-items: center; gap: 7px; margin: 12px 0 2px; padding: 6px 12px 6px 9px;
+  border-radius: 999px; background: rgba(255,255,255,.16); font-size: 13.5px; color: #fff; }
+.consegna b { font-weight: 750; }
+.consegna svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.consegna .mancano { color: #fff; opacity: .85; }
 main { padding: 0 12px 40px; max-width: 640px; margin: -28px auto 0; position: relative; }
 .js main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .js .vista:not(.attiva) { display: none; }
@@ -1010,15 +1038,20 @@ ol.passi p { margin: 0; }
 .avviso-copia.visibile { opacity: 1; transform: translate(-50%, 0); }
 .scheda { background: var(--scheda); border-radius: 18px; padding: 16px; margin: 12px 0; box-shadow: var(--ombra); }
 .scheda.pulita { padding: 10px; }
-.testata { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 6px 10px; font-size: 14px; color: var(--tenue); }
-.testata b { color: var(--testo); font-size: 22px; font-variant-numeric: tabular-nums; }
-.testata .modulo { font-size: 24px; letter-spacing: -.01em; }
+.testata { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; padding: 4px 8px 12px; }
+.t-dato { display: flex; flex-direction: column; align-items: center; font-size: 11.5px; color: var(--tenue); line-height: 1.2; }
+.t-dato b { color: var(--testo); font-size: 22px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.t-dato:first-child { align-items: flex-start; } .t-dato:last-child { align-items: flex-end; }
+.t-dato.modulo-t b { color: var(--verde); }
+.t-dato.punti-t b { font-size: 28px; }
 .stato { background: var(--stato); border-radius: 14px; padding: 11px 14px; margin: 10px 0; font-size: 14px; box-shadow: var(--ombra); }
 main > .stato:first-child, main > .allarmi + .stato { margin-top: 0; }
 .stato.iniziata { background: var(--iniziata); }
 .stato.allarme { background: var(--iniziata); border-left: 4px solid var(--rischio); }
 .mancano { color: var(--tenue); white-space: nowrap; }
-.invariata { color: var(--tenue); font-size: 13px; margin: 4px 6px 8px; }
+.invariata { display: flex; gap: 8px; align-items: flex-start; background: var(--scheda); color: var(--tenue); font-size: 13px;
+  border-radius: 14px; padding: 9px 12px; margin: 0 0 10px; box-shadow: var(--ombra); }
+.invariata svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--sicuro); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .cambi { background: var(--scheda); border-left: 4px solid var(--pari); border-radius: 14px; padding: 11px 14px;
   margin: 10px 0; font-size: 14px; box-shadow: var(--ombra); }
 .cambi.forte { background: var(--iniziata); border-left-color: var(--incerto); }
@@ -1057,7 +1090,9 @@ button { font: inherit; color: inherit; }
   transition: transform .12s ease; -webkit-tap-highlight-color: transparent; }
 .pedina:active, .panchinaro:active, .riga-g:active { transform: scale(.96); }
 .pedina.r-P { --ruolo: var(--r-P); } .pedina.r-D { --ruolo: var(--r-D); } .pedina.r-C { --ruolo: var(--r-C); } .pedina.r-A { --ruolo: var(--r-A); }
-.pedina .fv { font-weight: 800; font-size: 18px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pedina .fv { font-weight: 800; font-size: 20px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.pedina.dubbio { outline: 2px dashed color-mix(in srgb, var(--rischio) 70%, transparent); outline-offset: -3px; }
+.lontano { opacity: .55; }
 .pedina .nome { font-weight: 650; font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; margin-top: 1px; }
 .pedina .avv { font-size: 10.5px; color: var(--tenue); line-height: 1.2; overflow-wrap: anywhere; }
 .pedina .sw { font-size: 10.5px; color: var(--verde); font-weight: 650; margin-top: 2px; }
@@ -1091,7 +1126,8 @@ button { font: inherit; color: inherit; }
 .valore .fv { font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .pv { font-size: 11px; font-weight: 650; white-space: nowrap; }
 .pv.sicuro { color: var(--sicuro); } .pv.incerto { color: var(--incerto); } .pv.rischio { color: var(--rischio); } .pv.voto { color: var(--tenue); }
-.panca-campo h2 { font-size: 15px; margin: 0 0 2px; }
+.panca-campo h2 { font-size: 15px; margin: 0; }
+.panca-testa { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 2px; }
 .panca-campo .nota { margin-top: 6px; }
 
 ul.semplice { margin: 0; padding-left: 18px; } ul.semplice li { margin: 5px 0; }
@@ -1171,7 +1207,11 @@ dialog.foglio::backdrop { background: rgba(5,15,9,.55); }
 .dove { margin: 12px 0 0; font-size: 13.5px; font-weight: 650; color: var(--verde); background: var(--verde-chiaro);
   border-radius: 10px; padding: 7px 10px; }
 .oggi { margin-top: 8px; font-size: 13.5px; background: var(--iniziata); border-radius: 10px; padding: 7px 10px; }
-.cifre { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.cifre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.cifra.principale { grid-column: 1 / -1; padding: 12px 8px; font-size: 13px; }
+.cifra.principale .grande { font-size: 40px; line-height: 1; letter-spacing: -.02em; margin-bottom: 4px; }
+.cifra small { font-size: 12px; margin-top: 3px; }
+.cifra .grande.sicuro { color: var(--sicuro); } .cifra .grande.incerto { color: var(--incerto); } .cifra .grande.rischio { color: var(--rischio); }
 .cifra { background: var(--sfondo); border-radius: 12px; padding: 9px 4px; display: flex; flex-direction: column; align-items: center;
   text-align: center; font-size: 11px; color: var(--tenue); line-height: 1.2; }
 .cifra .grande { font-size: 20px; font-weight: 800; color: var(--testo); font-variant-numeric: tabular-nums; margin-bottom: 2px; }

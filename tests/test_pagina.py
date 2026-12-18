@@ -245,3 +245,19 @@ def test_schede_e_formazione_da_copiare(tmp_path):
     b = _con_storico(_giornata(), bloccata=True)
     scrivi(b, tmp_path)
     assert "<h2>Da inserire su Leghe</h2>" not in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_campo_e_panchina_mostrano_il_fantavoto_se_gioca():
+    """Il numero grande è il fantavoto previsto se gioca, non la media con 0 quando non gioca."""
+    import re
+
+    from fanta.pagina import _campo, _num, _panchina
+
+    r = _giornata()
+    for html, indici in ((_campo(r), [i for v in r.titolari.values() for i in v]),
+                         (_panchina(r), [i for v in r.panchina.values() for i in v])):
+        for i in indici:
+            g = r.g(i)
+            m = re.search(rf'data-g="{i}"[^>]*>.*?<span class="fv[^"]*">([^<]+)</span>', html)
+            assert m and m.group(1) == _num(g.fv_se_gioca), g.nome
+    assert "0 quando non gioca" not in _panchina(r)

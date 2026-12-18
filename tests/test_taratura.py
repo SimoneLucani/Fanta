@@ -60,3 +60,31 @@ def test_rating_medio_del_ruolo_da_la_media_del_ruolo(ruolo):
 def test_rating_alto_alza_il_voto_di_partenza(ruolo):
     voto = _voto_di_partenza(ruolo, 6.9 + SCARTO_RATING[ruolo] + 0.5)
     assert voto == pytest.approx(min(6.6, MEDIA_VOTO_RUOLO[ruolo] + PESO_RATING[ruolo] * 0.5), abs=0.01)
+
+
+def test_bonus_tarato():
+    t = TARATURA
+    assert 0.25 < t.media_gol_90["A"] < 0.45 and t.media_gol_90["D"] < t.media_gol_90["C"] < t.media_gol_90["A"]
+    assert 0.03 < t.media_assist_90["D"] < t.media_assist_90["A"] < 0.2
+    assert 0.5 <= t.peso_xg <= 1 and 0.5 <= t.peso_xa <= 1
+    assert t.peso_stagione_precedente > 0 and t.partite_peso_bonus > 12
+
+
+def _tassi(precedente=None, minuti=360.0):
+    stats = StatsStagione([StatGiocatore("Mario Rossi", "Inter", id=7, minuti=minuti, presenze=4, xg=0.4, gol=0.0,
+                                         xa=0.2, assist=0.0)])
+    par = ParametriGiocatore(rosa=GiocatoreRosa("Rossi", "A", "Inter"))
+    _applica_stats(par, stats, chiave_squadra("Inter"), 6.9, precedente)
+    return par
+
+
+def test_stagione_precedente_nei_gol_attesi():
+    # Con pochi minuti quest'anno, i numeri della stagione precedente spostano la stima più della media di ruolo.
+    senza = _tassi()
+    buona = _tassi({7: dict(minuti=2700.0, gol=18.0, xg=16.0, assist=4.0, xa=5.0)})
+    scarsa = _tassi({7: dict(minuti=2700.0, gol=1.0, xg=2.0, assist=0.0, xa=1.0)})
+    assert scarsa.gol_90 < senza.gol_90 < buona.gol_90
+    assert buona.gol_90 > 0.4 and buona.minuti_stagione_precedente == 2700.0
+    assert scarsa.assist_90 < senza.assist_90 < buona.assist_90
+    # Un altro giocatore (altro id) non conta.
+    assert _tassi({8: dict(minuti=2700.0, gol=18.0, xg=16.0, assist=4.0, xa=5.0)}).gol_90 == senza.gol_90

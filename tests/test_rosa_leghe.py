@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from fanta.config import GiocatoreRosa, data_export, leggi_regole, leggi_rosa
-from fanta.modello import ParametriGiocatore, _applica_leghe
+from fanta.modello import PARTITE_PESO_BONUS, ParametriGiocatore, _applica_leghe
 
 DATI = Path(__file__).parent / "dati"
 REGOLE = leggi_regole(Path(__file__).parent.parent / "lega.json")
@@ -57,12 +57,15 @@ def test_portiere_solo_voto():
     assert (par.gol_90, par.assist_90) == (0.4, 0.1)
 
 
-def test_bonus_meta_leghe_meta_occasioni_con_12_partite():
+def test_bonus_tra_leghe_e_occasioni():
+    # Il bonus di Leghe (1,0) pesa n / (n + PARTITE_PESO_BONUS), quello dalle occasioni il resto.
     par = _parametri(media_voto=6.0, fanta_media=7.0, partite_a_voto=12)
     occasioni = 3 * par.gol_90 + 1 * par.assist_90 - 0.5 * par.gialli_90  # 1.25 - 0.05 = 1.2
     _applica_leghe(par, REGOLE)
     bonus = 3 * par.gol_90 + 1 * par.assist_90 - 0.5 * par.gialli_90
-    assert bonus == pytest.approx((1.0 + occasioni) / 2, abs=0.01)
+    atteso = (1.0 * 12 + occasioni * PARTITE_PESO_BONUS) / (12 + PARTITE_PESO_BONUS)
+    assert bonus == pytest.approx(atteso, abs=0.01)
+    assert PARTITE_PESO_BONUS > 12  # tarato: la Fanta Media, che conta i gol già fatti, aggiunge poco alle occasioni
 
 
 def test_media_voto_avvicinata_al_voto_di_partenza():

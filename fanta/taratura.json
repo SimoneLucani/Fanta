@@ -369,5 +369,47 @@
       "subentrati_a_voto": 8782,
       "subentrati_con_ritmo": 6310
     }
+  },
+  "bonus": {
+    "_nota": "Gol e assist attesi a 90 minuti: medie di ruolo, peso di xG/xA rispetto a gol/assist reali, peso della stagione precedente (frazione dei suoi minuti) e partite di peso dei numeri del programma rispetto alla Fanta Media. Pesi scelti sulle prime stagioni, verifica sulle ultime (log-verosimiglianza a presenza: più alta è meglio).",
+    "media_90": {
+      "gol": {
+        "D": 0.0467,
+        "C": 0.1215,
+        "A": 0.3388
+      },
+      "assist": {
+        "D": 0.0522,
+        "C": 0.0995,
+        "A": 0.1268
+      }
+    },
+    "peso_xg": 0.9,
+    "peso_xa": 0.9,
+    "peso_stagione_precedente": 1.0,
+    "partite_peso_bonus": 100.0,
+    "presenze": 39705,
+    "verifica": {
+      "stagioni": [
+        "2023-24",
+        "2024-25"
+      ],
+      "presenze": 17657,
+      "prima": {
+        "gol": -0.26956,
+        "assist": -0.21374,
+        "errore_bonus": 0.85943
+      },
+      "dopo": {
+        "gol": -0.26264,
+        "assist": -0.20762,
+        "errore_bonus": 0.83057
+      },
+      "solo_media_ruolo": {
+        "gol": -0.27105,
+        "assist": -0.21428,
+        "errore_bonus": 0.85501
+      }
+    }
   }
 }

@@ -12,11 +12,11 @@ from fanta import affidabilita as af
 from fanta import resoconto as rs
 from fanta.config import RUOLI, Regole, data_export, leggi_regole, leggi_rosa, trova_rosa
 from fanta.fonti.fotmob import scarica_stats
-from fanta.fonti.quote import DOVE_CHIAVE, ErroreQuote, crediti_rimasti, scarica_quote, verifica_chiave
+from fanta.fonti.quote import DOVE_CHIAVE, ErroreQuote, crediti_rimasti, registra_al_blocco, scarica_quote, verifica_chiave
 from fanta.fonti.sosfanta import DUBBIO, INDISPONIBILE, Partita, scarica_probabili
 from fanta.fonti.voti import scarica_voti
 from fanta.taratura import TARATURA
-from fanta.modello import P_TITOLARE_IN_DUBBIO, costruisci
+from fanta.modello import P_TITOLARE_IN_DUBBIO, _trova_quote, costruisci
 from fanta.nomi import chiave_squadra
 from fanta.ottimizzatore import SOGLIA_EQUIVALENTE, Ottimizzatore, Risultato
 from fanta.punteggio import calcola
@@ -501,6 +501,12 @@ def main(argv: list[str] | None = None) -> int:
         if consiglio is not None:
             rs.registra(storico, consiglio)
             af.registra_probabili(affidabilita, consiglio.chiave, probabili)
+            della_giornata = [t[0] for t in (_trova_quote(quote or [], p) for p in probabili.partite) if t]
+            if della_giornata:
+                try:
+                    registra_al_blocco(consiglio.chiave, della_giornata, adesso)
+                except OSError as e:
+                    rapporto.avvisi.append(f"Non riesco a salvare le quote della giornata ({e}).")
             rapporto.versioni = confronta_versioni(consiglio, modello, mondo, regole, risultato.formazione)
             rapporto.invariato_dal = ora(datetime.fromisoformat(consiglio.invariato_dal))
         if args.prossimo_giro and rapporto.inizio_iso:

@@ -120,11 +120,13 @@ Come vengono usate:
 - i gol attesi delle squadre pesano per l'80% le quote e per il 20% il modello tattico delle partite (vedi sotto): sulle stagioni passate questa miscela prevede come le sole quote o un po' meglio;
 - gol e assist dei giocatori pesano per il 75% le quote e per il 25% il modello (xG, xA e fantamedia di Leghe), così un giocatore che i bookmaker non quotano bene non viene stravolto.
 
+Il 75% è scelto a mano: non ci sono quote storiche dei marcatori per verificarlo. Per questo, a ogni giro prima della giornata, il programma salva le quote usate per il consiglio: partite e marcatori di tutti i giocatori quotati, non solo quelli della rosa. Le salva in `.cache/quote_al_blocco.json`, solo nella cache come le probabili, e resta la versione dell'ultimo giro prima della prima partita. Dopo una decina di giornate (circa 250 gol) si potrà misurare se il 75% è il peso giusto.
+
 ## Come ragiona
 
 1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio. Per chi non parte titolare si stima anche la probabilità di entrare e prendere voto. Le percentuali di SOS Fanta vengono corrette con quanto ci hanno preso nelle giornate già giocate (vedi "Quanto ci prendono le probabili").
 2. **Voto medio** da titolare: la Media Voto di Leghe, avvicinata a un voto di partenza (media del ruolo corretta con il rating FotMob, confrontato con la media del suo ruolo). Su poche partite la media voto è in buona parte caso: con 12 partite pesa il 40%, con 18 metà, poi sempre di più. Medie di ruolo e peso del rating vengono dai voti delle stagioni passate (vedi sotto).
-3. **Bonus medio**: la parte Fanta Media − Media Voto di Leghe, combinata con il bonus atteso dalle occasioni secondo [FotMob](https://www.fotmob.com/leagues/55/stats/serie). Gol e assist si stimano soprattutto da xG e xA, che prevedono i gol futuri meglio dei gol già fatti, e meno dai gol e assist reali. Si tolgono i malus attesi per cartellini e autogol. Con 12 partite il dato di Leghe e quello delle occasioni pesano metà ciascuno; più partite ci sono, più conta Leghe.
+3. **Bonus medio**: gol e assist attesi dalle occasioni secondo [FotMob](https://www.fotmob.com/leagues/55/stats/serie), con questi pesi: 90% xG e xA, 10% gol e assist già fatti. Contano anche i numeri della stagione precedente, con tutti i suoi minuti, e per chi ha giocato poco la media del ruolo. Si tolgono i malus attesi per cartellini e autogol. La parte Fanta Media − Media Voto di Leghe pesa poco, circa il 13% con 15 partite, perché conta i gol già fatti. Tutti questi pesi vengono dai voti delle stagioni passate (vedi "Gol e assist attesi" più sotto).
 4. **La partita**: i gol attesi di ogni squadra vengono dal modello tattico delle partite (vedi sotto). Il modello usa quanto ogni squadra crea e concede (xG, grandi occasioni, tiri e tocchi in area), il suo stile di gioco (possesso, pressing, campo occupato, duelli aerei) e il fattore campo. I gol attesi cambiano:
    - i gol e gli assist attesi del giocatore;
    - il voto: chi segna o fa assist prende voti più alti, chi vince un po' anche; portieri e difensori salgono con la porta inviolata e scendono con i gol subiti. Quanto vale ogni cosa, ruolo per ruolo, viene dai voti delle stagioni passate (vedi sotto). Tutto è misurato rispetto a una partita media, quindi una partita facile alza il voto atteso e una difficile lo abbassa;
@@ -237,6 +239,11 @@ Cosa si ricava:
   - un titolare resta senza voto solo nello 0,4% dei casi (prima la simulazione usava il 2%, scelto a mano);
   - chi entra dalla panchina e prende voto ha 5,9 senza eventi personali (prima 6) e risente del risultato la metà dei titolari, come prima;
   - fa però circa 2,4 volte i gol, 2,2 volte gli assist e 3 volte i cartellini che farebbe in 20 minuti al ritmo che ha da titolare. Gioca in media 27 minuti, i finali di partita hanno più gol, e chi entra negli ultimi minuti prende voto soprattutto se fa qualcosa. Il rapporto è stabile: 2,25 sui gol nel 2021-23, 2,55 nel 2023-25.
+- **Gol e assist attesi** (sezione `bonus`): ogni presenza a voto di un giocatore di movimento, 39.705 in tutto, prevista con i numeri FotMob della stagione fino alla partita prima e con quelli della stagione precedente:
+  - medie di ruolo a 90 minuti: gol 0,05 per i difensori, 0,12 per i centrocampisti e 0,34 per gli attaccanti (prima 0,38); assist 0,05, 0,10 e 0,13;
+  - xG e xA pesano il 90%, gol e assist già fatti il 10% (prima 70% e 60%);
+  - la stagione precedente entra con tutti i suoi minuti (prima non c'era);
+  - la Fanta Media di Leghe pesa n / (n + 100) con n partite (prima n / (n + 12): metà e metà con 12 partite). Conta i gol già fatti, che dicono poco più delle occasioni.
 - **Rating FotMob**: un punto di rating in più sposta il voto di partenza di +0,3 per difensori e centrocampisti, +0,4 per gli attaccanti e solo +0,1 per i portieri, il cui rating dice poco sul voto. Il rating si confronta con la media del ruolo: i portieri hanno su FotMob rating più bassi degli altri ruoli, e prima sembravano tutti sotto la media.
 
 **Verifica** su stagioni tenute da parte. I numeri sono stimati su 2021-22 e 2022-23 e controllati sui 17.169 voti del 2023-24 e 2024-25. La tabella dà l'errore sul singolo voto in meno rispetto alla sola media del ruolo:
@@ -248,6 +255,15 @@ Cosa si ricava:
 | … + la partita, con i numeri dai dati | 2,9% |
 | Modello lineare addestrato sugli stessi dati | 3,75% |
 | Gradient boosting (apprendimento automatico) | 2,7% |
+
+**Gol e assist attesi**, stessa verifica (pesi scelti su 2021-22 e 2022-23, controllo sulle 17.657 presenze del 2023-24 e 2024-25). Errore sul bonus della partita (3 per gol più 1 per assist) in meno rispetto alla sola media del ruolo:
+
+| Stima di gol e assist | Errore in meno |
+|---|---|
+| pesi scelti a mano di prima | −0,5% (peggio della media del ruolo) |
+| pesi dai dati, con la stagione precedente | 2,9% |
+
+Con i pesi di prima, la Fanta Media e i gol già fatti mettevano nella stima più caso che informazione: il bonus atteso del singolo giocatore non faceva meglio della media del suo ruolo. Con i pesi nuovi la stima migliora in tutti i periodi della stagione, soprattutto nelle prime giornate, quando conta la stagione precedente. Nel programma però gol e assist dei giocatori quotati vengono per il 75% dalle quote dei bookmaker (vedi "Le quote dei bookmaker"), quindi l'effetto si vede soprattutto su chi non è quotato. Sulla giornata 17, con gli stessi dati, gli 11 titolari non cambiano; i fantavoti attesi si spostano al massimo di 0,15 (Dimarco), e cambia solo lo switch, tra due scelte equivalenti.
 
 Il rating FotMob, provato a parte con quello della stagione prima, toglie un altro 0,4-0,9% di errore (difensori da 2,4% a 2,8%, centrocampisti da 3,1% a 3,6%, attaccanti da 2,4% a 3,4%). I pesi del rating sono quelli che in questa prova sbagliano meno.
 
@@ -267,7 +283,7 @@ pip install openpyxl
 python strumenti/taratura.py
 ```
 
-Lo script scarica i dati con git in una cartella temporanea: i file dei voti vengono dal repository pubblico [LMRuggiero/storicovoti](https://github.com/LMRuggiero/storicovoti) e sono di Fantacalcio.it, per uso personale. Nel repository restano solo i coefficienti. Con `--confronta-ml` rifà anche il confronto con lineare e gradient boosting (serve `scikit-learn`).
+Lo script scarica i dati con git in una cartella temporanea: i file dei voti vengono dal repository pubblico [LMRuggiero/storicovoti](https://github.com/LMRuggiero/storicovoti) e sono di Fantacalcio.it, per uso personale. Nel repository restano solo i coefficienti. Con `--confronta-ml` rifà anche il confronto con lineare e gradient boosting (serve `scikit-learn`). Titolari, subentrati e gol e assist attesi usano anche le partite FotMob in `.cache/partite`; con `--solo-bonus` rifà solo la sezione dei gol e assist attesi e lascia il resto di `fanta/taratura.json` com'è.
 
 ### Come leggere il risultato
 

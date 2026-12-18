@@ -667,7 +667,184 @@ def in_campo(righe: list[dict], stime: dict, cartella: Path = PARTITE_FOTMOB) ->
     )
 
 
+# --- Bonus atteso: gol e assist del giocatore ---------------------------------------------------------------------
+
+# Come il programma stimava gol e assist a 90 minuti prima di questa taratura (pesi scelti a mano).
+VECCHIO_BONUS = dict(
+    media_gol={"D": 0.05, "C": 0.12, "A": 0.38}, media_assist={"D": 0.06, "C": 0.10, "A": 0.12},
+    peso_xg=0.7, peso_xa=0.6, peso_precedente=0.0, partite_bonus=12.0,
+)
+PESI_XG_PROVATI = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
+PESI_PRECEDENTE_PROVATI = (0.0, 0.25, 0.5, 0.75, 1.0, 1.5)
+PARTITE_BONUS_PROVATE = (6, 12, 25, 50, 100, 200, 400)
+
+
+def righe_bonus(righe: list[dict], cartella: Path = PARTITE_FOTMOB) -> list[dict]:
+    """Ogni presenza a voto di un giocatore di movimento, con i suoi numeri FotMob della stagione fino alla partita
+    prima (minuti, gol, xG, assist, xA), quelli di tutta la stagione precedente e i suoi voti della stagione fino
+    alla partita prima (come la Fanta Media di Leghe). Il bersaglio sono gol (rigori compresi) e assist del
+    fantacalcio di quella partita."""
+    from fanta.nomi import abbina, chiave_squadra
+
+    per_squadra = collections.defaultdict(list)
+    for r in righe:
+        per_squadra[(r["stagione"], r["giornata"], chiave_squadra(r["squadra"]))].append(r)
+    per_stagione = collections.defaultdict(list)
+    for f in sorted(cartella.glob("*.json")) if cartella.is_dir() else []:
+        d = json.loads(f.read_text(encoding="utf-8"))
+        if d.get("campionato", 55) == 55 and d.get("finita") and str(d.get("giornata", "")).isdigit():
+            per_stagione[_stagione_fotmob(d["inizio"])].append(d)
+
+    uscita, precedente = [], {}
+    for stagione in sorted(per_stagione):
+        totali = collections.defaultdict(lambda: collections.defaultdict(float))
+        for d in sorted(per_stagione[stagione], key=lambda d: d["inizio"]):
+            giocate = []
+            for lato, sq in enumerate(d["squadre"]):
+                giocatori = [g for g in d["giocatori"] if g["squadra"] == lato]
+                voti, usati = per_squadra.get((stagione, int(d["giornata"]), chiave_squadra(sq["nome"])), []), {}
+                for v in voti:
+                    a = abbina(v["nome"], [g["nome"] for g in giocatori])
+                    if a.indice is not None and a.indice not in usati:
+                        usati[a.indice] = v
+                giocate += [(g, usati.get(i)) for i, g in enumerate(giocatori) if g.get("minuti")]
+            for g, v in giocate:
+                t, p = totali[g["id"]], precedente.get(g["id"], {})
+                if v is not None and v["ruolo"] != "P":
+                    uscita.append(dict(
+                        stagione=stagione, giornata=int(d["giornata"]), ruolo=v["ruolo"], minuti=float(g["minuti"]),
+                        gol=v["gf"] + v["rf"], assist=v["ass"],
+                        **{f"s_{k}": t[k] for k in ("min", "pres", "gol", "xg", "ass", "xa", "amm", "esp", "voti", "bonus")},
+                        **{f"p_{k}": p.get(k, 0.0) for k in ("min", "gol", "xg", "ass", "xa")},
+                    ))
+            for g, v in giocate:  # i numeri della partita entrano solo dopo averla prevista
+                t, n = totali[g["id"]], g.get("numeri") or {}
+                t["min"] += float(g["minuti"])
+                t["pres"] += 1
+                for k, nome in (("gol", "goals"), ("xg", "expected_goals"), ("ass", "assists"), ("xa", "expected_assists")):
+                    t[k] += float(n.get(nome) or 0.0)
+                if v is not None:
+                    t["amm"] += v["amm"]
+                    t["esp"] += v["esp"]
+                    t["voti"] += 1
+                    t["bonus"] += 3 * (v["gf"] + v["rf"]) + v["ass"] - 0.5 * v["amm"] - v["esp"] - 2 * v["au"] - 3 * v["rs"]
+        precedente = {i: dict(t) for i, t in totali.items()}
+    return uscita
+
+
+def _tassi_bonus(A: dict, media_gol, media_assist, peso_xg, peso_xa, peso_precedente, partite_bonus):
+    """Gol e assist a 90 minuti come li calcola il programma (modello._applica_stats e _applica_leghe)."""
+    from fanta.modello import MEDIA_AUTOGOL_90, MEDIA_GIALLI_90, MEDIA_ROSSI_90, MINUTI_PESO_MEDIA
+
+    ruolo = A["ruolo"]
+    per_ruolo = lambda d: np.array([d[r] for r in ruolo])
+    m = MINUTI_PESO_MEDIA
+
+    def misto(x, reale, peso):
+        return np.where(A[x] > 0, peso * A[x] + (1 - peso) * A[reale], A[reale])
+
+    minuti = (A["s_min"] + peso_precedente * A["p_min"] + m) / 90
+    gol = (misto("s_xg", "s_gol", peso_xg) + peso_precedente * misto("p_xg", "p_gol", peso_xg)
+           + per_ruolo(media_gol) * m / 90) / minuti
+    assist = (misto("s_xa", "s_ass", peso_xa) + peso_precedente * misto("p_xa", "p_ass", peso_xa)
+              + per_ruolo(media_assist) * m / 90) / minuti
+    # Fanta Media: il bonus medio dei voti presi finora pesa n / (n + partite_bonus).
+    gialli = (A["s_amm"] + per_ruolo(MEDIA_GIALLI_90) * m / 90) / ((A["s_min"] + m) / 90)
+    rossi = (A["s_esp"] + per_ruolo(MEDIA_ROSSI_90) * m / 90) / ((A["s_min"] + m) / 90)
+    quota = np.where(A["s_pres"] > 0, A["s_min"] / np.maximum(A["s_pres"], 1), 75.0) / 90
+    positivo = (3 * gol + assist) * quota
+    malus = (0.5 * gialli + rossi + 2 * per_ruolo(MEDIA_AUTOGOL_90)) * quota
+    n = A["s_voti"]
+    bonus = (A["s_bonus"] + (positivo - malus) * partite_bonus) / (n + partite_bonus)
+    scala = np.clip((bonus + malus) / np.maximum(positivo, 1e-9), 0.4, 2.5)
+    scala = np.where((n > 0) & (positivo > 0.01), scala, 1.0)
+    return gol * scala, assist * scala
+
+
+def _punteggio_bonus(A: dict, gol, assist, sel) -> dict[str, float]:
+    """Log-verosimiglianza di Poisson a presenza (più alta è meglio) e errore quadratico sul bonus 3·gol + assist."""
+    lg, la = gol[sel] * A["minuti"][sel] / 90, assist[sel] * A["minuti"][sel] / 90
+    yg, ya = A["gol"][sel], A["assist"][sel]
+    return dict(
+        gol=float(np.mean(yg * np.log(lg + 1e-12) - lg)), assist=float(np.mean(ya * np.log(la + 1e-12) - la)),
+        errore_bonus=float(np.mean((3 * yg + ya - 3 * lg - la) ** 2)),
+    )
+
+
+def bonus(righe: list[dict], stagioni_verifica: int = 2, cartella: Path = PARTITE_FOTMOB) -> dict | None:
+    """Taratura di gol e assist attesi a 90 minuti: medie di ruolo, peso di xG e xA rispetto a gol e assist reali,
+    peso della stagione precedente e della Fanta Media. I pesi si scelgono sulle prime stagioni e si verificano
+    sulle ultime, prevedendo ogni partita con i numeri fino a quella prima."""
+    dati = righe_bonus(righe, cartella)
+    if not dati:
+        print(f"  Nessuna partita FotMob in {cartella}: salto il bonus.")
+        return None
+    A = {k: np.array([r[k] for r in dati], dtype=float) for k in dati[0] if k not in ("stagione", "ruolo")}
+    A["ruolo"] = np.array([r["ruolo"] for r in dati])
+    stagione = np.array([r["stagione"] for r in dati])
+    stagioni = sorted(set(stagione))
+    verifica_st = stagioni[-stagioni_verifica:]
+    prova, controllo = ~np.isin(stagione, verifica_st), np.isin(stagione, verifica_st)
+
+    def medie(sel):
+        return ({r: float(A["gol"][sel & (A["ruolo"] == r)].sum() / A["minuti"][sel & (A["ruolo"] == r)].sum() * 90)
+                 for r in "DCA"},
+                {r: float(A["assist"][sel & (A["ruolo"] == r)].sum() / A["minuti"][sel & (A["ruolo"] == r)].sum() * 90)
+                 for r in "DCA"})
+
+    mg, ma = medie(prova)
+    migliore = None
+    for pxg in PESI_XG_PROVATI:
+        for pxa in PESI_XG_PROVATI:
+            for pp in PESI_PRECEDENTE_PROVATI:
+                for pb in PARTITE_BONUS_PROVATE:
+                    s = _punteggio_bonus(A, *_tassi_bonus(A, mg, ma, pxg, pxa, pp, pb), prova)
+                    if migliore is None or s["gol"] + s["assist"] > migliore[0]:
+                        migliore = (s["gol"] + s["assist"], dict(peso_xg=pxg, peso_xa=pxa, peso_precedente=pp,
+                                                                  partite_bonus=float(pb)))
+    pesi = migliore[1]
+    vecchio = dict(VECCHIO_BONUS)
+    vm = (vecchio.pop("media_gol"), vecchio.pop("media_assist"))
+    solo_ruolo = (np.array([mg[r] for r in A["ruolo"]]), np.array([ma[r] for r in A["ruolo"]]))
+    confronto = {
+        "prima": _punteggio_bonus(A, *_tassi_bonus(A, *vm, **vecchio), controllo),
+        "dopo": _punteggio_bonus(A, *_tassi_bonus(A, mg, ma, **pesi), controllo),
+        "solo_media_ruolo": _punteggio_bonus(A, *solo_ruolo, controllo),
+    }
+    mg_tutte, ma_tutte = medie(np.ones(len(dati), dtype=bool))
+    return dict(
+        media_90={"gol": mg_tutte, "assist": ma_tutte},
+        **pesi,
+        verifica=dict(stagioni=[stagione_leggibile(s) for s in verifica_st], presenze=int(controllo.sum()), **confronto),
+        presenze=len(dati),
+    )
+
+
 # --- Uscita --------------------------------------------------------------------------------------------------------
+
+
+def _sezione_bonus(b: dict) -> dict:
+    return {
+        "_nota": "Gol e assist attesi a 90 minuti: medie di ruolo, peso di xG/xA rispetto a gol/assist reali, peso della "
+                 "stagione precedente (frazione dei suoi minuti) e partite di peso dei numeri del programma rispetto alla "
+                 "Fanta Media. Pesi scelti sulle prime stagioni, verifica sulle ultime (log-verosimiglianza a presenza: "
+                 "più alta è meglio).",
+        "media_90": arrotonda(b["media_90"], 4),
+        "peso_xg": b["peso_xg"], "peso_xa": b["peso_xa"],
+        "peso_stagione_precedente": b["peso_precedente"], "partite_peso_bonus": b["partite_bonus"],
+        "presenze": b["presenze"],
+        "verifica": arrotonda(b["verifica"], 5),
+    }
+
+
+def _stampa_bonus(b: dict) -> None:
+    v = b["verifica"]
+    print(f"\nBonus atteso: peso xG {b['peso_xg']}, peso xA {b['peso_xa']}, stagione precedente {b['peso_stagione_precedente']}, "
+          f"Fanta Media con {b['partite_peso_bonus']:.0f} partite di peso; medie di ruolo {b['media_90']}")
+    print(f"Verifica su {', '.join(v['stagioni'])} ({v['presenze']} presenze), log-verosimiglianza gol / assist, errore sul bonus:")
+    for nome in ("solo_media_ruolo", "prima", "dopo"):
+        x = v[nome]
+        print(f"  {nome:18s} gol {x['gol']:.5f}  assist {x['assist']:.5f}  errore {x['errore_bonus']:.4f}")
 
 
 def arrotonda(x, cifre: int = 3):
@@ -685,6 +862,8 @@ def main() -> None:
     parser.add_argument("--stagioni-verifica", type=int, default=2, help="stagioni finali tenute da parte")
     parser.add_argument("--confronta-ml", action="store_true", help="confronta con lineare e gradient boosting")
     parser.add_argument("--senza-fotmob", action="store_true", help="salta la parte sul rating FotMob")
+    parser.add_argument("--solo-bonus", action="store_true",
+                        help="rifà solo la sezione del bonus atteso (gol e assist) e lascia il resto di taratura.json")
     args = parser.parse_args()
 
     with tempfile.TemporaryDirectory() as cartella:
@@ -694,6 +873,15 @@ def main() -> None:
         voti, partite = leggi_voti(base), leggi_partite(base)
     righe = unisci(voti, partite)
     stagioni = sorted({r["stagione"] for r in righe})
+    if args.solo_bonus:
+        taratura = json.loads(args.uscita.read_text(encoding="utf-8"))
+        print("Bonus atteso con le partite FotMob in cache ...", flush=True)
+        risultato = bonus(righe, args.stagioni_verifica)
+        if risultato:
+            taratura["bonus"] = _sezione_bonus(risultato)
+            args.uscita.write_text(json.dumps(taratura, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            _stampa_bonus(taratura["bonus"])
+        return
 
     stime, residui = stima_effetti(righe)
     partita = partita_tipo(righe, [p for p in partite if p["stagione"] in stagioni])
@@ -704,6 +892,8 @@ def main() -> None:
     rating = None if args.senza_fotmob else taratura_rating(righe, medie)
     print("Titolari e subentrati con le partite FotMob in cache ...", flush=True)
     campo = in_campo(righe, stime)
+    print("Bonus atteso con le partite FotMob in cache ...", flush=True)
+    risultato_bonus = bonus(righe, args.stagioni_verifica)
 
     taratura = {
         "_nota": "Generato da strumenti/taratura.py con i voti ufficiali delle stagioni passate: non modificare a mano.",
@@ -742,7 +932,11 @@ def main() -> None:
                      " (fattori: gol, assist e cartellini rispetto ai minuti da subentrato della simulazione).",
             **arrotonda(campo, 4),
         }
+    if risultato_bonus:
+        taratura["bonus"] = _sezione_bonus(risultato_bonus)
     args.uscita.write_text(json.dumps(taratura, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if risultato_bonus:
+        _stampa_bonus(taratura["bonus"])
 
     print(f"\n{taratura['dati']['voti']} voti veri, stagioni {', '.join(taratura['dati']['stagioni'])}")
     print("\nEffetto sul voto in pagella (± errore standard):")

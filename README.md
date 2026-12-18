@@ -299,6 +299,8 @@ La pagina mostra la tabella in *Dati usati → Quanto ci prendono le probabili*,
 
 Le probabili delle giornate passate non si recuperano: andrebbero scaricate dall'archivio di SOS Fanta, e il suo `robots.txt` chiede ai programmi di non farlo. Per questo i conteggi partono dalla giornata 16.
 
+**Le quote dei marcatori dicono chi parte titolare?** No: provato sulla giornata 16 (dicembre 2026) e lasciato fuori. Le quote "segna in qualsiasi momento" salvate per quella giornata sono state confrontate con le probabili di SOS Fanta di prima della prima partita e con i titolari veri di FotMob. Per ogni giocatore si è misurato quanto la quota è alta rispetto ai suoi xG a partita: se i bookmaker si aspettano che giochi poco, la quota dovrebbe essere più bassa. Sulle 7 partite con quote prese prima delle formazioni ufficiali (270 giocatori, 137 titolari) SOS Fanta da sola prevede meglio che insieme alle quote (log-loss 0,370 contro 0,375, verifica lasciando fuori una partita alla volta). Anche tra i panchinari dati al 5% le quote non riconoscono chi poi parte titolare. Il motivo: i bookmaker americani quotano tutta la rosa, anche gli infortunati (Thuram al 53% e Raspadori al 33% mentre erano indisponibili), perché la scommessa è annullata se il giocatore non gioca. La quota è quindi una probabilità *se gioca*: il programma la usa così, per il ritmo di gol e assist, e la titolarità la prende da SOS Fanta.
+
 ## Quante simulazioni
 
 Il numero di simulazioni conta poco per la precisione: l'errore della simulazione è molto più piccolo di quello delle stime. Prova fatta sulla giornata 16, con la stessa rosa e gli stessi dati, ripetendo il calcolo con 6 semi diversi per 10.000, 40.000, 100.000 e 200.000 simulazioni (24 prove):

@@ -318,6 +318,8 @@ class AnalisiGiornata:
     partite_precedente: int
     avvisi: list[str] = field(default_factory=list)
     giornata: int | None = None  # numero della giornata di Serie A, dal calendario di FotMob
+    # Numeri di ogni giocatore nella stagione precedente (per id FotMob): minuti, gol, xG, assist, xA.
+    giocatori_precedente: dict[int, dict[str, float]] = field(default_factory=dict)
 
     def trova(self, casa: str, trasferta: str, chiave=lambda n: n) -> AnalisiPartita | None:
         for a in self.partite:
@@ -408,6 +410,21 @@ def _xg(x: float) -> str:
     return f"{x:.2f}".replace(".", ",")
 
 
+def numeri_giocatori(partite: list[dict]) -> dict[int, dict[str, float]]:
+    """Minuti, gol, xG, assist e xA di ogni giocatore (per id FotMob) nelle partite date."""
+    totali: dict[int, dict[str, float]] = {}
+    for p in partite:
+        for g in p.get("giocatori", []):
+            if not g.get("minuti") or g.get("id") is None:
+                continue
+            t = totali.setdefault(g["id"], dict(minuti=0.0, gol=0.0, xg=0.0, assist=0.0, xa=0.0))
+            n = g.get("numeri") or {}
+            t["minuti"] += float(g["minuti"])
+            for k, nome in (("gol", "goals"), ("xg", "expected_goals"), ("assist", "assists"), ("xa", "expected_assists")):
+                t[k] += float(n.get(nome) or 0.0)
+    return totali
+
+
 def analizza(
     incontri: list[tuple[str, str]], correnti: list[dict], precedenti: list[dict], par: Parametri,
     squadre_stagione: list[str], stagione: str = "", chiave=lambda n: n,
@@ -443,7 +460,8 @@ def analizza(
                            ripartisci(O, T, rif, gt), possesso)
         a.note = _note(a, classifiche, chiave, rif)
         analisi.append(a)
-    return AnalisiGiornata(analisi, squadre, classifiche, rif, liv, stagione, len(correnti), len(precedenti), note_avvisi)
+    return AnalisiGiornata(analisi, squadre, classifiche, rif, liv, stagione, len(correnti), len(precedenti), note_avvisi,
+                           giocatori_precedente=numeri_giocatori(precedenti))
 
 
 PARAMETRI = carica()

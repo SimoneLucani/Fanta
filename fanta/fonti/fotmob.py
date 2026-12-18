@@ -18,6 +18,7 @@ URL_STAT = "https://data.fotmob.com/stats/55/season/{stagione}/{nome}.json"
 class StatGiocatore:
     nome: str
     squadra: str
+    id: int | None = None  # id FotMob del giocatore (lo stesso delle partite)
     minuti: float = 0.0
     presenze: int = 0
     gol: float = 0.0
@@ -67,6 +68,13 @@ def _lista(stagione: str, nome: str, usa_cache: bool) -> list[dict]:
     return dati["TopLists"][0]["StatList"]
 
 
+def _id(valore) -> int | None:
+    try:
+        return int(valore)
+    except (TypeError, ValueError):
+        return None
+
+
 def leggi_stats(liste: dict[str, list[dict]]) -> StatsStagione:
     """Costruisce le statistiche a partire dalle liste di FotMob (una per statistica)."""
     giocatori: dict[int, StatGiocatore] = {}
@@ -74,7 +82,7 @@ def leggi_stats(liste: dict[str, list[dict]]) -> StatsStagione:
     def giocatore(riga: dict) -> StatGiocatore:
         pid = riga["ParticiantId"]  # sic: FotMob scrive così
         if pid not in giocatori:
-            giocatori[pid] = StatGiocatore(riga["ParticipantName"], riga.get("TeamName") or "")
+            giocatori[pid] = StatGiocatore(riga["ParticipantName"], riga.get("TeamName") or "", _id(pid))
         g = giocatori[pid]
         g.minuti = max(g.minuti, float(riga.get("MinutesPlayed") or 0))
         g.presenze = max(g.presenze, int(riga.get("MatchesPlayed") or 0))

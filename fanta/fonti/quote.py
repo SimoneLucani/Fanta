@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from fanta.rete import ULTIME_INTESTAZIONI, ErroreRete, scarica
+from fanta.rete import CARTELLA_CACHE, ULTIME_INTESTAZIONI, ErroreRete, scarica
 
 URL_BASE = "https://api.the-odds-api.com/v4/sports/soccer_italy_serie_a"
 URL_SPORT = "https://api.the-odds-api.com/v4/sports"
@@ -36,6 +36,9 @@ DOVE_CHIAVE = (
     f"sul computer nel file {FILE_CHIAVE}."
 )
 CREDITI_MINIMI = 10  # sotto questa riserva non si scaricano più le quote dei marcatori
+# Quote su cui si è basato il consiglio di ogni giornata, di tutti i giocatori quotati (solo nella cache): servono a
+# misurare, quando ci saranno abbastanza giornate, quanto pesare le quote dei marcatori rispetto al modello.
+FILE_AL_BLOCCO = CARTELLA_CACHE / "quote_al_blocco.json"
 
 
 class ErroreQuote(RuntimeError):
@@ -283,3 +286,32 @@ def scarica_quote(
             continue  # le quote dei giocatori di una partita possono mancare: si va avanti con le altre
         q.giocatori = leggi_giocatori(evento)
     return partite
+
+
+# --- Quote al blocco della giornata ---------------------------------------------------------------------------------
+
+
+def registra_al_blocco(chiave: str, quote: list[QuotePartita], adesso: datetime, file: Path = FILE_AL_BLOCCO) -> None:
+    """Salva le quote su cui si basa il consiglio della giornata `chiave`: partite (1X2, Over/Under, gol attesi) e
+    marcatori e assist di tutti i giocatori quotati. Si sostituiscono a ogni giro prima della giornata, quindi resta
+    quella dell'ultimo giro, il consiglio che si consegna. Le altre giornate restano."""
+    try:
+        dati = json.loads(Path(file).read_text(encoding="utf-8"))
+        if not isinstance(dati, dict):
+            dati = {}
+    except (OSError, ValueError):
+        dati = {}
+    dati[chiave] = {
+        "salvate": adesso.isoformat(),
+        "partite": [
+            {
+                "casa": q.casa, "trasferta": q.trasferta, "inizio": q.inizio.isoformat() if q.inizio else None,
+                "p_casa": q.p_casa, "p_pareggio": q.p_pareggio, "p_trasferta": q.p_trasferta,
+                "p_over": q.p_over, "linea": q.linea, "gol_casa": q.gol_casa, "gol_trasferta": q.gol_trasferta,
+                "giocatori": [[g.nome, g.p_gol, g.p_assist] for g in q.giocatori],
+            }
+            for q in quote
+        ],
+    }
+    Path(file).parent.mkdir(parents=True, exist_ok=True)
+    Path(file).write_text(json.dumps(dati, ensure_ascii=False), encoding="utf-8")

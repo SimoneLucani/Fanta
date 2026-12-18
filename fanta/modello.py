@@ -30,17 +30,21 @@ if TYPE_CHECKING:
 
 # --- Tassi per 90 minuti ---------------------------------------------------------------
 # Valori tipici per ruolo, usati quando un giocatore ha pochi minuti.
-MEDIA_GOL_90 = {"P": 0.0, "D": 0.05, "C": 0.12, "A": 0.38}
-MEDIA_ASSIST_90 = {"P": 0.005, "D": 0.06, "C": 0.10, "A": 0.12}
+# Gol e assist dai voti delle stagioni passate (fanta/taratura.json, sezione "bonus").
+MEDIA_GOL_90 = TARATURA.media_gol_90
+MEDIA_ASSIST_90 = TARATURA.media_assist_90
 MEDIA_GIALLI_90 = {"P": 0.04, "D": 0.22, "C": 0.20, "A": 0.13}
 MEDIA_ROSSI_90 = {"P": 0.004, "D": 0.012, "C": 0.010, "A": 0.006}
 MEDIA_AUTOGOL_90 = {"P": 0.004, "D": 0.010, "C": 0.003, "A": 0.002}
 MINUTI_PESO_MEDIA = 450  # minuti "fittizi" di media di ruolo aggiunti ai dati reali
 
 # Gol e assist futuri si prevedono meglio dalle occasioni (xG, xA) che dai gol già fatti, che sono pochi
-# e molto legati al caso. Si usa un misto, con più peso alle occasioni.
-PESO_XG = 0.7
-PESO_XA = 0.6
+# e molto legati al caso. Si usa un misto, con più peso alle occasioni. Anche la stagione precedente (stesse partite
+# di FotMob, per id del giocatore) entra nella stima con PESO_STAGIONE_PRECEDENTE dei suoi minuti. Pesi tarati sui
+# voti 2021-25 (strumenti/taratura.py, sezione "bonus" di taratura.json).
+PESO_XG = TARATURA.peso_xg
+PESO_XA = TARATURA.peso_xa
+PESO_STAGIONE_PRECEDENTE = TARATURA.peso_stagione_precedente
 
 # --- Minuti -------------------------------------------------------------------------------
 MINUTI_DA_TITOLARE = {"P": 90, "D": 84, "C": 78, "A": 74}
@@ -68,8 +72,9 @@ PARTITE_PESO_RATING = 3
 
 # --- Bonus medio ----------------------------------------------------------------------------------
 # Il bonus a partita (Fanta Media - Media Voto di Leghe) si combina con quello atteso dalle occasioni
-# (xG, xA): con poche partite conta di più la stima dalle occasioni, poi sempre più il dato di Leghe.
-PARTITE_PESO_BONUS = 12
+# (xG, xA): il dato di Leghe pesa n / (n + PARTITE_PESO_BONUS). Sui voti 2021-25 la Fanta Media, che conta i gol
+# già fatti, aggiunge poco alle occasioni: con 15 partite pesa circa il 13%.
+PARTITE_PESO_BONUS = TARATURA.partite_peso_bonus
 SCALA_BONUS_MIN, SCALA_BONUS_MAX = 0.4, 2.5
 
 # --- Quote dei bookmaker ----------------------------------------------------------------------------
@@ -113,6 +118,7 @@ class ParametriGiocatore:
     minuti_per_presenza: float | None = None
     nome_sos: str | None = None
     nome_fotmob: str | None = None
+    minuti_stagione_precedente: float = 0.0  # minuti in Serie A nella stagione precedente, entrati in gol e assist attesi
     p_gol_quote: float | None = None  # probabilità di segnare secondo le quote (senza margine), se gioca
     p_assist_quote: float | None = None
     avvisi: list[str] = field(default_factory=list)
@@ -141,6 +147,11 @@ class ModelloGiornata:
     squadre: dict[str, ParametriSquadra]  # chiave: chiave_squadra
     gruppi_ballottaggio: list[list[tuple[int, float]]]  # [(indice giocatore in rosa, probabilità)]
     avvisi: list[str]
+
+
+def _misto(occasioni: float, reali: float, peso: float) -> float:
+    """Gol (o assist) da contare: un misto tra occasioni (xG, xA) e reali, se FotMob dà le occasioni."""
+    return peso * occasioni + (1 - peso) * reali if occasioni else reali
 
 
 def _ristretto(valore: float, minuti: float, media_90: float) -> float:
@@ -221,7 +232,7 @@ def costruisci(
         par.partita, par.squadra_sos, par.in_casa = partita, nome_squadra, partita.in_casa(nome_squadra)
 
         _applica_probabili(par, probabili, nome_squadra, affidabilita)
-        _applica_stats(par, stats, chiave, rating_medio)
+        _applica_stats(par, stats, chiave, rating_medio, analisi.giocatori_precedente if analisi else None)
         _applica_leghe(par, regole)
 
         # Aggiustamento per la partita (avversario e campo): gol attesi della squadra in questa partita rispetto a
@@ -301,7 +312,12 @@ def _applica_probabili(
         par.p_subentra = None  # deciso in _applica_stats in base a quanto ha giocato finora
 
 
-def _applica_stats(par: ParametriGiocatore, stats: StatsStagione, chiave: str, rating_medio: float) -> None:
+def _applica_stats(
+    par: ParametriGiocatore, stats: StatsStagione, chiave: str, rating_medio: float,
+    precedente: dict[int, dict[str, float]] | None = None,
+) -> None:
+    """Tassi, voto di partenza e minuti dalle statistiche FotMob della stagione; `precedente`: numeri della
+    stagione precedente per id FotMob (minuti, gol, xG, assist, xA), che entrano in gol e assist attesi."""
     g = par.rosa
     candidati = [s for s in stats.giocatori if chiave_squadra(s.squadra) == chiave]
     abb = abbina(g.nome_fotmob or g.nome, [s.nome for s in candidati])
@@ -319,10 +335,17 @@ def _applica_stats(par: ParametriGiocatore, stats: StatsStagione, chiave: str, r
         par.nome_fotmob = s.nome
 
     r = g.ruolo
-    gol = PESO_XG * s.xg + (1 - PESO_XG) * s.gol if s.xg else s.gol
-    assist = PESO_XA * s.xa + (1 - PESO_XA) * s.assist if s.xa else s.assist
-    par.gol_90 = _ristretto(gol, s.minuti, MEDIA_GOL_90[r])
-    par.assist_90 = _ristretto(assist, s.minuti, MEDIA_ASSIST_90[r])
+    gol = _misto(s.xg, s.gol, PESO_XG)
+    assist = _misto(s.xa, s.assist, PESO_XA)
+    minuti = s.minuti
+    p = (precedente or {}).get(s.id) if s.id is not None else None
+    if p and p.get("minuti") and PESO_STAGIONE_PRECEDENTE > 0:
+        gol += PESO_STAGIONE_PRECEDENTE * _misto(p["xg"], p["gol"], PESO_XG)
+        assist += PESO_STAGIONE_PRECEDENTE * _misto(p["xa"], p["assist"], PESO_XA)
+        minuti += PESO_STAGIONE_PRECEDENTE * p["minuti"]
+        par.minuti_stagione_precedente = p["minuti"]
+    par.gol_90 = _ristretto(gol, minuti, MEDIA_GOL_90[r])
+    par.assist_90 = _ristretto(assist, minuti, MEDIA_ASSIST_90[r])
     par.gialli_90 = _ristretto(s.gialli, s.minuti, MEDIA_GIALLI_90[r])
     par.rossi_90 = _ristretto(s.rossi, s.minuti, MEDIA_ROSSI_90[r])
     par.autogol_90 = MEDIA_AUTOGOL_90[r]

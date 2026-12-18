@@ -287,3 +287,18 @@ def test_scarica_analisi_avvisa_se_mancano_partite(monkeypatch):
     _finto_fotmob(monkeypatch, precedenti=360, correnti_date=30, correnti_finite=40)
     a = scarica_analisi([("A", "B")])
     assert any("10 delle 40 partite" in x for x in a.avvisi)
+
+
+def test_numeri_giocatori_della_stagione_precedente():
+    from fanta.tattica import numeri_giocatori
+
+    partite = [
+        {"giocatori": [
+            {"id": 1, "minuti": 90.0, "numeri": {"goals": 1.0, "expected_goals": 0.7, "assists": 0.0, "expected_assists": 0.1}},
+            {"id": 2, "minuti": 0.0, "numeri": {}},
+        ]},
+        {"giocatori": [{"id": 1, "minuti": 30.0, "numeri": {"expected_goals": 0.2}}]},
+    ]
+    n = numeri_giocatori(partite)
+    assert set(n) == {1}
+    assert n[1] == pytest.approx(dict(minuti=120.0, gol=1.0, xg=0.9, assist=0.0, xa=0.1))

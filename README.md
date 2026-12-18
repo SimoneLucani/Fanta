@@ -179,6 +179,7 @@ Le varianti provate e scartate:
 
 - dare più peso alle ultime partite, cioè alla forma recente: prevede peggio della media di tutta la stagione;
 - la correzione di Dixon-Coles per i risultati con pochi gol: quasi nulla in Serie A.
+- dare più peso ai gol veri di una squadra, per premiare chi è "concreto" (dicembre 2026, pensando al Milan: 31 gol con 24,5 xG in 15 partite). Il modello dà già ai gol fatti più peso che agli xG senza rigori (0,12 contro 0,07, più tiri e tocchi in area). Moltiplicando quel peso per 1,5, 2 o 3, sulle stagioni 2023-24, 2024-25 e 2025-26 la previsione peggiora o resta uguale. Migliora solo sulle 150 partite di questa stagione, quindi l'effetto netto è nullo. Su tutte le squadre dal 2021 al 2026, il segnare più degli xG nella prima metà di stagione si ripete nella seconda solo in minima parte (correlazione 0,13). Lo stesso Milan è passato da +0,2 gol a partita sopra gli xG nel 2023-24 a −0,2 nel 2025-26. In più, nel programma il modello pesa solo il 20%: il resto sono le quote, che la concretezza la vedono già.
 
 **Verifica** su stagioni tenute da parte. Per ogni stagione di prova, il modello è stimato solo sulle stagioni precedenti. Le sue previsioni sono confrontate con la formula di prima e con le quote 1X2 e Over/Under dei bookmaker. Le quote vengono da football-data.co.uk, tramite il repository pubblico [xgabora/Club-Football-Match-Data-2000-2025](https://github.com/xgabora/Club-Football-Match-Data-2000-2025). Per gli errori, più basso è meglio.
 

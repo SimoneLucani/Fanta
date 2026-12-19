@@ -199,6 +199,41 @@ Rispetto alla formula di prima, il modello chiude circa l'85% della distanza dal
 
 La miscela del programma, 80% quote e 20% modello, fa −1,3711 nel 2024-25 e −1,3671 nel 2025-26: come le sole quote o un po' meglio.
 
+### La Serie A di quest'anno segna di più
+
+Prova di dicembre 2026, dopo Frosinone–Lazio 2-6 e Lecce–Inter 1-5: il modello pesa troppo le stagioni passate? Dalle partite FotMob:
+
+| Stagione | Gol a partita | xG a partita | 1 / X / 2 | Over 2,5 | 1-1 |
+|---|---|---|---|---|---|
+| 2022-23 | 2,57 | 2,56 | 42 / 26 / 31% | 46% | 14,2% |
+| 2023-24 | 2,61 | 2,53 | 42 / 29 / 29% | 49% | 13,4% |
+| 2024-25 | 2,56 | 2,45 | 40 / 28 / 32% | 48% | 13,9% |
+| 2025-26 | 2,43 | 2,53 | 39 / 26 / 35% | 46% | 9,7% |
+| 2026-27, prime 152 partite | **3,12** | **3,09** | 47 / 19 / 34% | **61%** | 7,9% |
+
+Quest'anno si segna il 28% in più, e anche gli xG salgono: non è fortuna. Nella seconda metà delle partite giocate, la media sale ancora, da 3,00 a 3,24.
+
+Il modello tattico usa già la media gol della stagione in corso, ma quella media entra con un coefficiente stimato sulle stagioni passate di 0,48. Quindi un campionato che segna il 28% in più alza le previsioni solo di circa il 13%. Sulle partite di quest'anno il modello prevedeva 2,78 gol a partita contro 3,12 veri.
+
+**Correzioni provate**, sulla stagione in corso e, per controllo, sulle due precedenti. Ogni stagione di prova usa un modello stimato solo sulle stagioni prima. I numeri sono la log-verosimiglianza dei gol, per squadra e partita: più alta è meglio.
+
+| Variante | 2024-25 | 2025-26 | 2026-27 |
+|---|---|---|---|
+| modello attuale | −1,3795 | −1,3678 | −1,5088 |
+| stagione precedente pari a 4 o 2 partite invece di 8 | −1,3795 | −1,3671 / −1,3674 | −1,5095 / −1,5124 |
+| solo la stagione in corso | – | −1,3704 | −1,5287 |
+| più peso alle ultime partite (emivita 6 o 10) | – | −1,3744 / −1,3721 | −1,5089 / −1,5086 |
+| livello della lega con coefficiente 1 | −1,3796 | −1,3682 | −1,5066 |
+| **gol attesi corretti con i gol veri della stagione** (fiducia 200 gol) | −1,3795 | −1,3677 | **−1,5040** |
+
+Usare solo i numeri di quest'anno peggiora: con 15 partite per squadra ci sono troppo poche partite, e la stagione scorsa serve ancora. Funziona invece correggere il livello. Il modello rifà le previsioni delle partite già giocate della stagione e moltiplica i gol attesi per (gol veri + 200) / (gol previsti + 200). Con 50, 100 o 400 gol di fiducia va un po' peggio nelle stagioni concluse.
+
+Quest'anno la correzione vale x1,07: prima di Frosinone–Lazio, 460 gol veri contro 416 previsti in 150 partite. Il modello prevede così 2,93 gol a partita e l'Over 2,5 al 56%, contro il 52% di prima e il 61% vero. Nelle stagioni concluse la correzione è quasi neutra; nel 2025-26, quando si segnava meno, riporta i gol previsti da 2,55 a 2,44 a partita contro 2,43 veri. Si rifà con `strumenti/tattica.py`, voce `modello_tattico_corretto`; il parametro è `fiducia_livello` in `fanta/tattica.json`.
+
+**Le quote, che nel programma pesano l'80%, restano come sono.** Anche loro seguono i cambi di livello con un po' di ritardo: nel 2022-23 i gol calarono e nella prima metà della stagione le quote ne prevedevano ancora 2,77 a partita contro 2,59 veri. Correggerle allo stesso modo con i gol veri, però, peggiora la previsione in 4 stagioni su 5 dal 2021-22 al 2025-26: chi fa le quote sa già quanto fidarsi delle prime giornate. Per la stagione in corso non ci sono quote storiche; da dicembre 2026 il programma le salva a ogni giornata (`quote_al_blocco.json`) e dopo qualche giornata si potrà controllare.
+
+**Frosinone–Lazio** era già la partita con più gol attesi della giornata 16: 3,5, contro una media di circa 2,9 previsti a partita. Nelle 15 partite prima, quelle del Frosinone avevano fatto 4,1 gol di media e quelle della Lazio 3,1. Un 2-6, otto gol, resta comunque raro: il modello dava alla Lazio l'1,3% di segnarne almeno 6. La partita ha avuto 2,7 xG per parte, e la Lazio ha trasformato quasi tutto.
+
 **Nella pagina**, la sezione *Analisi delle partite* mostra per ogni partita:
 
 - gol attesi, probabilità di 1, X e 2, risultato più probabile e porta inviolata;

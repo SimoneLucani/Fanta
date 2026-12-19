@@ -48,6 +48,10 @@ EMIVITA = 1000.0  # in pratica nessun calo: tutte le partite della stagione cont
 PESO_PRIOR = 8.0  # la stagione precedente vale 8 partite
 RITORNO = 1.0
 PESO_PRIOR_LEGA = 60.0  # la media di lega della stagione precedente vale 60 squadre-partita (3 giornate)
+# Correzione del livello gol con i gol veri della stagione: (gol veri + 200) / (gol previsti + 200) sulle partite già
+# giocate. Provata con 50, 100, 200 e 400 su 2024/25, 2025/26 e 2026/27 (README, «La Serie A di quest'anno segna di
+# più»): 200 è neutra nelle due stagioni concluse e migliora la stagione in corso, che segna il 28% in più.
+FIDUCIA_LIVELLO = 200.0
 ALPHA = 0.3  # regolarizzazione (come in scikit-learn: alpha/2 * somma dei coefficienti standardizzati al quadrato)
 CARATTERISTICHE = [
     "casa", "livello",
@@ -238,6 +242,17 @@ def gol_quote(quote: dict, riga: dict) -> tuple[float, float] | None:
     return None
 
 
+def ricalibra(lam: np.ndarray, gol: np.ndarray, fiducia: float = FIDUCIA_LIVELLO) -> np.ndarray:
+    """Previsioni [partita, lato] corrette, partita per partita, con i gol veri delle partite precedenti della stagione."""
+    out = lam.copy()
+    previsti = veri = 0.0
+    for i in range(len(lam)):
+        out[i] = lam[i] * (veri + fiducia) / (previsti + fiducia)
+        previsti += float(lam[i].sum())
+        veri += float(gol[i].sum())
+    return out
+
+
 def coppie(righe: list[dict]) -> list[tuple[dict, dict]]:
     """Le due righe (casa, trasferta) di ogni partita."""
     return list(zip(righe[0::2], righe[1::2]))
@@ -254,7 +269,8 @@ def verifica(per_stagione: dict[str, list[dict]], ordine: list[str], prove: list
         modello = np.exp(intercetta + matrice([r["caratteristiche"] for a, b in partite for r in (a, b)], CARATTERISTICHE) @ coef)
         modello = modello.reshape(-1, 2)
         prima = np.array([[a["formula_precedente"], b["formula_precedente"]] for a, b in partite])
-        r = {"formula_precedente": metriche(gol, prima), "modello_tattico": metriche(gol, modello)}
+        r = {"formula_precedente": metriche(gol, prima), "modello_tattico": metriche(gol, modello),
+             "modello_tattico_corretto": metriche(gol, ricalibra(modello, gol))}
         if quote:
             lq = [gol_quote(quote, a) for a, _ in partite]
             ok = np.array([x is not None for x in lq])
@@ -304,7 +320,7 @@ def main() -> int:
             "generato": date.today().isoformat(),
         },
         "stime": {"emivita": EMIVITA, "peso_prior": PESO_PRIOR, "ritorno": RITORNO, "peso_prior_lega": PESO_PRIOR_LEGA,
-                  "fattore_neo": neo},
+                  "fiducia_livello": FIDUCIA_LIVELLO, "fattore_neo": neo},
         "modello": {"intercetta": round(intercetta, 5), "alpha": ALPHA,
                     "coefficienti": {n: round(float(c), 5) for n, c in zip(CARATTERISTICHE, coef)}},
         "verifica": controllo,
@@ -317,7 +333,7 @@ def main() -> int:
     print("\nVerifica (stagioni tenute da parte; log-verosimiglianza più alta = meglio, RPS e Brier più bassi = meglio):")
     for s, r in controllo.items():
         print(f"  {s}:")
-        for nome in ("formula_precedente", "modello_tattico"):
+        for nome in ("formula_precedente", "modello_tattico", "modello_tattico_corretto"):
             print(f"    {nome:22s} {r[nome]}")
         if "con_quote" in r:
             for nome, m in r["con_quote"].items():

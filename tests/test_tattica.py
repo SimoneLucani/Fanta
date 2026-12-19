@@ -213,6 +213,26 @@ def test_partita_gia_giocata_non_entra_nella_sua_analisi():
     assert altra.partite[0].gol_casa > prima.partite[0].gol_casa
 
 
+def test_livello_corretto_con_i_gol_veri_della_stagione():
+    """Se la stagione segna più di quanto il modello prevedeva, i gol attesi salgono in proporzione (e viceversa)."""
+    from dataclasses import replace
+
+    squadre = ["A", "B", "C", "D"]
+    precedente = _stagione(squadre)
+    tante = [_partita("A", "C", (4, 3), quando="2026-09-01"), _partita("B", "D", (3, 3), quando="2026-09-01"),
+             _partita("C", "B", (4, 2), quando="2026-09-08"), _partita("D", "A", (3, 4), quando="2026-09-08")]
+    senza = analizza([("A", "B")], tante, precedente, PAR, squadre)
+    con = analizza([("A", "B")], tante, precedente, replace(PAR, fiducia_livello=10.0), squadre)
+    previsti, veri = con.gol_stagione
+    assert veri == 26 and previsti < veri
+    assert senza.correzione_livello == 1.0
+    assert con.correzione_livello == pytest.approx((veri + 10) / (previsti + 10))
+    assert con.partite[0].gol_casa == pytest.approx(senza.partite[0].gol_casa * con.correzione_livello)
+    assert con.partite[0].base_trasferta[1] == pytest.approx(senza.partite[0].base_trasferta[1] * con.correzione_livello)
+    poche = [_partita("A", "C", (0, 0), quando="2026-09-01"), _partita("B", "D", (0, 0), quando="2026-09-01")]
+    assert analizza([("A", "B")], poche, precedente, replace(PAR, fiducia_livello=10.0), squadre).correzione_livello < 1
+
+
 def test_coefficienti_salvati_validi():
     assert PARAMETRI is not None, "manca fanta/tattica.json (strumenti/tattica.py)"
     precedente = _stagione(["A", "B", "C", "D"], forte="A")
@@ -226,6 +246,7 @@ def test_coefficienti_salvati_validi():
     assert "2025-2026" in PARAMETRI.verifica
     v = PARAMETRI.verifica["2025-2026"]
     assert v["modello_tattico"]["log_verosimiglianza"] > v["formula_precedente"]["log_verosimiglianza"]
+    assert PARAMETRI.fiducia_livello > 0  # correzione del livello con i gol veri della stagione
 
 
 # --- Uso nel modello della giornata ----------------------------------------------------------------------------------

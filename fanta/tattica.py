@@ -6,6 +6,8 @@ campo occupato e duelli aerei. I numeri vengono dalle partite di FotMob (fanta/f
 - quelle della stagione in corso, con più peso alle più recenti;
 - la stagione precedente come punto di partenza, che conta come qualche partita (per le neopromosse,
   i numeri tipici delle neopromosse degli anni passati).
+Il livello gol del campionato si corregge con i gol veri della stagione: il modello rifà le previsioni delle partite
+già giocate e, se ha previsto meno gol di quelli segnati, alza tutti i gol attesi in proporzione (`fiducia_livello`).
 
 I gol attesi di una squadra in una partita vengono da un modello di Poisson che incrocia l'attacco di una
 squadra con la difesa dell'altra. Quali numeri usare e con che peso è stato deciso sulle stagioni passate
@@ -73,6 +75,9 @@ class Parametri:
     peso_prior: float = 8.0  # quante partite vale la stagione precedente
     ritorno: float = 0.85  # quanto della distanza dalla media della stagione precedente si conserva
     peso_prior_lega: float = 60.0  # squadre-partita che vale la media gol della stagione precedente
+    # Gol "di fiducia" nel livello previsto: correzione = (gol veri + f) / (gol previsti + f) sulle partite della stagione
+    # già giocate. 0 = nessuna correzione.
+    fiducia_livello: float = 0.0
     fattore_neo: dict[str, dict[str, float]] = field(default_factory=dict)  # "fatti"/"subiti" -> grandezza -> rapporto
     intercetta: float = 0.0
     coefficienti: dict[str, float] = field(default_factory=dict)  # caratteristica -> coefficiente
@@ -96,7 +101,8 @@ def carica(percorso: Path = FILE) -> Parametri | None:
     m = d["modello"]
     return Parametri(
         emivita=float(s["emivita"]), peso_prior=float(s["peso_prior"]), ritorno=float(s["ritorno"]),
-        peso_prior_lega=float(s["peso_prior_lega"]), fattore_neo=s["fattore_neo"],
+        peso_prior_lega=float(s["peso_prior_lega"]), fiducia_livello=float(s.get("fiducia_livello", 0.0)),
+        fattore_neo=s["fattore_neo"],
         intercetta=float(m["intercetta"]), coefficienti={k: float(v) for k, v in m["coefficienti"].items()},
         rho=float(m.get("rho", 0.0)), verifica=d.get("verifica", {}), stagioni=tuple(d["dati"]["stagioni"]),
         partite=int(d["dati"]["partite"]),
@@ -285,6 +291,17 @@ def gol_attesi(par: Parametri, caratt: dict[str, float]) -> float:
     return math.exp(par.intercetta + sum(coef * caratt[nome] for nome, coef in par.coefficienti.items()))
 
 
+def correzione_livello(par: Parametri, previsti: float, veri: float) -> float:
+    """Di quanto moltiplicare i gol attesi: gol veri contro gol previsti nelle partite della stagione già giocate.
+
+    Il livello gol del campionato entra nel modello con un coefficiente stimato sulle stagioni passate (circa 0,5),
+    quindi un campionato che segna molto più del solito (2026/27: 3,1 gol a partita contro 2,4) resta sottostimato.
+    Provato sulle stagioni 2024/25, 2025/26 e 2026/27 (README, «La Serie A di quest'anno segna di più»)."""
+    if par.fiducia_livello <= 0:
+        return 1.0
+    return (veri + par.fiducia_livello) / (previsti + par.fiducia_livello)
+
+
 # --- Analisi delle partite della giornata ------------------------------------------------------------------------------
 
 NOMI_FASI = {"xg_azione": "azione", "xg_contropiede": "contropiede", "xg_piazzati": "palla inattiva", "rigori": "rigori"}
@@ -320,6 +337,9 @@ class AnalisiGiornata:
     giornata: int | None = None  # numero della giornata di Serie A, dal calendario di FotMob
     # Numeri di ogni giocatore nella stagione precedente (per id FotMob): minuti, gol, xG, assist, xA.
     giocatori_precedente: dict[int, dict[str, float]] = field(default_factory=dict)
+    # Correzione del livello gol con i gol veri della stagione, e gol previsti/veri delle partite già giocate.
+    correzione_livello: float = 1.0
+    gol_stagione: tuple[float, float] = (0.0, 0.0)
 
     def trova(self, casa: str, trasferta: str, chiave=lambda n: n) -> AnalisiPartita | None:
         for a in self.partite:
@@ -437,8 +457,15 @@ def analizza(
     da_analizzare = {(chiave(c), chiave(t)) for c, t in incontri}
     correnti = [p for p in correnti
                 if (chiave(p["squadre"][0]["nome"]), chiave(p["squadre"][1]["nome"])) not in da_analizzare]
+    previsti = veri = 0.0
     for p in sorted(correnti, key=lambda p: p.get("inizio") or ""):
+        if par.fiducia_livello > 0:  # la previsione che il modello avrebbe fatto prima della partita
+            r = st.riferimento
+            c, t = (st.stima(sq["nome"], r) for sq in p["squadre"])
+            previsti += gol_attesi(par, caratteristiche(c, t, 1.0, r, r["gol"])) + gol_attesi(par, caratteristiche(t, c, 0.0, r, r["gol"]))
+            veri += float(p["squadre"][0]["gol"]) + float(p["squadre"][1]["gol"])
         st.aggiungi(p)
+    correzione = correzione_livello(par, previsti, veri)
     rif = st.riferimento
     liv = rif["gol"]
     media = media_lega(rif)
@@ -451,17 +478,18 @@ def analizza(
             note_avvisi.append(f"Analisi tattica: non trovo {casa if chiave(casa) not in squadre else trasferta} tra le squadre di FotMob.")
             continue
         T, O = squadre[chiave(casa)], squadre[chiave(trasferta)]
-        gc = gol_attesi(par, caratteristiche(T, O, 1.0, rif, liv))
-        gt = gol_attesi(par, caratteristiche(O, T, 0.0, rif, liv))
-        base = lambda s: (gol_attesi(par, caratteristiche(s, media, 0.5, rif, liv)),
-                          gol_attesi(par, caratteristiche(media, s, 0.5, rif, liv)))
+        gc = correzione * gol_attesi(par, caratteristiche(T, O, 1.0, rif, liv))
+        gt = correzione * gol_attesi(par, caratteristiche(O, T, 0.0, rif, liv))
+        base = lambda s: (correzione * gol_attesi(par, caratteristiche(s, media, 0.5, rif, liv)),
+                          correzione * gol_attesi(par, caratteristiche(media, s, 0.5, rif, liv)))
         possesso = (T.fatti["possesso"] + 100 - O.fatti["possesso"]) / 2
         a = AnalisiPartita(casa, trasferta, T, O, gc, gt, base(T), base(O), ripartisci(T, O, rif, gc),
                            ripartisci(O, T, rif, gt), possesso)
         a.note = _note(a, classifiche, chiave, rif)
         analisi.append(a)
     return AnalisiGiornata(analisi, squadre, classifiche, rif, liv, stagione, len(correnti), len(precedenti), note_avvisi,
-                           giocatori_precedente=numeri_giocatori(precedenti))
+                           giocatori_precedente=numeri_giocatori(precedenti), correzione_livello=correzione,
+                           gol_stagione=(previsti, veri))
 
 
 PARAMETRI = carica()

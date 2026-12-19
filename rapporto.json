@@ -1,0 +1,2603 @@
+{
+ "creato": "sab 19/12 12:04",
+ "inizio_giornata": "ven 18/12 18:30",
+ "fine_giornata": "dom 20/12 20:45",
+ "giornata_iniziata": true,
+ "modulo": "4-3-3",
+ "punteggio": 72.571,
+ "punteggio_basso": 65.0,
+ "punteggio_alto": 81.0,
+ "modificatore_medio": 1.33141,
+ "p_modificatore": 0.85677,
+ "rischio_meno_di_11": 0.00924,
+ "gol_fanta_attesi": 1.64272,
+ "distribuzione_gol_fanta": [
+  0.135355,
+  0.35312,
+  0.312445,
+  0.14476,
+  0.05432
+ ],
+ "soglia_primo_gol": 66.0,
+ "punti_per_gol": 6.0,
+ "titolari": {
+  "P": [
+   2
+  ],
+  "D": [
+   10,
+   7,
+   9,
+   3
+  ],
+  "C": [
+   17,
+   16,
+   18
+  ],
+  "A": [
+   20,
+   22,
+   21
+  ]
+ },
+ "switch": [
+  [
+   18,
+   14
+  ]
+ ],
+ "panchina": {
+  "P": [
+   0,
+   1
+  ],
+  "D": [
+   4,
+   6,
+   8,
+   5
+  ],
+  "C": [
+   14,
+   11,
+   15,
+   12,
+   13
+  ],
+  "A": [
+   24,
+   23,
+   19
+  ]
+ },
+ "alternative": [],
+ "moduli": [
+  [
+   "4-3-3",
+   72.56421
+  ]
+ ],
+ "giocatori": [
+  {
+   "indice": 0,
+   "ruolo": "P",
+   "nome": "Butez",
+   "squadra": "Como",
+   "avversario": "Milan",
+   "in_casa": false,
+   "inizio": "sab 19/12 18:00",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.92239,
+   "fv_se_gioca": 4.950763776710502,
+   "fv_atteso": 4.566535,
+   "voto_se_gioca": 6.0661460987217986,
+   "p_gol": null,
+   "p_assist": null,
+   "p_porta_inviolata": 0.22266,
+   "quota_gol": null,
+   "quota_assist": null,
+   "media_voto": 6.0,
+   "fanta_media": 5.27,
+   "partite_a_voto": 11,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Butez",
+   "nome_fotmob": "Jean Butez",
+   "p_gol_se_gioca": null,
+   "p_assist_se_gioca": null,
+   "p_giallo_se_gioca": 0.011996010364379493,
+   "p_rosso_se_gioca": 0.0010732987131256845,
+   "p_porta_inviolata_se_gioca": 0.24139463784299484,
+   "fv_basso": 2.5,
+   "fv_alto": 7.5,
+   "minuti_da_titolare": 90.0
+  },
+  {
+   "indice": 1,
+   "ruolo": "P",
+   "nome": "Sanchez Ro.",
+   "squadra": "Como",
+   "avversario": "Milan",
+   "in_casa": false,
+   "inizio": "sab 19/12 18:00",
+   "gioca": true,
+   "p_titolare": 0.03896103896103896,
+   "p_voto": 0.05855,
+   "fv_se_gioca": 4.818915456874466,
+   "fv_atteso": 0.2821475,
+   "voto_se_gioca": 6.048505550811273,
+   "p_gol": null,
+   "p_assist": null,
+   "p_porta_inviolata": 0.009335,
+   "quota_gol": null,
+   "quota_assist": null,
+   "media_voto": 6.33,
+   "fanta_media": 5.0,
+   "partite_a_voto": 3,
+   "fonte_medie": "Leghe",
+   "stato": "panchina",
+   "nome_sos": "Sanchez Ro.",
+   "nome_fotmob": "Robert Sánchez",
+   "p_gol_se_gioca": null,
+   "p_assist_se_gioca": null,
+   "p_giallo_se_gioca": 0.02211784799316823,
+   "p_rosso_se_gioca": 0.0013663535439795047,
+   "p_porta_inviolata_se_gioca": 0.15943637916310846,
+   "fv_basso": 2.5,
+   "fv_alto": 7.5,
+   "minuti_da_titolare": 90.0
+  },
+  {
+   "indice": 2,
+   "ruolo": "P",
+   "nome": "Caprile",
+   "squadra": "Cagliari",
+   "avversario": "Torino",
+   "in_casa": false,
+   "inizio": "dom 20/12 15:00",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.923015,
+   "fv_se_gioca": 5.1544882802554675,
+   "fv_atteso": 4.75767,
+   "voto_se_gioca": 6.319344756044051,
+   "p_gol": null,
+   "p_assist": null,
+   "p_porta_inviolata": 0.212735,
+   "quota_gol": null,
+   "quota_assist": null,
+   "media_voto": 6.36,
+   "fanta_media": 4.86,
+   "partite_a_voto": 14,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Caprile",
+   "nome_fotmob": "Elia Caprile",
+   "p_gol_se_gioca": null,
+   "p_assist_se_gioca": null,
+   "p_giallo_se_gioca": 0.00967481568555224,
+   "p_rosso_se_gioca": 0.0009154780799878659,
+   "p_porta_inviolata_se_gioca": 0.2304783779245191,
+   "fv_basso": 3.0,
+   "fv_alto": 7.5,
+   "minuti_da_titolare": 90.0
+  },
+  {
+   "indice": 3,
+   "ruolo": "D",
+   "nome": "Koulierakis",
+   "squadra": "Roma",
+   "avversario": "Juventus",
+   "in_casa": true,
+   "inizio": "sab 19/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.5136363636363637,
+   "p_voto": 0.72446,
+   "fv_se_gioca": 6.078627529470226,
+   "fv_atteso": 4.4037225,
+   "voto_se_gioca": 5.915716533694062,
+   "p_gol": 0.052525,
+   "p_assist": 0.02552,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.0884799843879942,
+   "quota_assist": 0.045774947473293914,
+   "media_voto": 6.0,
+   "fanta_media": 6.0,
+   "partite_a_voto": 5,
+   "fonte_medie": "Leghe",
+   "stato": "panchina",
+   "nome_sos": "Koulierakis",
+   "nome_fotmob": "Konstantinos Koulierakis",
+   "p_gol_se_gioca": 0.07250227755845734,
+   "p_assist_se_gioca": 0.035226237473428484,
+   "p_giallo_se_gioca": 0.16640670292355686,
+   "p_rosso_se_gioca": 0.004727659222041244,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 7.0,
+   "minuti_da_titolare": 61.49444444444444
+  },
+  {
+   "indice": 4,
+   "ruolo": "D",
+   "nome": "Kaiki",
+   "squadra": "Como",
+   "avversario": "Milan",
+   "in_casa": false,
+   "inizio": "sab 19/12 18:00",
+   "gioca": true,
+   "p_titolare": 0.5136363636363637,
+   "p_voto": 0.72366,
+   "fv_se_gioca": 6.052030649752647,
+   "fv_atteso": 4.3796125,
+   "voto_se_gioca": 5.897251471685598,
+   "p_gol": 0.03892,
+   "p_assist": 0.04711,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.05700875976983366,
+   "quota_assist": 0.06855097985304415,
+   "media_voto": 6.27,
+   "fanta_media": 6.59,
+   "partite_a_voto": 11,
+   "fonte_medie": "Leghe",
+   "stato": "panchina",
+   "nome_sos": "Kaiki",
+   "nome_fotmob": "Kaiki",
+   "p_gol_se_gioca": 0.053782162894176824,
+   "p_assist_se_gioca": 0.06509963242406655,
+   "p_giallo_se_gioca": 0.12546637923886908,
+   "p_rosso_se_gioca": 0.003558300859519664,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 7.0,
+   "minuti_da_titolare": 70.6
+  },
+  {
+   "indice": 5,
+   "ruolo": "D",
+   "nome": "Tiago Gabriel",
+   "squadra": "Lecce",
+   "avversario": "Inter",
+   "in_casa": true,
+   "inizio": "ven 18/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.03896103896103896,
+   "p_voto": 0.4008,
+   "fv_se_gioca": 5.805195858283433,
+   "fv_atteso": 2.3267225,
+   "voto_se_gioca": 5.769723053892216,
+   "p_gol": 0.010535,
+   "p_assist": 0.004105,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.031900920376984665,
+   "quota_assist": 0.020336689750897308,
+   "media_voto": 5.82,
+   "fanta_media": 6.32,
+   "partite_a_voto": 11,
+   "fonte_medie": "Leghe",
+   "stato": "panchina",
+   "nome_sos": "Tiago Gabriel",
+   "nome_fotmob": "Tiago Gabriel",
+   "p_gol_se_gioca": 0.02628493013972056,
+   "p_assist_se_gioca": 0.010242015968063872,
+   "p_giallo_se_gioca": 0.09197854291417165,
+   "p_rosso_se_gioca": 0.002594810379241517,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 6.5,
+   "minuti_da_titolare": 83.2923076923077
+  },
+  {
+   "indice": 6,
+   "ruolo": "D",
+   "nome": "Couto",
+   "squadra": "Como",
+   "avversario": "Milan",
+   "in_casa": false,
+   "inizio": "sab 19/12 18:00",
+   "gioca": true,
+   "p_titolare": 0.5136363636363637,
+   "p_voto": 0.724725,
+   "fv_se_gioca": 5.942850736486253,
+   "fv_atteso": 4.3069325,
+   "voto_se_gioca": 5.874611059367346,
+   "p_gol": 0.024275,
+   "p_assist": 0.04254,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.04345610504270481,
+   "quota_assist": 0.05827438745405866,
+   "media_voto": 6.0,
+   "fanta_media": 6.23,
+   "partite_a_voto": 13,
+   "fonte_medie": "Leghe",
+   "stato": "panchina",
+   "nome_sos": "Couto",
+   "nome_fotmob": "Yan Couto",
+   "p_gol_se_gioca": 0.03349546379661251,
+   "p_assist_se_gioca": 0.05869812687571148,
+   "p_giallo_se_gioca": 0.15371347752595813,
+   "p_rosso_se_gioca": 0.0028148608092724826,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 6.5,
+   "minuti_da_titolare": 86.47142857142858
+  },
+  {
+   "indice": 7,
+   "ruolo": "D",
+   "nome": "Idzes",
+   "squadra": "Sassuolo",
+   "avversario": "Parma",
+   "in_casa": true,
+   "inizio": "sab 19/12 15:00",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.957535,
+   "fv_se_gioca": 6.111507673348755,
+   "fv_atteso": 5.8519825,
+   "voto_se_gioca": 6.115376983608955,
+   "p_gol": 0.029585,
+   "p_assist": 0.029,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.03789907690393546,
+   "quota_assist": 0.033673050157987605,
+   "media_voto": 5.94,
+   "fanta_media": 5.81,
+   "partite_a_voto": 8,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Idzes",
+   "nome_fotmob": "Jay Idzes",
+   "p_gol_se_gioca": 0.03089704292793475,
+   "p_assist_se_gioca": 0.030286099202640113,
+   "p_giallo_se_gioca": 0.21187737262867676,
+   "p_rosso_se_gioca": 0.0041303973222910914,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.5,
+   "fv_alto": 7.0,
+   "minuti_da_titolare": 87.0
+  },
+  {
+   "indice": 8,
+   "ruolo": "D",
+   "nome": "Theate",
+   "squadra": "Bologna",
+   "avversario": "Fiorentina",
+   "in_casa": false,
+   "inizio": "dom 20/12 12:30",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.95777,
+   "fv_se_gioca": 5.927521743216012,
+   "fv_atteso": 5.6772025,
+   "voto_se_gioca": 5.864719609091953,
+   "p_gol": 0.046025,
+   "p_assist": 0.02767,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.03990728780829844,
+   "quota_assist": 0.02564530620089056,
+   "media_voto": 6.0,
+   "fanta_media": 6.23,
+   "partite_a_voto": 11,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Theate",
+   "nome_fotmob": "Arthur Theate",
+   "p_gol_se_gioca": 0.04805433454796037,
+   "p_assist_se_gioca": 0.028890025789072533,
+   "p_giallo_se_gioca": 0.1827996283032461,
+   "p_rosso_se_gioca": 0.0037169675391795524,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 6.5,
+   "minuti_da_titolare": 87.0
+  },
+  {
+   "indice": 9,
+   "ruolo": "D",
+   "nome": "Ndicka",
+   "squadra": "Roma",
+   "avversario": "Juventus",
+   "in_casa": true,
+   "inizio": "sab 19/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.95689,
+   "fv_se_gioca": 6.03769242023639,
+   "fv_atteso": 5.7774075,
+   "voto_se_gioca": 5.957406284943933,
+   "p_gol": 0.04797,
+   "p_assist": 0.034505,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.05100564717605338,
+   "quota_assist": 0.04187394783845211,
+   "media_voto": 6.12,
+   "fanta_media": 6.33,
+   "partite_a_voto": 12,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Ndicka",
+   "nome_fotmob": "Evan N'Dicka",
+   "p_gol_se_gioca": 0.050131154051144856,
+   "p_assist_se_gioca": 0.03605952617333236,
+   "p_giallo_se_gioca": 0.17901744192122396,
+   "p_rosso_se_gioca": 0.003506150132199103,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 7.0,
+   "minuti_da_titolare": 82.44615384615385
+  },
+  {
+   "indice": 10,
+   "ruolo": "D",
+   "nome": "Dimarco",
+   "squadra": "Inter",
+   "avversario": "Lecce",
+   "in_casa": false,
+   "inizio": "ven 18/12 20:45",
+   "gioca": true,
+   "p_titolare": 1.0,
+   "p_voto": 0.995975,
+   "fv_se_gioca": 6.807033309069003,
+   "fv_atteso": 6.779635,
+   "voto_se_gioca": 6.15195913552047,
+   "p_gol": 0.13956,
+   "p_assist": 0.22071,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.14234679113034843,
+   "quota_assist": 0.20320503061096373,
+   "media_voto": 6.15,
+   "fanta_media": 6.38,
+   "partite_a_voto": 13,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Dimarco",
+   "nome_fotmob": "Federico Dimarco",
+   "p_gol_se_gioca": 0.14012399909636286,
+   "p_assist_se_gioca": 0.2216019478400562,
+   "p_giallo_se_gioca": 0.056120886568437965,
+   "p_rosso_se_gioca": 0.0028213559577298626,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.5,
+   "fv_alto": 9.5,
+   "minuti_da_titolare": 77.75
+  },
+  {
+   "indice": 11,
+   "ruolo": "C",
+   "nome": "Rowe",
+   "squadra": "Atalanta",
+   "avversario": "Napoli",
+   "in_casa": true,
+   "inizio": "dom 20/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.5136363636363637,
+   "p_voto": 0.72377,
+   "fv_se_gioca": 6.407764206861295,
+   "fv_atteso": 4.6377475,
+   "voto_se_gioca": 5.9166033408403225,
+   "p_gol": 0.10587,
+   "p_assist": 0.057035,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.175972401757852,
+   "quota_assist": 0.09477311661848542,
+   "media_voto": 5.67,
+   "fanta_media": 5.71,
+   "partite_a_voto": 12,
+   "fonte_medie": "Leghe",
+   "stato": "panchina",
+   "nome_sos": "Rowe",
+   "nome_fotmob": "Jonathan Rowe",
+   "p_gol_se_gioca": 0.14627575058374898,
+   "p_assist_se_gioca": 0.07880265830305208,
+   "p_giallo_se_gioca": 0.11887063569918621,
+   "p_rosso_se_gioca": 0.0028945659532724484,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 9.5,
+   "minuti_da_titolare": 64.93461538461538
+  },
+  {
+   "indice": 12,
+   "ruolo": "C",
+   "nome": "Perrone",
+   "squadra": "Como",
+   "avversario": "Milan",
+   "in_casa": false,
+   "inizio": "sab 19/12 18:00",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.95716,
+   "fv_se_gioca": 6.057647101842952,
+   "fv_atteso": 5.7981375,
+   "voto_se_gioca": 5.871082159722512,
+   "p_gol": 0.04954,
+   "p_assist": 0.05644,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.056899211066914424,
+   "quota_assist": 0.06299548162851965,
+   "media_voto": 5.89,
+   "fanta_media": 5.89,
+   "partite_a_voto": 14,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Perrone",
+   "nome_fotmob": "Máximo Perrone",
+   "p_gol_se_gioca": 0.05175728195912909,
+   "p_assist_se_gioca": 0.058966108069706216,
+   "p_giallo_se_gioca": 0.05395649630155878,
+   "p_rosso_se_gioca": 0.0026327886664716453,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 7.0,
+   "minuti_da_titolare": 68.29666666666667
+  },
+  {
+   "indice": 13,
+   "ruolo": "C",
+   "nome": "Ederson D.S.",
+   "squadra": "Atalanta",
+   "avversario": "Napoli",
+   "in_casa": true,
+   "inizio": "dom 20/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.5318181818181817,
+   "p_voto": 0.748675,
+   "fv_se_gioca": 5.999739539853741,
+   "fv_atteso": 4.491855,
+   "voto_se_gioca": 5.807600093498514,
+   "p_gol": 0.058185,
+   "p_assist": 0.037215,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.0787213507002491,
+   "quota_assist": 0.060907132855733015,
+   "media_voto": 5.62,
+   "fanta_media": 5.96,
+   "partite_a_voto": 13,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Ederson D.S.",
+   "nome_fotmob": "Éderson",
+   "p_gol_se_gioca": 0.07771730056433032,
+   "p_assist_se_gioca": 0.049707817143620395,
+   "p_giallo_se_gioca": 0.1927004374394764,
+   "p_rosso_se_gioca": 0.0022840351287274183,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 7.0,
+   "minuti_da_titolare": 77.28
+  },
+  {
+   "indice": 14,
+   "ruolo": "C",
+   "nome": "Jones C.",
+   "squadra": "Inter",
+   "avversario": "Lecce",
+   "in_casa": false,
+   "inizio": "ven 18/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.03896103896103896,
+   "p_voto": 0.301705,
+   "fv_se_gioca": 6.388624649906365,
+   "fv_atteso": 1.92748,
+   "voto_se_gioca": 6.036235726951824,
+   "p_gol": 0.029825,
+   "p_assist": 0.023585,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.12463956338849158,
+   "quota_assist": 0.10830528388715988,
+   "media_voto": 5.93,
+   "fanta_media": 6.07,
+   "partite_a_voto": 7,
+   "fonte_medie": "Leghe",
+   "stato": "panchina",
+   "nome_sos": "Jones C.",
+   "nome_fotmob": "Curtis Jones",
+   "p_gol_se_gioca": 0.09885484164995609,
+   "p_assist_se_gioca": 0.07817238693425697,
+   "p_giallo_se_gioca": 0.0739961220397408,
+   "p_rosso_se_gioca": 0.0037950978604928656,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.5,
+   "fv_alto": 9.0,
+   "minuti_da_titolare": 60.51111111111111
+  },
+  {
+   "indice": 15,
+   "ruolo": "C",
+   "nome": "McKennie",
+   "squadra": "Juventus",
+   "avversario": "Roma",
+   "in_casa": false,
+   "inizio": "sab 19/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.95684,
+   "fv_se_gioca": 6.117402073491911,
+   "fv_atteso": 5.853375,
+   "voto_se_gioca": 5.791247753020358,
+   "p_gol": 0.09482,
+   "p_assist": 0.072965,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.09304988529899283,
+   "quota_assist": 0.06744658813526694,
+   "media_voto": 6.0,
+   "fanta_media": 6.23,
+   "partite_a_voto": 11,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Mckennie",
+   "nome_fotmob": "Weston McKennie",
+   "p_gol_se_gioca": 0.0990970277162326,
+   "p_assist_se_gioca": 0.076256218385519,
+   "p_giallo_se_gioca": 0.11518644705488901,
+   "p_rosso_se_gioca": 0.0029785544082605244,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 8.5,
+   "minuti_da_titolare": 83.59583333333333
+  },
+  {
+   "indice": 16,
+   "ruolo": "C",
+   "nome": "Mandragora",
+   "squadra": "Torino",
+   "avversario": "Cagliari",
+   "in_casa": true,
+   "inizio": "dom 20/12 15:00",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.957245,
+   "fv_se_gioca": 6.5653803362775465,
+   "fv_atteso": 6.2846775,
+   "voto_se_gioca": 6.143226133330548,
+   "p_gol": 0.116735,
+   "p_assist": 0.08948,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.11373306900628044,
+   "quota_assist": 0.09233216062530625,
+   "media_voto": 5.95,
+   "fanta_media": 6.27,
+   "partite_a_voto": 11,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Mandragora",
+   "nome_fotmob": "Rolando Mandragora",
+   "p_gol_se_gioca": 0.1219489263459198,
+   "p_assist_se_gioca": 0.09347659167715684,
+   "p_giallo_se_gioca": 0.11835005667305654,
+   "p_rosso_se_gioca": 0.0028989443663847815,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.5,
+   "fv_alto": 9.5,
+   "minuti_da_titolare": 78.05000000000001
+  },
+  {
+   "indice": 17,
+   "ruolo": "C",
+   "nome": "Barella",
+   "squadra": "Inter",
+   "avversario": "Lecce",
+   "in_casa": false,
+   "inizio": "ven 18/12 20:45",
+   "gioca": true,
+   "p_titolare": 1.0,
+   "p_voto": 0.99613,
+   "fv_se_gioca": 6.72931243913947,
+   "fv_atteso": 6.70327,
+   "voto_se_gioca": 6.2275882665917095,
+   "p_gol": 0.13722,
+   "p_assist": 0.151285,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.1393219822720737,
+   "quota_assist": 0.13559801890783352,
+   "media_voto": 6.23,
+   "fanta_media": 6.5,
+   "partite_a_voto": 13,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Barella",
+   "nome_fotmob": "Nicolò Barella",
+   "p_gol_se_gioca": 0.137753104514471,
+   "p_assist_se_gioca": 0.15187274753295252,
+   "p_giallo_se_gioca": 0.19953720899882546,
+   "p_rosso_se_gioca": 0.002509712587714455,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.5,
+   "fv_alto": 10.0,
+   "minuti_da_titolare": 83.73333333333333
+  },
+  {
+   "indice": 18,
+   "ruolo": "C",
+   "nome": "Cristante",
+   "squadra": "Roma",
+   "avversario": "Juventus",
+   "in_casa": true,
+   "inizio": "sab 19/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.956925,
+   "fv_se_gioca": 6.523220210570316,
+   "fv_atteso": 6.2422325,
+   "voto_se_gioca": 6.230765211484703,
+   "p_gol": 0.0823,
+   "p_assist": 0.09869,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.10050216661691336,
+   "quota_assist": 0.11622207205554158,
+   "media_voto": 6.38,
+   "fanta_media": 6.62,
+   "partite_a_voto": 12,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Cristante",
+   "nome_fotmob": "Bryan Cristante",
+   "p_gol_se_gioca": 0.08600465031219792,
+   "p_assist_se_gioca": 0.10313242939624317,
+   "p_giallo_se_gioca": 0.15599446142592158,
+   "p_rosso_se_gioca": 0.0028581132272644146,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.5,
+   "fv_alto": 8.0,
+   "minuti_da_titolare": 84.0
+  },
+  {
+   "indice": 19,
+   "ruolo": "A",
+   "nome": "Santos A.",
+   "squadra": "Napoli",
+   "avversario": "Atalanta",
+   "in_casa": false,
+   "inizio": "dom 20/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.40476190476190477,
+   "p_voto": 0.67814,
+   "fv_se_gioca": 6.676737104432713,
+   "fv_atteso": 4.5277625,
+   "voto_se_gioca": 6.09080720795116,
+   "p_gol": 0.108945,
+   "p_assist": 0.060305,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.18679944255684988,
+   "quota_assist": 0.10869192772298653,
+   "media_voto": 6.12,
+   "fanta_media": 6.12,
+   "partite_a_voto": 4,
+   "fonte_medie": "Leghe",
+   "stato": "panchina",
+   "nome_sos": "Santos A.",
+   "nome_fotmob": "Alisson Santos",
+   "p_gol_se_gioca": 0.16065266759076297,
+   "p_assist_se_gioca": 0.0889270652077742,
+   "p_giallo_se_gioca": 0.05849087209130858,
+   "p_rosso_se_gioca": 0.0025658418615625094,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.5,
+   "fv_alto": 10.0,
+   "minuti_da_titolare": 62.74
+  },
+  {
+   "indice": 20,
+   "ruolo": "A",
+   "nome": "Ghedjemis",
+   "squadra": "Frosinone",
+   "avversario": "Lazio",
+   "in_casa": true,
+   "inizio": "ven 18/12 18:30",
+   "gioca": true,
+   "p_titolare": 1.0,
+   "p_voto": 0.99624,
+   "fv_se_gioca": 7.21199710913033,
+   "fv_atteso": 7.18488,
+   "voto_se_gioca": 6.3613260860836744,
+   "p_gol": 0.219565,
+   "p_assist": 0.1187,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.20729014689753045,
+   "quota_assist": 0.11545075225088097,
+   "media_voto": 6.62,
+   "fanta_media": 7.46,
+   "partite_a_voto": 12,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Ghedjemis",
+   "nome_fotmob": "Farès Ghedjemis",
+   "p_gol_se_gioca": 0.22039368023769373,
+   "p_assist_se_gioca": 0.11914799646671485,
+   "p_giallo_se_gioca": 0.03349092588131374,
+   "p_rosso_se_gioca": 0.0015207178993013732,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.5,
+   "fv_alto": 10.5,
+   "minuti_da_titolare": 80.68571428571428
+  },
+  {
+   "indice": 21,
+   "ruolo": "A",
+   "nome": "Laurientè",
+   "squadra": "Sassuolo",
+   "avversario": "Parma",
+   "in_casa": true,
+   "inizio": "sab 19/12 15:00",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.957035,
+   "fv_se_gioca": 7.055128600312424,
+   "fv_atteso": 6.752005,
+   "voto_se_gioca": 6.278396296896143,
+   "p_gol": 0.194575,
+   "p_assist": 0.14578,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.20438890814628174,
+   "quota_assist": 0.14384361453597982,
+   "media_voto": 6.07,
+   "fanta_media": 6.5,
+   "partite_a_voto": 14,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Laurientè",
+   "nome_fotmob": "Armand Laurienté",
+   "p_gol_se_gioca": 0.20331022376402116,
+   "p_assist_se_gioca": 0.1523246276259489,
+   "p_giallo_se_gioca": 0.128396558119609,
+   "p_rosso_se_gioca": 0.00124342369923775,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.5,
+   "fv_alto": 10.5,
+   "minuti_da_titolare": 81.40333333333334
+  },
+  {
+   "indice": 22,
+   "ruolo": "A",
+   "nome": "Hojlund",
+   "squadra": "Napoli",
+   "avversario": "Atalanta",
+   "in_casa": false,
+   "inizio": "dom 20/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.95773,
+   "fv_se_gioca": 7.078680839067378,
+   "fv_atteso": 6.779465,
+   "voto_se_gioca": 6.04241278857298,
+   "p_gol": 0.26245,
+   "p_assist": 0.08806,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.2844866538092229,
+   "quota_assist": 0.09685152283701959,
+   "media_voto": 6.0,
+   "fanta_media": 6.69,
+   "partite_a_voto": 13,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Hojlund",
+   "nome_fotmob": "Rasmus Højlund",
+   "p_gol_se_gioca": 0.27403339145688244,
+   "p_assist_se_gioca": 0.09194658202207302,
+   "p_giallo_se_gioca": 0.03332880874567989,
+   "p_rosso_se_gioca": 0.0015139966378833283,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 10.0,
+   "minuti_da_titolare": 78.25
+  },
+  {
+   "indice": 23,
+   "ruolo": "A",
+   "nome": "Raspadori",
+   "squadra": "Atalanta",
+   "avversario": "Napoli",
+   "in_casa": true,
+   "inizio": "dom 20/12 20:45",
+   "gioca": true,
+   "p_titolare": 0.03896103896103896,
+   "p_voto": 0.21387,
+   "fv_se_gioca": 6.743617618179268,
+   "fv_atteso": 1.4422575,
+   "voto_se_gioca": 6.108909617992238,
+   "p_gol": 0.0379,
+   "p_assist": 0.01737,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.2192262727289338,
+   "quota_assist": 0.09723552247264478,
+   "media_voto": 6.0,
+   "fanta_media": 6.6,
+   "partite_a_voto": 5,
+   "fonte_medie": "Leghe",
+   "stato": "panchina",
+   "nome_sos": "Raspadori",
+   "nome_fotmob": "Giacomo Raspadori",
+   "p_gol_se_gioca": 0.17721045494926824,
+   "p_assist_se_gioca": 0.08121756207041661,
+   "p_giallo_se_gioca": 0.06087810352083041,
+   "p_rosso_se_gioca": 0.0026417917426474024,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.5,
+   "fv_alto": 10.0,
+   "minuti_da_titolare": 58.56
+  },
+  {
+   "indice": 24,
+   "ruolo": "A",
+   "nome": "Berardi",
+   "squadra": "Sassuolo",
+   "avversario": "Parma",
+   "in_casa": true,
+   "inizio": "sab 19/12 15:00",
+   "gioca": true,
+   "p_titolare": 0.9245283018867925,
+   "p_voto": 0.956665,
+   "fv_se_gioca": 6.9517124594293715,
+   "fv_atteso": 6.65046,
+   "voto_se_gioca": 6.178246826213983,
+   "p_gol": 0.21721,
+   "p_assist": 0.11876,
+   "p_porta_inviolata": null,
+   "quota_gol": 0.21551772450922302,
+   "quota_assist": 0.11389786586701034,
+   "media_voto": 5.83,
+   "fanta_media": 6.25,
+   "partite_a_voto": 12,
+   "fonte_medie": "Leghe",
+   "stato": "titolare",
+   "nome_sos": "Berardi",
+   "nome_fotmob": "Domenico Berardi",
+   "p_gol_se_gioca": 0.2270491760438607,
+   "p_assist_se_gioca": 0.12413958909336079,
+   "p_giallo_se_gioca": 0.2535004416384001,
+   "p_rosso_se_gioca": 0.0014477377138287697,
+   "p_porta_inviolata_se_gioca": null,
+   "fv_basso": 5.0,
+   "fv_alto": 10.0,
+   "minuti_da_titolare": 77.95384615384616
+  }
+ ],
+ "avvisi": [
+  "L'export della rosa è del 11/12/2026. Scaricane uno nuovo da Leghe per avere media voto e fantamedia aggiornate."
+ ],
+ "info": [
+  "Rosa: bac296a2-fanta-sghiubbatori_carro-houjlound-team_rosa_2026-12-11.csv (export del 11/12/2026)",
+  "Gol attesi delle squadre dal modello tattico: 150 partite giocate della stagione 2026/2027 e 380 della precedente; modello tarato su 1.901 partite di Serie A delle stagioni 2021-2022 → 2025-2026.",
+  "Livello gol della stagione: nelle partite già giocate il modello tattico prevedeva 416 gol, ne sono stati segnati 460; i suoi gol attesi sono moltiplicati per 1,071 (le quote restano come sono).",
+  "Quote: la giornata è iniziata e la formazione è già consegnata, quindi non le riscarico (si usano le ultime salvate, se ci sono). Si aggiornano per la prossima giornata. Chiave di The Odds API valida, 370 crediti rimasti.",
+  "Quote: 10 partite su 10, marcatori per 22 giocatori della rosa (crediti The Odds API rimasti: 370)",
+  "Effetti sul voto in pagella e pesi tarati su 38.633 voti ufficiali delle stagioni 2021-22 → 2024-25.",
+  "200.000 giornate simulate. Aggiornato sab 19/12 12:04."
+ ],
+ "partite": [
+  {
+   "casa": {
+    "nome": "Frosinone",
+    "gol_attesi": 1.637909353848577,
+    "gol_modello": 1.4295467692428847,
+    "gol_quote": 1.69,
+    "porta_inviolata": 0.1460816585008996,
+    "fasi": {
+     "azione": 0.8938353036595805,
+     "contropiede": 0.21237936306461333,
+     "palla inattiva": 0.4548783848972764,
+     "rigori": 0.07681630222710666
+    },
+    "indicatori": {
+     "xG creati": [
+      1.5796203426724376,
+      8
+     ],
+     "xG concessi": [
+      1.76308678033331,
+      17
+     ],
+     "Possesso": [
+      46.22044148370055,
+      15
+     ],
+     "Pressing (PPDA)": [
+      3.8967196801952078,
+      1
+     ],
+     "Campo occupato": [
+      47.77134142239133,
+      12
+     ],
+     "Duelli aerei vinti": [
+      48.402424640573614,
+      14
+     ]
+    },
+    "miei": [
+     [
+      "Ghedjemis",
+      true
+     ]
+    ]
+   },
+   "trasferta": {
+    "nome": "Lazio",
+    "gol_attesi": 1.923589508825752,
+    "gol_modello": 1.9179475441287597,
+    "gol_quote": 1.925,
+    "porta_inviolata": 0.19438601013945328,
+    "fasi": {
+     "azione": 0.9765287777798394,
+     "contropiede": 0.4095133073716186,
+     "palla inattiva": 0.30010731753626346,
+     "rigori": 0.23744010613803057
+    },
+    "indicatori": {
+     "xG creati": [
+      1.3601829492023565,
+      11
+     ],
+     "xG concessi": [
+      1.2481853772460552,
+      6
+     ],
+     "Possesso": [
+      52.991723204705174,
+      7
+     ],
+     "Pressing (PPDA)": [
+      6.760181261740494,
+      20
+     ],
+     "Campo occupato": [
+      58.94539603389618,
+      5
+     ],
+     "Duelli aerei vinti": [
+      48.08316473908999,
+      16
+     ]
+    },
+    "miei": []
+   },
+   "inizio": "ven 18/12 18:30",
+   "p_casa": 0.3327719885909389,
+   "p_pareggio": 0.21853202536480928,
+   "p_trasferta": 0.44869598604425176,
+   "p_over": 0.6903756454910637,
+   "risultato": "1-1",
+   "p_risultato": 0.08946765095327328,
+   "risultati": [
+    [
+     "1-1",
+     0.08946765095327328
+    ],
+    [
+     "1-2",
+     0.08604951737650036
+    ],
+    [
+     "2-1",
+     0.07326995118161295
+    ]
+   ],
+   "possesso_casa": 46.61435913949768,
+   "note": [
+    "Lazio crea 0,22 xG a partita in contropiede (8ª in Serie A), Frosinone ne concede 0,36 (nessuna squadra ne concede di più).",
+    "Lazio conquista molti rigori (0,21 a partita) e Frosinone ne concede tanti (0,18).",
+    "Il pressing di Frosinone (1ª in Serie A per intensità) contro una squadra che costruisce palla a terra: Lazio è tra quelle che lanciano di meno."
+   ],
+   "fonte": "modello tattico e quote dei bookmaker"
+  },
+  {
+   "casa": {
+    "nome": "Lecce",
+    "gol_attesi": 0.8120406965178786,
+    "gol_modello": 0.760203482589393,
+    "gol_quote": 0.825,
+    "porta_inviolata": 0.06909150221170511,
+    "fasi": {
+     "azione": 0.400932570410776,
+     "contropiede": 0.10384896335984849,
+     "palla inattiva": 0.30006570411756783,
+     "rigori": 0.007193458629686333
+    },
+    "indicatori": {
+     "xG creati": [
+      1.132694051686055,
+      17
+     ],
+     "xG concessi": [
+      1.6992090507545372,
+      16
+     ],
+     "Possesso": [
+      40.82930313314386,
+      20
+     ],
+     "Pressing (PPDA)": [
+      5.733874812457102,
+      16
+     ],
+     "Campo occupato": [
+      40.782680018735654,
+      17
+     ],
+     "Duelli aerei vinti": [
+      48.79090815087787,
+      11
+     ]
+    },
+    "miei": [
+     [
+      "Tiago Gabriel",
+      false
+     ]
+    ]
+   },
+   "trasferta": {
+    "nome": "Inter",
+    "gol_attesi": 2.6723235338938784,
+    "gol_modello": 3.1216176694693925,
+    "gol_quote": 2.56,
+    "porta_inviolata": 0.44395117157934627,
+    "fasi": {
+     "azione": 1.567815506423399,
+     "contropiede": 0.28101716959893946,
+     "palla inattiva": 0.6052911496299761,
+     "rigori": 0.21819970824156382
+    },
+    "indicatori": {
+     "xG creati": [
+      2.356279489057661,
+      1
+     ],
+     "xG concessi": [
+      1.0878280237632667,
+      2
+     ],
+     "Possesso": [
+      61.39292512038819,
+      2
+     ],
+     "Pressing (PPDA)": [
+      5.090702287751361,
+      4
+     ],
+     "Campo occupato": [
+      66.4286052287047,
+      2
+     ],
+     "Duelli aerei vinti": [
+      61.08732503752184,
+      1
+     ]
+    },
+    "miei": [
+     [
+      "Barella",
+      true
+     ],
+     [
+      "Dimarco",
+      true
+     ],
+     [
+      "Jones C.",
+      false
+     ]
+    ]
+   },
+   "inizio": "ven 18/12 20:45",
+   "p_casa": 0.08899824815773535,
+   "p_pareggio": 0.14335818114573518,
+   "p_trasferta": 0.7676435706965292,
+   "p_over": 0.676215553414607,
+   "risultato": "0-2",
+   "p_risultato": 0.10953568914755359,
+   "risultati": [
+    [
+     "0-2",
+     0.10953568914755359
+    ],
+    [
+     "0-3",
+     0.0975715999700973
+    ],
+    [
+     "1-2",
+     0.08894743730894525
+    ]
+   ],
+   "possesso_casa": 39.71818900637784,
+   "note": [
+    "Inter conquista molti rigori (0,22 a partita) e Lecce ne concede tanti (0,18).",
+    "Inter crea 0,56 xG a partita da palla inattiva (1ª in Serie A), Lecce ne concede 0,42 (solo 2 squadre ne concedono di più).",
+    "Inter crea 1,58 xG a partita su azione (1ª in Serie A), Lecce ne concede 1,05 (solo 5 squadre ne concedono di più)."
+   ],
+   "fonte": "modello tattico e quote dei bookmaker"
+  },
+  {
+   "casa": {
+    "nome": "Sassuolo",
+    "gol_attesi": 1.6755351278925903,
+    "gol_modello": 1.7176756394629513,
+    "gol_quote": 1.665,
+    "porta_inviolata": 0.3465559332415937,
+    "fasi": {
+     "azione": 0.9928853443638868,
+     "contropiede": 0.22346765863957413,
+     "palla inattiva": 0.42223271356087455,
+     "rigori": 0.03694941132825456
+    },
+    "indicatori": {
+     "xG creati": [
+      1.268604229616042,
+      13
+     ],
+     "xG concessi": [
+      1.775861158312595,
+      19
+     ],
+     "Possesso": [
+      46.95009417060149,
+      13
+     ],
+     "Pressing (PPDA)": [
+      5.914064620973324,
+      17
+     ],
+     "Campo occupato": [
+      42.28802098163539,
+      14
+     ],
+     "Duelli aerei vinti": [
+      49.62077152621698,
+      9
+     ]
+    },
+    "miei": [
+     [
+      "Idzes",
+      true
+     ],
+     [
+      "Laurientè",
+      true
+     ],
+     [
+      "Berardi",
+      false
+     ]
+    ]
+   },
+   "trasferta": {
+    "nome": "Parma",
+    "gol_attesi": 1.0597110498828868,
+    "gol_modello": 1.0385552494144346,
+    "gol_quote": 1.065,
+    "porta_inviolata": 0.18720797246478216,
+    "fasi": {
+     "azione": 0.5882210538918302,
+     "contropiede": 0.11816358400700945,
+     "palla inattiva": 0.24384295710642087,
+     "rigori": 0.10948345487762617
+    },
+    "indicatori": {
+     "xG creati": [
+      0.8439175269210224,
+      20
+     ],
+     "xG concessi": [
+      1.77445165728569,
+      18
+     ],
+     "Possesso": [
+      41.20166066871689,
+      19
+     ],
+     "Pressing (PPDA)": [
+      5.103496569003319,
+      5
+     ],
+     "Campo occupato": [
+      30.654696593536247,
+      20
+     ],
+     "Duelli aerei vinti": [
+      48.41869692826491,
+      13
+     ]
+    },
+    "miei": []
+   },
+   "inizio": "sab 19/12 15:00",
+   "p_casa": 0.5176635995858107,
+   "p_pareggio": 0.24250135545823706,
+   "p_trasferta": 0.2398350449559522,
+   "p_over": 0.5149689645514343,
+   "risultato": "1-1",
+   "p_risultato": 0.11519652456383653,
+   "risultati": [
+    [
+     "1-1",
+     0.11519652456383653
+    ],
+    [
+     "1-0",
+     0.10870559911267075
+    ],
+    [
+     "2-1",
+     0.09650791175892488
+    ]
+   ],
+   "possesso_casa": 52.874216750942296,
+   "note": [],
+   "fonte": "modello tattico e quote dei bookmaker"
+  },
+  {
+   "casa": {
+    "nome": "Milan",
+    "gol_attesi": 1.4225194741999072,
+    "gol_modello": 1.4325973709995372,
+    "gol_quote": 1.42,
+    "porta_inviolata": 0.2448625336760518,
+    "fasi": {
+     "azione": 0.9164852670327707,
+     "contropiede": 0.3033672030032129,
+     "palla inattiva": 0.1525557480388716,
+     "rigori": 0.05011125612505206
+    },
+    "indicatori": {
+     "xG creati": [
+      1.588432552042043,
+      6
+     ],
+     "xG concessi": [
+      1.1976927133511388,
+      5
+     ],
+     "Possesso": [
+      55.59585425836259,
+      6
+     ],
+     "Pressing (PPDA)": [
+      5.454685426944181,
+      9
+     ],
+     "Campo occupato": [
+      53.24878219231785,
+      8
+     ],
+     "Duelli aerei vinti": [
+      51.93900240838699,
+      5
+     ]
+    },
+    "miei": []
+   },
+   "trasferta": {
+    "nome": "Como",
+    "gol_attesi": 1.4070583129421697,
+    "gol_modello": 1.4952915647108478,
+    "gol_quote": 1.385,
+    "porta_inviolata": 0.24110579119393047,
+    "fasi": {
+     "azione": 0.9725268729015,
+     "contropiede": 0.10161152798832096,
+     "palla inattiva": 0.2884780979214126,
+     "rigori": 0.04444181413093615
+    },
+    "indicatori": {
+     "xG creati": [
+      1.5725655216505587,
+      9
+     ],
+     "xG concessi": [
+      1.1429825962111286,
+      4
+     ],
+     "Possesso": [
+      62.77897543683439,
+      1
+     ],
+     "Pressing (PPDA)": [
+      4.882731625704147,
+      3
+     ],
+     "Campo occupato": [
+      69.66409491748917,
+      1
+     ],
+     "Duelli aerei vinti": [
+      51.52929199738134,
+      6
+     ]
+    },
+    "miei": [
+     [
+      "Butez",
+      false
+     ],
+     [
+      "Couto",
+      false
+     ],
+     [
+      "Kaiki",
+      false
+     ],
+     [
+      "Perrone",
+      false
+     ],
+     [
+      "Sanchez Ro.",
+      false
+     ]
+    ]
+   },
+   "inizio": "sab 19/12 18:00",
+   "p_casa": 0.37785420363198974,
+   "p_pareggio": 0.2512712307711848,
+   "p_trasferta": 0.3708745655968254,
+   "p_over": 0.5375666774756416,
+   "risultato": "1-1",
+   "p_risultato": 0.11816818642551663,
+   "risultati": [
+    [
+     "1-1",
+     0.11816818642551663
+    ],
+    [
+     "2-1",
+     0.08404827321059129
+    ],
+    [
+     "1-0",
+     0.08398243721571572
+    ]
+   ],
+   "possesso_casa": 46.40843941076409,
+   "note": [
+    "Milan crea 0,26 xG a partita in contropiede (1ª in Serie A), Como ne concede 0,21 (solo 5 squadre ne concedono di più)."
+   ],
+   "fonte": "modello tattico e quote dei bookmaker"
+  },
+  {
+   "casa": {
+    "nome": "Roma",
+    "gol_attesi": 1.6881731593907912,
+    "gol_modello": 1.5408657969539556,
+    "gol_quote": 1.725,
+    "porta_inviolata": 0.3007807639050187,
+    "fasi": {
+     "azione": 1.103366289823548,
+     "contropiede": 0.22008023088199752,
+     "palla inattiva": 0.34317696914763796,
+     "rigori": 0.021549669537607716
+    },
+    "indicatori": {
+     "xG creati": [
+      2.122312791281434,
+      2
+     ],
+     "xG concessi": [
+      1.2499126229507245,
+      7
+     ],
+     "Possesso": [
+      57.604283119038065,
+      3
+     ],
+     "Pressing (PPDA)": [
+      4.523600107624042,
+      2
+     ],
+     "Campo occupato": [
+      63.551524566388565,
+      3
+     ],
+     "Duelli aerei vinti": [
+      53.345612416037845,
+      3
+     ]
+    },
+    "miei": [
+     [
+      "Cristante",
+      true
+     ],
+     [
+      "Koulierakis",
+      true
+     ],
+     [
+      "Ndicka",
+      true
+     ]
+    ]
+   },
+   "trasferta": {
+    "nome": "Juventus",
+    "gol_attesi": 1.2013736387351743,
+    "gol_modello": 1.306868193675872,
+    "gol_quote": 1.175,
+    "porta_inviolata": 0.18485691984299774,
+    "fasi": {
+     "azione": 0.6068492812970551,
+     "contropiede": 0.12413995056825242,
+     "palla inattiva": 0.4284236340313719,
+     "rigori": 0.04196077283849493
+    },
+    "indicatori": {
+     "xG creati": [
+      1.5834932691019874,
+      7
+     ],
+     "xG concessi": [
+      0.8147718554129367,
+      1
+     ],
+     "Possesso": [
+      56.00454825653217,
+      4
+     ],
+     "Pressing (PPDA)": [
+      5.143813476036038,
+      6
+     ],
+     "Campo occupato": [
+      61.008447362522254,
+      4
+     ],
+     "Duelli aerei vinti": [
+      49.176051296194096,
+      10
+     ]
+    },
+    "miei": [
+     [
+      "McKennie",
+      false
+     ]
+    ]
+   },
+   "inizio": "sab 19/12 20:45",
+   "p_casa": 0.4877353989784099,
+   "p_pareggio": 0.24020283862869282,
+   "p_trasferta": 0.27206176239289714,
+   "p_over": 0.5516135060704377,
+   "risultato": "1-1",
+   "p_risultato": 0.11276689652482143,
+   "risultati": [
+    [
+     "1-1",
+     0.11276689652482143
+    ],
+    [
+     "2-1",
+     0.0951850239905011
+    ],
+    [
+     "1-0",
+     0.09386496664230476
+    ]
+   ],
+   "possesso_casa": 50.79986743125295,
+   "note": [
+    "Il pressing di Roma (2ª in Serie A per intensità) contro una squadra che costruisce palla a terra: Juventus è tra quelle che lanciano di meno."
+   ],
+   "fonte": "modello tattico e quote dei bookmaker"
+  },
+  {
+   "casa": {
+    "nome": "Fiorentina",
+    "gol_attesi": 1.4361597427539539,
+    "gol_modello": 1.4407987137697684,
+    "gol_quote": 1.435,
+    "porta_inviolata": 0.29498838996143945,
+    "fasi": {
+     "azione": 0.9102262986011405,
+     "contropiede": 0.12687448400882206,
+     "palla inattiva": 0.29107348238508335,
+     "rigori": 0.10798547775890772
+    },
+    "indicatori": {
+     "xG creati": [
+      1.5987460267636462,
+      5
+     ],
+     "xG concessi": [
+      1.326622229050159,
+      9
+     ],
+     "Possesso": [
+      48.96596190145651,
+      10
+     ],
+     "Pressing (PPDA)": [
+      5.657787740801561,
+      14
+     ],
+     "Campo occupato": [
+      50.438903533749645,
+      10
+     ],
+     "Duelli aerei vinti": [
+      49.90591145797201,
+      8
+     ]
+    },
+    "miei": []
+   },
+   "trasferta": {
+    "nome": "Bologna",
+    "gol_attesi": 1.2208192794797046,
+    "gol_modello": 1.4240963973985235,
+    "gol_quote": 1.17,
+    "porta_inviolata": 0.23783937151774937,
+    "fasi": {
+     "azione": 0.6784944480399836,
+     "contropiede": 0.10389077109920478,
+     "palla inattiva": 0.30139538172983743,
+     "rigori": 0.1370386786106789
+    },
+    "indicatori": {
+     "xG creati": [
+      1.3607161444704372,
+      10
+     ],
+     "xG concessi": [
+      1.2933536514789952,
+      8
+     ],
+     "Possesso": [
+      50.15012898444147,
+      9
+     ],
+     "Pressing (PPDA)": [
+      5.474706236013132,
+      10
+     ],
+     "Campo occupato": [
+      52.74204273269469,
+      9
+     ],
+     "Duelli aerei vinti": [
+      48.29193596536584,
+      15
+     ]
+    },
+    "miei": [
+     [
+      "Theate",
+      false
+     ]
+    ]
+   },
+   "inizio": "dom 20/12 12:30",
+   "p_casa": 0.42046251527744005,
+   "p_pareggio": 0.258828702854042,
+   "p_trasferta": 0.32070878186851814,
+   "p_over": 0.49577861001471135,
+   "risultato": "1-1",
+   "p_risultato": 0.12301072820112877,
+   "risultati": [
+    [
+     "1-1",
+     0.12301072820112877
+    ],
+    [
+     "1-0",
+     0.10076080077434081
+    ],
+    [
+     "2-1",
+     0.0883315278846548
+    ]
+   ],
+   "possesso_casa": 49.40791645850753,
+   "note": [],
+   "fonte": "modello tattico e quote dei bookmaker"
+  },
+  {
+   "casa": {
+    "nome": "Torino",
+    "gol_attesi": 1.464579528626226,
+    "gol_modello": 1.4828976431311305,
+    "gol_quote": 1.46,
+    "porta_inviolata": 0.3655452013469746,
+    "fasi": {
+     "azione": 0.8135533737103536,
+     "contropiede": 0.16617198090871285,
+     "palla inattiva": 0.46349854482094227,
+     "rigori": 0.021355629186217282
+    },
+    "indicatori": {
+     "xG creati": [
+      1.2077862625347158,
+      14
+     ],
+     "xG concessi": [
+      1.5817782936661546,
+      14
+     ],
+     "Possesso": [
+      46.644303296711975,
+      14
+     ],
+     "Pressing (PPDA)": [
+      5.3225228554859125,
+      7
+     ],
+     "Campo occupato": [
+      40.9252118058934,
+      16
+     ],
+     "Duelli aerei vinti": [
+      47.61405832373818,
+      17
+     ]
+    },
+    "miei": [
+     [
+      "Mandragora",
+      true
+     ]
+    ]
+   },
+   "trasferta": {
+    "nome": "Cagliari",
+    "gol_attesi": 1.0063653375428316,
+    "gol_modello": 1.0718266877141587,
+    "gol_quote": 0.99,
+    "porta_inviolata": 0.23117517358757153,
+    "fasi": {
+     "azione": 0.657797429979161,
+     "contropiede": 0.1465735158435719,
+     "palla inattiva": 0.18394434956245515,
+     "rigori": 0.018050042157643595
+    },
+    "indicatori": {
+     "xG creati": [
+      1.0391476878854227,
+      18
+     ],
+     "xG concessi": [
+      1.6716067847194105,
+      15
+     ],
+     "Possesso": [
+      43.304002909079095,
+      18
+     ],
+     "Pressing (PPDA)": [
+      5.632786543843051,
+      13
+     ],
+     "Campo occupato": [
+      35.04801826708756,
+      19
+     ],
+     "Duelli aerei vinti": [
+      47.477278489392525,
+      18
+     ]
+    },
+    "miei": [
+     [
+      "Caprile",
+      true
+     ]
+    ]
+   },
+   "inizio": "dom 20/12 15:00",
+   "p_casa": 0.4771477740533104,
+   "p_pareggio": 0.26320242227016594,
+   "p_trasferta": 0.25964980367652357,
+   "p_over": 0.4487121829397457,
+   "risultato": "1-1",
+   "p_risultato": 0.12455211416958495,
+   "risultati": [
+    [
+     "1-1",
+     0.12455211416958495
+    ],
+    [
+     "1-0",
+     0.12376431254448281
+    ],
+    [
+     "2-1",
+     0.09120823832994532
+    ]
+   ],
+   "possesso_casa": 51.67015019381644,
+   "note": [],
+   "fonte": "modello tattico e quote dei bookmaker"
+  },
+  {
+   "casa": {
+    "nome": "Venezia",
+    "gol_attesi": 1.501467946343611,
+    "gol_modello": 1.5473397317180557,
+    "gol_quote": 1.49,
+    "porta_inviolata": 0.2852739764380593,
+    "fasi": {
+     "azione": 0.9154255552161848,
+     "contropiede": 0.23325951472603418,
+     "palla inattiva": 0.3031734175682377,
+     "rigori": 0.049609458833154374
+    },
+    "indicatori": {
+     "xG creati": [
+      1.3368778824246754,
+      12
+     ],
+     "xG concessi": [
+      1.5814066607385318,
+      13
+     ],
+     "Possesso": [
+      48.46584776375797,
+      12
+     ],
+     "Pressing (PPDA)": [
+      5.604366684797084,
+      12
+     ],
+     "Campo occupato": [
+      45.23615480475117,
+      13
+     ],
+     "Duelli aerei vinti": [
+      52.64795783133721,
+      4
+     ]
+    },
+    "miei": []
+   },
+   "trasferta": {
+    "nome": "Monza",
+    "gol_attesi": 1.2543052396511474,
+    "gol_modello": 1.2715261982557367,
+    "gol_quote": 1.25,
+    "porta_inviolata": 0.2228028573359485,
+    "fasi": {
+     "azione": 0.6792418237657358,
+     "contropiede": 0.12306814415250804,
+     "palla inattiva": 0.22132815739709363,
+     "rigori": 0.23066711433580972
+    },
+    "indicatori": {
+     "xG creati": [
+      1.2016908349257347,
+      15
+     ],
+     "xG concessi": [
+      1.5603497614232478,
+      12
+     ],
+     "Possesso": [
+      43.99951982168958,
+      17
+     ],
+     "Pressing (PPDA)": [
+      5.5704311890602005,
+      11
+     ],
+     "Campo occupato": [
+      42.17656988413129,
+      15
+     ],
+     "Duelli aerei vinti": [
+      46.61205901222901,
+      20
+     ]
+    },
+    "miei": []
+   },
+   "inizio": "dom 20/12 15:00",
+   "p_casa": 0.4298471680156446,
+   "p_pareggio": 0.2529128111689215,
+   "p_trasferta": 0.317240020815434,
+   "p_over": 0.519937417748978,
+   "risultato": "1-1",
+   "p_risultato": 0.11970230061358773,
+   "risultati": [
+    [
+     "1-1",
+     0.11970230061358773
+    ],
+    [
+     "1-0",
+     0.09543315042427777
+    ],
+    [
+     "2-1",
+     0.08986458373744456
+    ]
+   ],
+   "possesso_casa": 52.2331639710342,
+   "note": [
+    "Monza conquista molti rigori (0,22 a partita) e Venezia ne concede tanti (0,22)."
+   ],
+   "fonte": "modello tattico e quote dei bookmaker"
+  },
+  {
+   "casa": {
+    "nome": "Genoa",
+    "gol_attesi": 1.2875623136878898,
+    "gol_modello": 1.3178115684394496,
+    "gol_quote": 1.28,
+    "porta_inviolata": 0.34728671354535384,
+    "fasi": {
+     "azione": 0.7730961622484841,
+     "contropiede": 0.16961914011708626,
+     "palla inattiva": 0.27651589084320666,
+     "rigori": 0.0683311204791127
+    },
+    "indicatori": {
+     "xG creati": [
+      1.035955096852777,
+      19
+     ],
+     "xG concessi": [
+      1.399099666956933,
+      10
+     ],
+     "Possesso": [
+      44.989673451955646,
+      16
+     ],
+     "Pressing (PPDA)": [
+      5.330275584514852,
+      8
+     ],
+     "Campo occupato": [
+      37.97527219891195,
+      18
+     ],
+     "Duelli aerei vinti": [
+      46.76017802257934,
+      19
+     ]
+    },
+    "miei": []
+   },
+   "trasferta": {
+    "nome": "Udinese",
+    "gol_attesi": 1.057604576383847,
+    "gol_modello": 1.2880228819192356,
+    "gol_quote": 1.0,
+    "porta_inviolata": 0.27594262544758236,
+    "fasi": {
+     "azione": 0.7236735750008845,
+     "contropiede": 0.08000271829421035,
+     "palla inattiva": 0.231783695847573,
+     "rigori": 0.022144587241179153
+    },
+    "indicatori": {
+     "xG creati": [
+      1.1817708360074402,
+      16
+     ],
+     "xG concessi": [
+      1.7890445720270434,
+      20
+     ],
+     "Possesso": [
+      48.608986968580226,
+      11
+     ],
+     "Pressing (PPDA)": [
+      6.056925039728472,
+      18
+     ],
+     "Campo occupato": [
+      48.59062238464317,
+      11
+     ],
+     "Duelli aerei vinti": [
+      48.6464801864329,
+      12
+     ]
+    },
+    "miei": []
+   },
+   "inizio": "dom 20/12 18:00",
+   "p_casa": 0.4171581429602689,
+   "p_pareggio": 0.2780790700809427,
+   "p_trasferta": 0.3047627869587886,
+   "p_over": 0.4159019258788501,
+   "risultato": "1-1",
+   "p_risultato": 0.13049642084326069,
+   "risultati": [
+    [
+     "1-1",
+     0.13049642084326069
+    ],
+    [
+     "1-0",
+     0.1233886688439388
+    ],
+    [
+     "0-1",
+     0.10135153806225299
+    ]
+   ],
+   "possesso_casa": 48.19034324168771,
+   "note": [],
+   "fonte": "modello tattico e quote dei bookmaker"
+  },
+  {
+   "casa": {
+    "nome": "Atalanta",
+    "gol_attesi": 1.6238850732061652,
+    "gol_modello": 1.4194253660308263,
+    "gol_quote": 1.675,
+    "porta_inviolata": 0.18726789196705979,
+    "fasi": {
+     "azione": 0.9491367492373548,
+     "contropiede": 0.2860613339960831,
+     "palla inattiva": 0.2676045012971822,
+     "rigori": 0.12108248867554494
+    },
+    "indicatori": {
+     "xG creati": [
+      1.6136012854485942,
+      4
+     ],
+     "xG concessi": [
+      1.4667664088223045,
+      11
+     ],
+     "Possesso": [
+      50.95025404729047,
+      8
+     ],
+     "Pressing (PPDA)": [
+      6.23625833458413,
+      19
+     ],
+     "Campo occupato": [
+      54.239022244667154,
+      7
+     ],
+     "Duelli aerei vinti": [
+      50.0382805489496,
+      7
+     ]
+    },
+    "miei": [
+     [
+      "Ederson D.S.",
+      false
+     ],
+     [
+      "Raspadori",
+      false
+     ],
+     [
+      "Rowe",
+      false
+     ]
+    ]
+   },
+   "trasferta": {
+    "nome": "Napoli",
+    "gol_attesi": 1.6752151099235824,
+    "gol_modello": 1.7760755496179113,
+    "gol_quote": 1.65,
+    "porta_inviolata": 0.1971313397390812,
+    "fasi": {
+     "azione": 1.112508690711662,
+     "contropiede": 0.08270189991658032,
+     "palla inattiva": 0.28440053777612084,
+     "rigori": 0.19560398151921926
+    },
+    "indicatori": {
+     "xG creati": [
+      1.6189823149258034,
+      3
+     ],
+     "xG concessi": [
+      1.0943002591087416,
+      3
+     ],
+     "Possesso": [
+      55.61810707325657,
+      5
+     ],
+     "Pressing (PPDA)": [
+      5.71964029262117,
+      15
+     ],
+     "Campo occupato": [
+      56.443935308222315,
+      6
+     ],
+     "Duelli aerei vinti": [
+      53.54616743663594,
+      2
+     ]
+    },
+    "miei": [
+     [
+      "Hojlund",
+      true
+     ],
+     [
+      "Santos A.",
+      false
+     ]
+    ]
+   },
+   "inizio": "dom 20/12 20:45",
+   "p_casa": 0.3740824471294941,
+   "p_pareggio": 0.23020756152955202,
+   "p_trasferta": 0.39570999134095375,
+   "p_over": 0.640391797280934,
+   "risultato": "1-1",
+   "p_risultato": 0.10042597768124176,
+   "risultati": [
+    [
+     "1-1",
+     0.10042597768124176
+    ],
+    [
+     "1-2",
+     0.08411755762023235
+    ],
+    [
+     "2-1",
+     0.08154012305935199
+    ]
+   ],
+   "possesso_casa": 47.666073487016945,
+   "note": [
+    "Napoli conquista molti rigori (0,17 a partita) e Atalanta ne concede tanti (0,21)."
+   ],
+   "fonte": "modello tattico e quote dei bookmaker"
+  }
+ ],
+ "bloccata": true,
+ "ricalcolata": false,
+ "storico": [
+  {
+   "titolo": "Giornata 16 · ven 18/12 → dom 20/12",
+   "breve": "Giornata 16",
+   "consiglio_del": "ven 18/12 17:45",
+   "modulo": "4-3-3",
+   "previsti": 72.571,
+   "basso": 65.0,
+   "alto": 81.0,
+   "resoconto": {
+    "punti": 28.5,
+    "completo": false,
+    "da_giocare": 8,
+    "partite_con_voti": 2,
+    "partite_totali": 10,
+    "modificatore": null,
+    "posti": [
+     {
+      "ruolo": "P",
+      "consigliato": "Caprile",
+      "chi": "Caprile",
+      "come": "da giocare",
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "ruolo": "D",
+      "consigliato": "Dimarco",
+      "chi": "Dimarco",
+      "come": "titolare",
+      "voto": 7.5,
+      "fantavoto": 9.5,
+      "eventi": [
+       "2 assist"
+      ]
+     },
+     {
+      "ruolo": "D",
+      "consigliato": "Idzes",
+      "chi": "Idzes",
+      "come": "da giocare",
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "ruolo": "D",
+      "consigliato": "Ndicka",
+      "chi": "Ndicka",
+      "come": "da giocare",
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "ruolo": "D",
+      "consigliato": "Koulierakis",
+      "chi": "Koulierakis",
+      "come": "da giocare",
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "ruolo": "C",
+      "consigliato": "Barella",
+      "chi": "Barella",
+      "come": "titolare",
+      "voto": 8.0,
+      "fantavoto": 14.0,
+      "eventi": [
+       "2 gol"
+      ]
+     },
+     {
+      "ruolo": "C",
+      "consigliato": "Mandragora",
+      "chi": "Mandragora",
+      "come": "da giocare",
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "ruolo": "C",
+      "consigliato": "Cristante",
+      "chi": "Cristante",
+      "come": "da giocare",
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "ruolo": "A",
+      "consigliato": "Ghedjemis",
+      "chi": "Ghedjemis",
+      "come": "titolare",
+      "voto": 5.0,
+      "fantavoto": 5.0,
+      "eventi": []
+     },
+     {
+      "ruolo": "A",
+      "consigliato": "Hojlund",
+      "chi": "Hojlund",
+      "come": "da giocare",
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "ruolo": "A",
+      "consigliato": "Laurientè",
+      "chi": "Laurientè",
+      "come": "da giocare",
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     }
+    ],
+    "giocatori": [
+     {
+      "nome": "Butez",
+      "ruolo": "P",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Sanchez Ro.",
+      "ruolo": "P",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Caprile",
+      "ruolo": "P",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Koulierakis",
+      "ruolo": "D",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Kaiki",
+      "ruolo": "D",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Tiago Gabriel",
+      "ruolo": "D",
+      "stato": "a voto",
+      "titolare": false,
+      "voto": 5.5,
+      "fantavoto": 5.5,
+      "eventi": []
+     },
+     {
+      "nome": "Couto",
+      "ruolo": "D",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Idzes",
+      "ruolo": "D",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Theate",
+      "ruolo": "D",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Ndicka",
+      "ruolo": "D",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Dimarco",
+      "ruolo": "D",
+      "stato": "a voto",
+      "titolare": true,
+      "voto": 7.5,
+      "fantavoto": 9.5,
+      "eventi": [
+       "2 assist"
+      ]
+     },
+     {
+      "nome": "Rowe",
+      "ruolo": "C",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Perrone",
+      "ruolo": "C",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Ederson D.S.",
+      "ruolo": "C",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Jones C.",
+      "ruolo": "C",
+      "stato": "a voto",
+      "titolare": false,
+      "voto": 6.0,
+      "fantavoto": 6.0,
+      "eventi": []
+     },
+     {
+      "nome": "McKennie",
+      "ruolo": "C",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Mandragora",
+      "ruolo": "C",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Barella",
+      "ruolo": "C",
+      "stato": "a voto",
+      "titolare": true,
+      "voto": 8.0,
+      "fantavoto": 14.0,
+      "eventi": [
+       "2 gol"
+      ]
+     },
+     {
+      "nome": "Cristante",
+      "ruolo": "C",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Santos A.",
+      "ruolo": "A",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Ghedjemis",
+      "ruolo": "A",
+      "stato": "a voto",
+      "titolare": true,
+      "voto": 5.0,
+      "fantavoto": 5.0,
+      "eventi": []
+     },
+     {
+      "nome": "Laurientè",
+      "ruolo": "A",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Hojlund",
+      "ruolo": "A",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Raspadori",
+      "ruolo": "A",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     },
+     {
+      "nome": "Berardi",
+      "ruolo": "A",
+      "stato": "da giocare",
+      "titolare": false,
+      "voto": null,
+      "fantavoto": null,
+      "eventi": []
+     }
+    ],
+    "massimo": null,
+    "modulo_massimo": null,
+    "formazione_massima": null,
+    "aggiornato": "2026-12-19T11:04:45.030844+00:00"
+   },
+   "chiusa": false
+  }
+ ],
+ "affidabilita": [
+  {
+   "fascia": "titolare 100%",
+   "giocatori": 22,
+   "titolari": 1.0,
+   "usata": 1.0
+  },
+  {
+   "fascia": "titolare 95%",
+   "giocatori": 13,
+   "titolari": 0.8461538461538461,
+   "usata": 0.9245283018867925
+  },
+  {
+   "fascia": "titolare 70%",
+   "giocatori": 1,
+   "titolari": 1.0,
+   "usata": 0.7073170731707317
+  },
+  {
+   "fascia": "titolare 60%",
+   "giocatori": 2,
+   "titolari": 0.5,
+   "usata": 0.5952380952380952
+  },
+  {
+   "fascia": "titolare 55%",
+   "giocatori": 2,
+   "titolari": 1.0,
+   "usata": 0.5714285714285714
+  },
+  {
+   "fascia": "titolare 51%",
+   "giocatori": 4,
+   "titolari": 0.75,
+   "usata": 0.5318181818181817
+  },
+  {
+   "fascia": "panchina 49%",
+   "giocatori": 4,
+   "titolari": 0.75,
+   "usata": 0.5136363636363637
+  },
+  {
+   "fascia": "panchina 45%",
+   "giocatori": 2,
+   "titolari": 0.0,
+   "usata": 0.42857142857142855
+  },
+  {
+   "fascia": "panchina 40%",
+   "giocatori": 2,
+   "titolari": 0.5,
+   "usata": 0.40476190476190477
+  },
+  {
+   "fascia": "panchina 30%",
+   "giocatori": 1,
+   "titolari": 0.0,
+   "usata": 0.2926829268292683
+  },
+  {
+   "fascia": "panchina 5%",
+   "giocatori": 37,
+   "titolari": 0.02702702702702703,
+   "usata": 0.03896103896103896
+  },
+  {
+   "fascia": "indisponibile",
+   "giocatori": 18,
+   "titolari": 0.0,
+   "usata": 0.0
+  }
+ ],
+ "giornate_affidabilita": 1,
+ "versioni": [],
+ "invariato_dal": null,
+ "creato_iso": "2026-12-19T11:04:45.030844+00:00",
+ "inizio_iso": "2026-12-18T17:30:00+00:00",
+ "ultimo_giro": null,
+ "ultimo_giro_iso": null
+}

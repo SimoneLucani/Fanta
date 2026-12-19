@@ -261,3 +261,17 @@ def test_campo_e_panchina_mostrano_il_fantavoto_se_gioca():
             m = re.search(rf'data-g="{i}"[^>]*>.*?<span class="fv[^"]*">([^<]+)</span>', html)
             assert m and m.group(1) == _num(g.fv_se_gioca), g.nome
     assert "0 quando non gioca" not in _panchina(r)
+
+
+def test_tre_risultati_piu_probabili():
+    import re
+
+    from fanta.pagina import _partite
+
+    r = _giornata()
+    p = r.partite[0]
+    assert len(p.risultati) == 3 and p.risultati[0] == (p.risultato, p.p_risultato)
+    probabilita = [x for _, x in p.risultati]
+    assert probabilita == sorted(probabilita, reverse=True) and len({x for x, _ in p.risultati}) == 3
+    html = _partite(r)
+    assert len(re.findall(r"\d-\d <i>\d+%</i>", re.search(r'class="risultati">(.*?)</div>', html).group(1))) == 3

@@ -461,6 +461,10 @@ def _valore_indicatore(nome: str, valore: float) -> str:
     return _num(valore, 2)
 
 
+def _risultati(p: PartitaRapporto) -> str:
+    return " · ".join(f"{_e(r)} <i>{_pct(x)}</i>" for r, x in p.risultati)
+
+
 def _partita(p: PartitaRapporto) -> str:
     c, t = p.casa, p.trasferta
     miei = [(n, x) for s in (c, t) for n, x in s.miei]
@@ -510,12 +514,12 @@ def _partita(p: PartitaRapporto) -> str:
   <div class="riga-incontro"><span class="squadre">{_e(c.nome)} – {_e(t.nome)}</span>
   <span class="golatt">{_num(c.gol_attesi)} – {_num(t.gol_attesi)}</span></div>
   {barra}
-  <div class="esiti">1 {_pct(p.p_casa)} · X {_pct(p.p_pareggio)} · 2 {_pct(p.p_trasferta)}{chip}</div>
+  <div class="esiti">1 {_pct(p.p_casa)} · X {_pct(p.p_pareggio)} · 2 {_pct(p.p_trasferta)}</div>
+  <div class="risultati"><span>Risultati più probabili</span> {_risultati(p)}</div>{chip}
 </div></summary>
 <div class="dettaglio">
 <p class="piccolo">{_e(p.inizio or "")}{possesso}</p>
 <dl>
-<dt>Risultato più probabile</dt><dd>{_e(p.risultato)} ({_pct(p.p_risultato)})</dd>
 <dt>Porta inviolata</dt><dd>{_e(c.nome)} {_pct(c.porta_inviolata)} · {_e(t.nome)} {_pct(t.porta_inviolata)}</dd>
 <dt>Più di 2,5 gol</dt><dd>{_pct(p.p_over)}</dd>
 {fonti}
@@ -1159,7 +1163,9 @@ a { color: var(--verde); font-weight: 650; }
 .barra1x2 { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--linea); }
 .barra1x2 .u { background: var(--verde); } .barra1x2 .x { background: var(--pari); } .barra1x2 .d { background: var(--fuori); }
 .esiti { font-size: 12px; color: var(--tenue); font-variant-numeric: tabular-nums; }
-.miei { display: block; color: var(--testo); margin-top: 2px; }
+.miei { display: block; color: var(--testo); margin-top: 1px; font-size: 12px; }
+.risultati { font-size: 12px; color: var(--testo); font-variant-numeric: tabular-nums; font-weight: 600; }
+.risultati span, .risultati i { color: var(--tenue); font-weight: 400; font-style: normal; }
 .miei b { font-weight: 650; }
 .dettaglio { padding: 2px 0 12px; }
 .dettaglio dl { margin-top: 6px; }

@@ -108,6 +108,7 @@ class PartitaRapporto:
     p_over: float  # più di 2,5 gol in tutto
     risultato: str  # il risultato esatto più probabile
     p_risultato: float
+    risultati: list[tuple[str, float]]  # i RISULTATI_MOSTRATI risultati esatti più probabili, dal primo
     possesso_casa: float | None
     note: list[str]
     fonte: str
@@ -252,6 +253,9 @@ def _indicatori(analisi: AnalisiGiornata, nome: str) -> dict[str, tuple[float, i
     return risultato
 
 
+RISULTATI_MOSTRATI = 3  # un solo risultato esatto dice poco: il più probabile ha di solito il 10-12%
+
+
 def partite_giornata(
     modello: ModelloGiornata, partite: list[Partita], analisi: AnalisiGiornata | None, titolari: set[int]
 ) -> list[PartitaRapporto]:
@@ -266,7 +270,8 @@ def partite_giornata(
         pc, pt = _poisson(sc.gol_attesi), _poisson(st.gol_attesi)
         m = np.outer(pc, pt)
         m /= m.sum()
-        i, j = np.unravel_index(np.argmax(m), m.shape)
+        primi = [np.unravel_index(k, m.shape) for k in np.argsort(-m, axis=None, kind="stable")[:RISULTATI_MOSTRATI]]
+        i, j = primi[0]
         tot = np.add.outer(np.arange(m.shape[0]), np.arange(m.shape[1]))
 
         def miei(chiave: str) -> list[tuple[str, bool]]:
@@ -290,6 +295,7 @@ def partite_giornata(
             inizio=ora(p.inizio) if p.inizio else None,
             p_casa=float(np.tril(m, -1).sum()), p_pareggio=float(np.trace(m)), p_trasferta=float(np.triu(m, 1).sum()),
             p_over=float(m[tot > 2.5].sum()), risultato=f"{i}-{j}", p_risultato=float(m[i, j]),
+            risultati=[(f"{a}-{b}", float(m[a, b])) for a, b in primi],
             possesso_casa=float(a.possesso_casa) if a else None, note=list(a.note) if a else [], fonte=fonte,
         ))
     return risultato

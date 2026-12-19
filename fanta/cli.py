@@ -202,7 +202,7 @@ def stampa(r: Rapporto, dettagli: bool) -> None:
 
     if r.partite:
         print("\nPARTITE (gol attesi, esiti 1 X 2, porta inviolata)")
-        righe = [["Partita", "Gol attesi", "1", "X", "2", "Porta inv.", "Risultato", "Tuoi"]]
+        righe = [["Partita", "Gol attesi", "1", "X", "2", "Porta inv.", "Risultati più probabili", "Tuoi"]]
         for p in r.partite:
             miei = [n for s in (p.casa, p.trasferta) for n, _ in s.miei]
             if not dettagli and not miei:
@@ -211,7 +211,7 @@ def stampa(r: Rapporto, dettagli: bool) -> None:
                 f"{p.casa.nome} - {p.trasferta.nome}", f"{p.casa.gol_attesi:.1f} - {p.trasferta.gol_attesi:.1f}",
                 _pct(p.p_casa), _pct(p.p_pareggio), _pct(p.p_trasferta),
                 f"{_pct(p.casa.porta_inviolata)} / {_pct(p.trasferta.porta_inviolata)}",
-                f"{p.risultato} ({_pct(p.p_risultato)})", ", ".join(miei),
+                ", ".join(f"{x} {_pct(q)}" for x, q in p.risultati), ", ".join(miei),
             ])
         print(_tabella(righe, {2, 3, 4}))
         if dettagli:

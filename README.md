@@ -236,7 +236,7 @@ Quest'anno la correzione vale x1,07: prima di Frosinone–Lazio, 460 gol veri co
 
 **Nella pagina**, la sezione *Analisi delle partite* mostra per ogni partita:
 
-- gol attesi, probabilità di 1, X e 2, risultato più probabile e porta inviolata;
+- gol attesi, probabilità di 1, X e 2, i 3 risultati esatti più probabili e porta inviolata. Un solo risultato dice poco: il più probabile ha di solito appena il 10-12%, e con squadre vicine è quasi sempre 1-1;
 - i gol attesi secondo il modello e secondo le quote;
 - da quale fase di gioco arrivano i gol attesi: azione, contropiede, palla inattiva e rigori;
 - i numeri delle due squadre, con la posizione in Serie A;
@@ -330,7 +330,7 @@ Lo script scarica i dati con git in una cartella temporanea: i file dei voti ven
 - **Quota gol, Quota assist** (con `--dettagli`): probabilità secondo i bookmaker, senza margine, se il giocatore gioca da titolare. "-" se non è quotato.
 - **Punteggio atteso**: media della formazione, modificatore compreso. Le sostituzioni dalla panchina sono già conteggiate.
 - **Gol al fantacalcio**: gol attesi con le soglie della lega (primo gol a 66 punti, poi uno ogni 6; si cambiano in `lega.json`) e probabilità di farne 0, 1, 2, 3, 4 o più. Solo informativo: la formazione consigliata resta quella con più punti attesi.
-- **Partite**: gol attesi di ogni squadra (quote e modello tattico), probabilità di 1, X e 2, porta inviolata di casa e trasferta, risultato più probabile e i tuoi giocatori in quella partita.
+- **Partite**: gol attesi di ogni squadra (quote e modello tattico), probabilità di 1, X e 2, porta inviolata di casa e trasferta, i 3 risultati più probabili e i tuoi giocatori in quella partita.
 - **Panchina**: ordine di ingresso per ogni ruolo. Di solito prima vengono i giocatori che, quando prendono voto, rendono di più.
 
 - **Com'è andata** (a giornata iniziata): punti veri della formazione consigliata, posto per posto, con i voti ufficiali di Leghe (vedi "Com'è andata").

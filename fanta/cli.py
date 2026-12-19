@@ -407,6 +407,13 @@ def main(argv: list[str] | None = None) -> int:
                 f"{analisi.stagione} e {analisi.partite_precedente} della precedente; modello tarato su "
                 f"{PARAMETRI_TATTICA.descrizione}."
             )
+            previsti, veri = analisi.gol_stagione
+            if previsti > 0:
+                info.append(
+                    f"Livello gol della stagione: nelle partite già giocate il modello tattico prevedeva {previsti:.0f} gol, "
+                    f"ne sono stati segnati {veri:.0f}; i suoi gol attesi sono moltiplicati per "
+                    f"{analisi.correzione_livello:.3f}".replace(".", ",") + " (le quote restano come sono)."
+                )
 
     adesso = datetime.now(timezone.utc)
     # Il consiglio dato prima della prima partita resta quello per tutta la giornata: va consegnato prima, e le partite

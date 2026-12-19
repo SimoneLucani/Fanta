@@ -17,6 +17,7 @@
     "peso_prior": 8.0,
     "ritorno": 1.0,
     "peso_prior_lega": 60.0,
+    "fiducia_livello": 200.0,
     "fattore_neo": {
       "fatti": {
         "gol": 0.8009,

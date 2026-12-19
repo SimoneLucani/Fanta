@@ -94,7 +94,7 @@ def _campo(r: Rapporto) -> str:
             celle.append(
                 f'<button type="button" class="pedina r-{ruolo}{dubbio}" data-g="{i}" aria-label="Scheda di {_e(g.nome)}">'
                 f'<span class="gettone">{valore}{sotto}</span>'
-                f'<span class="nome">{_e(g.nome)}</span>'
+                f'<span class="nome{" lungo" if len(g.nome) > 9 else ""}">{_e(g.nome)}</span>'
                 f'<span class="avv">{_e(_partita_breve(g))}</span>'
                 f"{switch}</button>"
             )
@@ -1115,8 +1115,10 @@ button { font: inherit; color: inherit; }
 .pedina .tit { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); margin: 0; font-size: 10px; padding: 1px 6px;
   box-shadow: 0 0 0 2px var(--campo1); }
 .pedina.dubbio .gettone { box-shadow: 0 0 0 2.5px var(--rischio), 0 0 0 5px rgba(255,255,255,.35), 0 6px 14px rgba(0,0,0,.35); }
-.pedina .nome { font-weight: 750; font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; padding: 2px 6px; border-radius: 6px;
+.pedina .nome { font-weight: 750; font-size: 12px; line-height: 1.15; max-width: 100%; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; padding: 2px 5px; border-radius: 6px;
   background: rgba(0,0,0,.38); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.pedina .nome.lungo { font-size: 10.5px; letter-spacing: -.01em; }
 .pedina .avv { font-size: 10.5px; color: rgba(255,255,255,.82); line-height: 1.2; overflow-wrap: anywhere; margin-top: 2px;
   text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 .pedina .sw { font-size: 10px; color: #fff; font-weight: 700; margin-top: 3px; padding: 1px 6px; border-radius: 999px;

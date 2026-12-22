@@ -77,6 +77,8 @@ class Giocatore:
     fv_basso: float | None = None  # 8 volte su 10 il fantavoto, se gioca, sta tra fv_basso e fv_alto
     fv_alto: float | None = None
     minuti_da_titolare: float | None = None  # minuti previsti quando parte titolare
+    fotmob: str = ""  # cosa dice FotMob: formazione ufficiale o probabile, indisponibile (con il rientro previsto)
+    p_titolare_sos: float | None = None  # probabilità di partire titolare prima dell'incrocio con FotMob, se cambiata
 
     @property
     def partita(self) -> str:
@@ -201,6 +203,7 @@ class Rapporto:
     # Quanto ci hanno preso le probabili di SOS Fanta nelle giornate giocate (fanta/affidabilita.py).
     affidabilita: list = field(default_factory=list)  # list[affidabilita.Riga]
     giornate_affidabilita: int = 0
+    affidabilita_fotmob: list = field(default_factory=list)  # list[affidabilita.RigaFotmob]
     # Formazioni consigliate prima per questa giornata (dalla più recente) e da quando la formazione è questa.
     versioni: list[VersionePrecedente] = field(default_factory=list)
     invariato_dal: str | None = None
@@ -368,6 +371,8 @@ def crea(
                 fv_basso=None if basso_g is None else float(basso_g),
                 fv_alto=None if alto_g is None else float(alto_g),
                 minuti_da_titolare=float(x.minuti_da_titolare),
+                fotmob=x.stato_fotmob + (f" (rientro: {x.dettaglio_fotmob})" if x.dettaglio_fotmob else ""),
+                p_titolare_sos=x.p_titolare_sos,
             )
         )
 

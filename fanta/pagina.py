@@ -157,12 +157,25 @@ def _affidabilita(r: Rapporto) -> str:
         for x in r.affidabilita
     )
     giornate = "giornata" if r.giornate_affidabilita == 1 else "giornate"
+    fotmob = ""
+    if r.affidabilita_fotmob:
+        righe_f = "".join(
+            f"<tr><td>{_e(x.stato)}</td><td>{x.giocatori}</td><td>{_pct(x.sos)}</td><td>{_pct(x.titolari)}</td></tr>"
+            for x in r.affidabilita_fotmob
+        )
+        fotmob = (
+            '<table class="confronto"><tr><th>FotMob</th><th>Giocatori</th><th>SOS Fanta</th><th>Titolari</th></tr>'
+            f"{righe_f}</table>"
+            '<p class="nota">Quando FotMob diceva così: la probabilità media che dava SOS Fanta e quanti sono partiti '
+            "titolari davvero. Questi conteggi correggono quanto FotMob sposta le percentuali di SOS Fanta.</p>"
+        )
     return (
         f'<details class="affidabilita"><summary>Quanto ci prendono le probabili ({r.giornate_affidabilita} {giornate})</summary>'
         '<table class="confronto"><tr><th>SOS Fanta</th><th>Giocatori</th><th>Titolari</th><th>Usata</th></tr>'
         f"{righe}</table>"
         '<p class="nota">Titolari: quanti sono partiti titolari davvero. Usata: la probabilità di partire titolare che usa '
-        "il consiglio, tra quella di SOS Fanta e quella vera: più giornate si contano, più conta quella vera.</p></details>"
+        "il consiglio, tra quella di SOS Fanta e quella vera: più giornate si contano, più conta quella vera.</p>"
+        f"{fotmob}</details>"
     )
 
 
@@ -391,6 +404,10 @@ def _scheda_giocatore(r: Rapporto, g: Giocatore, esiti: dict[str, EsitoGiocatore
     if g.minuti_da_titolare:
         se_gioca.append(("Minuti previsti da titolare", f"{g.minuti_da_titolare:.0f}'"))
     fonti = [("Stato su SOS Fanta", g.stato or "–")]
+    if g.fotmob:
+        cambio = (f" · titolare {_pct(g.p_titolare_sos)} → {_pct(g.p_titolare)}"
+                  if g.p_titolare_sos is not None and round(g.p_titolare_sos, 2) != round(g.p_titolare, 2) else "")
+        fonti.append(("Su FotMob", g.fotmob + cambio))
     if not portiere:
         fonti.append(("Quote: gol / assist se gioca", f"{_pct(g.quota_gol)} / {_pct(g.quota_assist)}"))
     fonti += [

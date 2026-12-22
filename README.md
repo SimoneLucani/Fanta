@@ -16,7 +16,7 @@ La pagina viene pubblicata dal ramo `gh-pages`, che il workflow riscrive a ogni 
 
 Per installarla sul telefono apri `https://simonelucani.github.io/Fanta/` e aggiungila alla schermata Home: su iPhone, in Safari, *Condividi → Aggiungi alla schermata Home*; su Android, in Chrome, *⋮ → Aggiungi a schermata Home*. Si apre come una app e mostra l'ultimo consiglio anche senza rete; con la rete chiede sempre al sito la versione più recente.
 
-**Cosa mostra.** In alto entro quando consegnare la formazione, con il tempo che manca. Poi modulo, gol al fantacalcio e punti attesi, e il campo con gli 11 titolari: per ognuno il fantavoto previsto se gioca (non la media con 0 quando non gioca: quanto è probabile che giochi lo dice la percentuale sotto), partita e probabilità di partire titolare; ogni titolare è un gettone del colore del ruolo con il voto dentro, e chi ha meno del 50% ha l'anello rosso. Subito sotto c'è tutta la panchina, ruolo per ruolo in ordine di ingresso, con il fantavoto previsto se gioca e la probabilità che prenda voto; chi ha meno del 30% è sbiadito. Ogni giocatore, in campo, in panchina o nell'elenco della rosa, si può toccare: si apre la sua scheda, con il posto in formazione, in grande il fantavoto previsto se gioca e la forbice di 8 giornate su 10, la titolarità, e quanto spesso, se prende voto, fa gol, assist, ammonizione, espulsione o porta inviolata. Ci sono anche il fantavoto medio con 0 se non gioca (quello che usa la scelta della formazione), il voto in pagella previsto, i minuti da titolare, le quote, le medie di Leghe e lo stato su SOS Fanta. La scheda si chiude con la ✕, toccando fuori o trascinandola verso il basso.
+**Cosa mostra.** In alto entro quando consegnare la formazione, con il tempo che manca. Poi modulo, gol al fantacalcio e punti attesi, e il campo con gli 11 titolari: per ognuno il fantavoto previsto se gioca (non la media con 0 quando non gioca: quanto è probabile che giochi lo dice la percentuale sotto), partita e probabilità di partire titolare; ogni titolare è un gettone del colore del ruolo con il voto dentro, e chi ha meno del 50% ha l'anello rosso. Subito sotto c'è tutta la panchina, ruolo per ruolo in ordine di ingresso, con il fantavoto previsto se gioca e la probabilità che prenda voto; chi ha meno del 30% è sbiadito. Ogni giocatore, in campo, in panchina o nell'elenco della rosa, si può toccare: si apre la sua scheda, con il posto in formazione, in grande il fantavoto previsto se gioca e la forbice di 8 giornate su 10, la titolarità, e quanto spesso, se prende voto, fa gol, assist, ammonizione, espulsione o porta inviolata. Ci sono anche il fantavoto medio con 0 se non gioca (quello che usa la scelta della formazione), il voto in pagella previsto, i minuti da titolare, le quote, le medie di Leghe, lo stato su SOS Fanta e cosa dice FotMob (formazione probabile o ufficiale, indisponibile con il rientro previsto), con la titolarità prima e dopo l'incrocio. La scheda si chiude con la ✕, toccando fuori o trascinandola verso il basso.
 
 **Come è organizzata.** In basso ci sono cinque schede: *Formazione* (campo, panchina e cosa inserire su Leghe), *Previsione* (punti e gol attesi, scelte quasi equivalenti, moduli a confronto), *Partite*, *Rosa* e *Altro* (avvisi, come aggiornare, dati usati; un pallino rosso segnala gli avvisi). La pagina riapre l'ultima scheda guardata. Gli avvisi importanti e l'orario di consegna restano sempre in alto, e il tasto ⟳ in alto a destra ricarica il consiglio.
 
@@ -118,13 +118,27 @@ Il programma mostra i crediti rimasti. Senza chiave, o con i crediti finiti, fun
 Come vengono usate:
 - dalle quote si toglie il margine del bookmaker: le probabilità 1X2 e Over/Under sono normalizzate, e i gol attesi di tutti i giocatori quotati di una squadra vengono riportati ai gol attesi della squadra secondo 1X2 e Over/Under;
 - i gol attesi delle squadre pesano per l'80% le quote e per il 20% il modello tattico delle partite (vedi sotto): sulle stagioni passate questa miscela prevede come le sole quote o un po' meglio;
-- gol e assist dei giocatori pesano per il 75% le quote e per il 25% il modello (xG, xA e fantamedia di Leghe), così un giocatore che i bookmaker non quotano bene non viene stravolto.
+- gol e assist dei giocatori pesano per il 50% le quote e per il 50% il modello (xG, xA e fantamedia di Leghe), così un giocatore che i bookmaker non quotano bene non viene stravolto.
 
-Il 75% è scelto a mano: non ci sono quote storiche dei marcatori per verificarlo. Per questo, a ogni giro prima della giornata, il programma salva le quote usate per il consiglio: partite e marcatori di tutti i giocatori quotati, non solo quelli della rosa. Le salva in `.cache/quote_al_blocco.json`, solo nella cache come le probabili, e resta la versione dell'ultimo giro prima della prima partita. Dopo una decina di giornate (circa 250 gol) si potrà misurare se il 75% è il peso giusto.
+### Quanto pesano le quote dei marcatori
+
+Fino a dicembre 2026 pesavano il 75%, scelto a mano: non ci sono quote storiche dei marcatori per verificarlo. Per questo, a ogni giro prima della giornata, il programma salva le quote usate per il consiglio: partite e marcatori di tutti i giocatori quotati, non solo quelli della rosa. Le salva in `.cache/quote_al_blocco.json`, solo nella cache come le probabili, e resta la versione dell'ultimo giro prima della prima partita.
+
+La prima verifica (`strumenti/peso_quote.py`) usa le giornate 15 e 16 del 2026-27, di cui c'erano in cache le quote dei giocatori scaricate prima delle partite (Lazio-Roma è esclusa: le quote sono state scaricate a partita iniziata). Per ogni partita il modello è rifatto con i soli dati di prima della giornata. Su 356 titolari quotati, con 44 che hanno segnato e 16 che hanno fatto assist (sui 178 quotati per gli assist):
+
+| Peso delle quote | Gol | Assist |
+|---|---|---|
+| 0% (solo modello) | +0,75 | +0,59 |
+| 25% | **+1,27** | +0,51 |
+| 50% | +0,97 | +0,31 |
+| 75% (prima) | 0 | 0 |
+| 100% (solo quote) | −1,81 | −0,46 |
+
+(log-verosimiglianza totale rispetto al 75%: più alta è meglio.) Anche nell'ordinare i giocatori, da chi ha più probabilità di segnare a chi ne ha meno, il modello fa come le quote: chi ha segnato stava più in alto di chi non ha segnato il 78% delle volte con il modello e il 76% con le quote. Due giornate però sono poche: ricampionando le partite, il peso migliore per i gol sta 8 volte su 10 tra 0 e 0,7, e per gli assist può essere qualsiasi. Il peso passa quindi al 50%, a metà strada, e si rifà la verifica quando ci sono più giornate (le quote al blocco servono a questo). La differenza sul consiglio è piccola: i bookmaker e il modello partono dagli stessi numeri (xG, rigori, minuti).
 
 ## Come ragiona
 
-1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio. Per chi non parte titolare si stima anche la probabilità di entrare e prendere voto. Le percentuali di SOS Fanta vengono corrette con quanto ci hanno preso nelle giornate già giocate (vedi "Quanto ci prendono le probabili").
+1. **Probabili formazioni** da [SOS Fanta](https://www.sosfanta.com/lista-formazioni/probabili-formazioni-serie-a/): la probabilità che ogni giocatore parta titolare, i ballottaggi, gli indisponibili e chi è in dubbio. Per chi non parte titolare si stima anche la probabilità di entrare e prendere voto. Le percentuali di SOS Fanta vengono corrette con quanto ci hanno preso nelle giornate già giocate (vedi "Quanto ci prendono le probabili") e incrociate con formazioni e indisponibili di FotMob (vedi "SOS Fanta e FotMob insieme").
 2. **Voto medio** da titolare: la Media Voto di Leghe, avvicinata a un voto di partenza (media del ruolo corretta con il rating FotMob, confrontato con la media del suo ruolo). Su poche partite la media voto è in buona parte caso: con 12 partite pesa il 40%, con 18 metà, poi sempre di più. Medie di ruolo e peso del rating vengono dai voti delle stagioni passate (vedi sotto).
 3. **Bonus medio**: gol e assist attesi dalle occasioni secondo [FotMob](https://www.fotmob.com/leagues/55/stats/serie), con questi pesi: 90% xG e xA, 10% gol e assist già fatti. Contano anche i numeri della stagione precedente, con tutti i suoi minuti, e per chi ha giocato poco la media del ruolo. Si tolgono i malus attesi per cartellini e autogol. La parte Fanta Media − Media Voto di Leghe pesa poco, circa il 13% con 15 partite, perché conta i gol già fatti. Tutti questi pesi vengono dai voti delle stagioni passate (vedi "Gol e assist attesi" più sotto).
 4. **La partita**: i gol attesi di ogni squadra vengono dal modello tattico delle partite (vedi sotto). Il modello usa quanto ogni squadra crea e concede (xG, grandi occasioni, tiri e tocchi in area), il suo stile di gioco (possesso, pressing, campo occupato, duelli aerei) e il fattore campo. I gol attesi cambiano:
@@ -299,7 +313,7 @@ Cosa si ricava:
 | pesi scelti a mano di prima | −0,5% (peggio della media del ruolo) |
 | pesi dai dati, con la stagione precedente | 2,9% |
 
-Con i pesi di prima, la Fanta Media e i gol già fatti mettevano nella stima più caso che informazione: il bonus atteso del singolo giocatore non faceva meglio della media del suo ruolo. Con i pesi nuovi la stima migliora in tutti i periodi della stagione, soprattutto nelle prime giornate, quando conta la stagione precedente. Nel programma però gol e assist dei giocatori quotati vengono per il 75% dalle quote dei bookmaker (vedi "Le quote dei bookmaker"), quindi l'effetto si vede soprattutto su chi non è quotato. Sulla giornata 17, con gli stessi dati, gli 11 titolari non cambiano; i fantavoti attesi si spostano al massimo di 0,15 (Dimarco), e cambia solo lo switch, tra due scelte equivalenti.
+Con i pesi di prima, la Fanta Media e i gol già fatti mettevano nella stima più caso che informazione: il bonus atteso del singolo giocatore non faceva meglio della media del suo ruolo. Con i pesi nuovi la stima migliora in tutti i periodi della stagione, soprattutto nelle prime giornate, quando conta la stagione precedente. Nel programma però gol e assist dei giocatori quotati vengono per metà dalle quote dei bookmaker (vedi "Le quote dei bookmaker"; fino a dicembre 2026 per il 75%), quindi l'effetto si vede soprattutto su chi non è quotato. Sulla giornata 17, con gli stessi dati, gli 11 titolari non cambiano; i fantavoti attesi si spostano al massimo di 0,15 (Dimarco), e cambia solo lo switch, tra due scelte equivalenti.
 
 Il rating FotMob, provato a parte con quello della stagione prima, toglie un altro 0,4-0,9% di errore (difensori da 2,4% a 2,8%, centrocampisti da 3,1% a 3,6%, attaccanti da 2,4% a 3,4%). I pesi del rating sono quelli che in questa prova sbagliano meno.
 
@@ -353,6 +367,35 @@ Le probabili delle giornate passate non si recuperano: andrebbero scaricate dall
 
 **Le quote dei marcatori dicono chi parte titolare?** No: provato sulla giornata 16 (dicembre 2026) e lasciato fuori. Le quote "segna in qualsiasi momento" salvate per quella giornata sono state confrontate con le probabili di SOS Fanta di prima della prima partita e con i titolari veri di FotMob. Per ogni giocatore si è misurato quanto la quota è alta rispetto ai suoi xG a partita: se i bookmaker si aspettano che giochi poco, la quota dovrebbe essere più bassa. Sulle 7 partite con quote prese prima delle formazioni ufficiali (270 giocatori, 137 titolari) SOS Fanta da sola prevede meglio che insieme alle quote (log-loss 0,370 contro 0,375, verifica lasciando fuori una partita alla volta). Anche tra i panchinari dati al 5% le quote non riconoscono chi poi parte titolare. Il motivo: i bookmaker americani quotano tutta la rosa, anche gli infortunati (Thuram al 53% e Raspadori al 33% mentre erano indisponibili), perché la scommessa è annullata se il giocatore non gioca. La quota è quindi una probabilità *se gioca*: il programma la usa così, per il ritmo di gol e assist, e la titolarità la prende da SOS Fanta.
 
+### SOS Fanta e FotMob insieme
+
+Da dicembre 2026 a ogni giro si leggono anche le pagine pubbliche di FotMob delle partite della giornata (una per partita, come quelle delle partite giocate). Hanno tre cose utili:
+
+- **gli indisponibili**, anche giorni prima: infortunati con il rientro previsto, squalificati, convocati in nazionale;
+- **la formazione probabile** di FotMob (del fornitore di dati Enetpulse), che di solito compare solo il giorno prima della partita;
+- **la formazione ufficiale**, circa un'ora prima del calcio d'inizio. L'ultimo giro parte 45 minuti prima della prima partita, quindi ha quella delle prime partite della giornata.
+
+Quando non c'è niente di questo, FotMob mostra la formazione dell'ultima partita giocata: non dice niente di nuovo e non si usa.
+
+Come si incrociano con SOS Fanta:
+
+| Cosa dice FotMob | Effetto sulla probabilità di partire titolare | Esempio da 75% |
+|---|---|---|
+| titolare nella formazione ufficiale | diventa certa | 100% |
+| in panchina nella formazione ufficiale | zero (può ancora entrare) | 0% |
+| non convocato (formazione ufficiale) | zero, e non entra | 0% |
+| titolare nella probabile | sale un po' (+0,5 in log-odds) | 83% |
+| fuori dalla probabile | scende un po' (−0,5) | 65% |
+| in dubbio ("Doubtful", "Back in training") | scende un po' (−0,5) | 65% |
+| infortunato | scende (−1,5) | 40% |
+| squalificato, in nazionale | scende molto (−3) | 13% |
+
+Per chi entra dalla panchina la probabilità scende nella stessa proporzione. Quando SOS Fanta dà titolare (almeno 50%) un giocatore che per FotMob è infortunato, squalificato o non convocato, la pagina lo scrive negli avvisi.
+
+Gli spostamenti sono prudenti e scelti a mano, per due motivi. Le probabili di FotMob delle giornate passate non si possono recuperare: a partita finita la pagina mostra la formazione vera, e l'elenco degli indisponibili sembra ripulito di chi poi ha giocato (sulle giornate 10-16 nessuno dei 127 indisponibili ha giocato, nemmeno i 16 "in dubbio"). E SOS Fanta e FotMob leggono in gran parte le stesse notizie, quindi quando sono d'accordo non si aggiunge quasi niente. Per questo, insieme alle probabili di SOS Fanta, il programma salva cosa diceva FotMob di ogni giocatore e conta i titolari veri anche per combinazione, ad esempio "titolare 75% · FotMob fuori dalla probabile". Questi conteggi correggono gli spostamenti nello stesso modo delle percentuali di SOS Fanta (40 giocatori di peso), e la pagina li mostra in *Quanto ci prendono le probabili*, sotto la tabella di SOS Fanta.
+
+Quanto può valere: sapere in anticipo chi gioca vale in tutto circa 0,2-0,3 punti a giornata (vedi «Quanto si può ancora migliorare»), perché la rosa intera in panchina con le sostituzioni illimitate rimedia già a quasi tutto. FotMob ne prende solo una parte: soprattutto la formazione ufficiale delle prime partite e le notizie che SOS Fanta non ha ancora. Sulla giornata 17, 11 giorni prima, FotMob dava 76 indisponibili, sulla rosa d'accordo con SOS Fanta (Berardi squalificato, Mandragora infortunato), e il consiglio non cambiava.
+
 ## Quante simulazioni
 
 Il numero di simulazioni conta poco per la precisione: l'errore della simulazione è molto più piccolo di quello delle stime. Prova fatta sulla giornata 16, con la stessa rosa e gli stessi dati, ripetendo il calcolo con 6 semi diversi per 10.000, 40.000, 100.000 e 200.000 simulazioni (24 prove):
@@ -404,6 +447,7 @@ Questa prova non vede gli errori sistematici delle stime (percentuali di titolar
 - Chi tira i rigori non è noto: i rigori sono compresi negli xG e nella fantamedia, ma un cambio di rigorista non viene visto. Il malus per rigore sbagliato è compreso solo nella fantamedia di Leghe (vale circa 0,09 punti a partita per un rigorista, vedi «Quanto si può ancora migliorare»).
 - Non c'è la forma recente: le medie sono sull'intera stagione. Sui dati delle stagioni passate, forma recente e stagione precedente migliorano la previsione del voto di poco (circa 0,4 punti percentuali).
 - Il modello delle partite non sa chi gioca: un'assenza importante (un bomber infortunato) entra solo attraverso le quote dei bookmaker.
+- Gli spostamenti che FotMob dà alle percentuali di SOS Fanta sono scelti a mano finché non ci sono abbastanza giornate contate (vedi «SOS Fanta e FotMob insieme»).
 - Quando i gol della Serie A cambiano molto da una stagione all'altra, il modello ci mette qualche giornata a seguirli. In questa stagione si segna molto più della scorsa (1,5 gol a squadra per partita contro 1,2), e il modello prevede circa il 10% di gol in meno di quelli veri. Nella miscela con le quote, che pesano per l'80%, lo scarto pesa solo per un quinto.
 - Le probabili si leggono dalla pagina di SOS Fanta, le statistiche e le partite dalle pagine di FotMob: se uno dei due siti cambia struttura, il programma avvisa e va aggiornato. Senza le partite di FotMob i gol attesi tornano alla formula semplice.
 - I voti del resoconto sono quelli degli articoli di SOS Fanta appena dopo le partite: una correzione successiva di Leghe (ad esempio un assist assegnato il giorno dopo) non si vede. Un giocatore senza voto (s.v.) conta come senza voto anche se ha segnato.

@@ -11,7 +11,9 @@ from pathlib import Path
 from fanta import affidabilita as af
 from fanta import resoconto as rs
 from fanta.config import RUOLI, Regole, data_export, leggi_regole, leggi_rosa, trova_rosa
+from fanta.fonti import formazioni as fm
 from fanta.fonti.fotmob import scarica_stats
+from fanta.fonti.partite import calendario
 from fanta.fonti.quote import DOVE_CHIAVE, ErroreQuote, crediti_rimasti, registra_al_blocco, scarica_quote, verifica_chiave
 from fanta.fonti.sosfanta import DUBBIO, INDISPONIBILE, Partita, scarica_probabili
 from fanta.fonti.voti import scarica_voti
@@ -304,6 +306,24 @@ def prossimo_giro(partite: list[Partita], adesso: datetime) -> datetime | None:
     return giro
 
 
+def stati_fotmob(probabili, formazioni: dict[tuple[str, str], fm.FormazioniPartita]) -> dict[tuple[str, str], str]:
+    """Cosa dice FotMob di ogni giocatore delle probabili di SOS Fanta, per (squadra, nome) di SOS Fanta."""
+    per_squadra = {}
+    for p in probabili.partite:
+        k = (chiave_squadra(p.casa), chiave_squadra(p.trasferta))
+        f = formazioni.get(k) or formazioni.get(k[::-1])
+        if f is not None:
+            per_squadra[p.casa] = per_squadra[p.trasferta] = f
+    stati = {}
+    for x in probabili.giocatori:
+        f = per_squadra.get(x.squadra)
+        if f is not None:
+            stato = fm.stato(f, x.squadra, x.nome)[0]
+            if stato:
+                stati[(x.squadra, x.nome)] = stato
+    return stati
+
+
 def aggiorna_resoconti(
     storico: list[rs.Voce], regole: Regole, adesso: datetime, avvisi: list[str], usa_cache: bool = True,
     affidabilita: af.Affidabilita | None = None,
@@ -338,6 +358,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--aggiorna", action="store_true", help="riscarica tutti i dati ignorando la cache")
     parser.add_argument("--dettagli", action="store_true", help="mostra anche la tabella di tutta la rosa")
     parser.add_argument("--senza-quote", action="store_true", help="non usare le quote dei bookmaker (risparmia crediti)")
+    parser.add_argument(
+        "--senza-formazioni", action="store_true", help="non incrociare SOS Fanta con formazioni e indisponibili di FotMob"
+    )
     parser.add_argument(
         "--quote-ogni", type=float, default=6, metavar="ORE",
         help="riscarica le quote solo se le ultime hanno più di tante ore (default: 6)",
@@ -458,7 +481,25 @@ def main(argv: list[str] | None = None) -> int:
             print(motivo)
             info.append(motivo)
 
-    modello = costruisci(rosa, probabili, stats, regole, quote, analisi, affidabilita)
+    formazioni = None
+    if not args.senza_formazioni and bloccata is None:
+        print("Scarico formazioni e indisponibili da FotMob...")
+        try:
+            coppie = {(chiave_squadra(p.casa), chiave_squadra(p.trasferta)) for p in probabili.partite}
+            della = [i for i in calendario(None, usa_cache=not args.aggiorna)
+                     if (chiave_squadra(i.casa), chiave_squadra(i.trasferta)) in coppie]
+            formazioni = fm.scarica_formazioni(della, adesso)
+        except (ErroreRete, ValueError, KeyError, TypeError) as e:
+            avvisi.append(f"Formazioni e indisponibili di FotMob non disponibili ({e}): solo SOS Fanta.")
+        if formazioni:
+            tipi = [f.tipo for f in formazioni.values()]
+            assenti = sum(len(s.assenti) for f in formazioni.values() for s in (f.casa, f.trasferta))
+            info.append(
+                f"FotMob: {len(formazioni)} partite lette, {tipi.count('ufficiale')} con la formazione ufficiale e "
+                f"{tipi.count('probabile')} con la probabile; {assenti} indisponibili. Incrociati con SOS Fanta."
+            )
+
+    modello = costruisci(rosa, probabili, stats, regole, quote, analisi, affidabilita, formazioni)
     if quote is not None:
         con_quote = sum(1 for g in modello.giocatori if g.p_gol_quote is not None)
         partite = sum(1 for s in modello.squadre.values() if s.gol_attesi_quote is not None) // 2
@@ -507,7 +548,7 @@ def main(argv: list[str] | None = None) -> int:
         consiglio = rs.consiglio_da_rapporto(rapporto, modello, probabili.partite, analisi.giornata if analisi else None, adesso)
         if consiglio is not None:
             rs.registra(storico, consiglio)
-            af.registra_probabili(affidabilita, consiglio.chiave, probabili)
+            af.registra_probabili(affidabilita, consiglio.chiave, probabili, stati_fotmob(probabili, formazioni or {}))
             della_giornata = [t[0] for t in (_trova_quote(quote or [], p) for p in probabili.partite) if t]
             if della_giornata:
                 try:
@@ -522,6 +563,7 @@ def main(argv: list[str] | None = None) -> int:
             rapporto.ultimo_giro, rapporto.ultimo_giro_iso = ora(finale), finale.isoformat()
     rapporto.storico = giornate_giocate(storico, adesso)
     rapporto.affidabilita = af.riepilogo(affidabilita, {DUBBIO: P_TITOLARE_IN_DUBBIO, INDISPONIBILE: 0.0})
+    rapporto.affidabilita_fotmob = af.riepilogo_fotmob(affidabilita, {DUBBIO: P_TITOLARE_IN_DUBBIO, INDISPONIBILE: 0.0})
     rapporto.giornate_affidabilita = len(affidabilita.giornate)
     try:
         rs.salva_storico(storico)

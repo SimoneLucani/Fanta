@@ -1,0 +1,712 @@
+{
+ "probabile": {
+  "matchId": 5887711,
+  "lineupType": "predicted",
+  "homeTeam": {
+   "id": 10264,
+   "name": "Braga",
+   "starters": [
+    {
+     "id": 1362439,
+     "name": "Bernardo Fontes"
+    },
+    {
+     "id": 927647,
+     "name": "Víctor Gómez"
+    },
+    {
+     "id": 1203886,
+     "name": "Sergio Barcia"
+    },
+    {
+     "id": 1125232,
+     "name": "Bright Arrey-Mbi"
+    },
+    {
+     "id": 1521234,
+     "name": "Diogo Travassos"
+    },
+    {
+     "id": 37549,
+     "name": "João Moutinho"
+    },
+    {
+     "id": 1292369,
+     "name": "Jean-Baptiste Gorby"
+    },
+    {
+     "id": 1173684,
+     "name": "Gabriel Silva"
+    },
+    {
+     "id": 432591,
+     "name": "Ricardo Horta"
+    },
+    {
+     "id": 1159237,
+     "name": "Pau Víctor"
+    },
+    {
+     "id": 1366937,
+     "name": "Jovan Milošević"
+    }
+   ],
+   "unavailable": [
+    {
+     "id": 1242261,
+     "name": "Adrian Barišić",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Mid January 2027"
+     }
+    },
+    {
+     "id": 1777474,
+     "name": "Tomás Marqués",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Early January 2027"
+     }
+    },
+    {
+     "id": 889785,
+     "name": "Jonas Wind",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Early January 2027"
+     }
+    },
+    {
+     "id": 919848,
+     "name": "Gustaf Lagerbielke",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Early January 2027"
+     }
+    },
+    {
+     "id": 821312,
+     "name": "Sikou Niakaté",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Day to day"
+     }
+    }
+   ]
+  },
+  "awayTeam": {
+   "id": 1786,
+   "name": "Académico Viseu",
+   "starters": [
+    {
+     "id": 1282311,
+     "name": "Ewerton"
+    },
+    {
+     "id": 1185177,
+     "name": "Tomás Domingos"
+    },
+    {
+     "id": 958529,
+     "name": "Anthony Correia"
+    },
+    {
+     "id": 1183735,
+     "name": "Nikolaos Michelis"
+    },
+    {
+     "id": 1712396,
+     "name": "Gu Costa"
+    },
+    {
+     "id": 1274539,
+     "name": "Soufiane Messeguem"
+    },
+    {
+     "id": 908826,
+     "name": "André Ceitil"
+    },
+    {
+     "id": 1641845,
+     "name": "João Guilherme"
+    },
+    {
+     "id": 726551,
+     "name": "Cihan Kahraman"
+    },
+    {
+     "id": 1401581,
+     "name": "Álvaro Zamora"
+    },
+    {
+     "id": 929680,
+     "name": "André Clóvis"
+    }
+   ],
+   "unavailable": [
+    {
+     "id": 1358582,
+     "name": "Miguel Ángel Brau",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Day to day"
+     }
+    },
+    {
+     "id": 476945,
+     "name": "Luís Silva",
+     "unavailability": {
+      "type": "suspension",
+      "expectedReturn": "Late December 2026"
+     }
+    }
+   ]
+  }
+ },
+ "indisponibili": {
+  "matchId": 5749805,
+  "lineupType": "standard",
+  "homeTeam": {
+   "id": 8636,
+   "name": "Inter",
+   "unavailable": [
+    {
+     "id": 940829,
+     "name": "Carlos Augusto",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Early January 2027"
+     }
+    }
+   ]
+  },
+  "awayTeam": {
+   "id": 7943,
+   "name": "Sassuolo",
+   "unavailable": [
+    {
+     "id": 364520,
+     "name": "Domenico Berardi",
+     "unavailability": {
+      "type": "suspension"
+     }
+    },
+    {
+     "id": 1382375,
+     "name": "Vasilije Adžić",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Early March 2027"
+     }
+    },
+    {
+     "id": 1203195,
+     "name": "Fedde Leysen",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Out for season"
+     }
+    },
+    {
+     "id": 850055,
+     "name": "Daniel Boloca",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Back in training"
+     }
+    },
+    {
+     "id": 1288119,
+     "name": "Ismaël Koné",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Back in training"
+     }
+    }
+   ]
+  }
+ },
+ "ufficiale": {
+  "matchId": 5749796,
+  "lineupType": "standard",
+  "homeTeam": {
+   "id": 9888,
+   "name": "Lecce",
+   "starters": [
+    {
+     "id": 362200,
+     "name": "Wladimiro Falcone"
+    },
+    {
+     "id": 1306664,
+     "name": "Danilo Veiga"
+    },
+    {
+     "id": 1206806,
+     "name": "Kialonda Gaspar"
+    },
+    {
+     "id": 1185260,
+     "name": "Jamil Siebert"
+    },
+    {
+     "id": 1429871,
+     "name": "Ali Dembélé"
+    },
+    {
+     "id": 879065,
+     "name": "Antonino Gallo"
+    },
+    {
+     "id": 664587,
+     "name": "Lassana Coulibaly"
+    },
+    {
+     "id": 1332538,
+     "name": "Oumar Ngom"
+    },
+    {
+     "id": 789243,
+     "name": "Youssef Maleh"
+    },
+    {
+     "id": 883824,
+     "name": "Willem Geubbels"
+    },
+    {
+     "id": 1311977,
+     "name": "Amar Fatah"
+    }
+   ],
+   "subs": [
+    {
+     "id": 1574492,
+     "name": "Tiago Gabriel"
+    },
+    {
+     "id": 1027594,
+     "name": "Konan N’Dri"
+    },
+    {
+     "id": 1414124,
+     "name": "Olaf Gorter"
+    },
+    {
+     "id": 1187691,
+     "name": "Joël Monteiro"
+    },
+    {
+     "id": 1103196,
+     "name": "Alexandru Borbei"
+    },
+    {
+     "id": 506322,
+     "name": "Marco Bleve"
+    },
+    {
+     "id": 1041508,
+     "name": "Corrie Ndaba"
+    },
+    {
+     "id": 1666206,
+     "name": "Elijah Scott"
+    },
+    {
+     "id": 1388474,
+     "name": "Gaby Jean"
+    },
+    {
+     "id": 1299869,
+     "name": "Mohamed Kaba"
+    },
+    {
+     "id": 1285732,
+     "name": "Sadik Fofana"
+    },
+    {
+     "id": 1178314,
+     "name": "Nikola Štulić"
+    },
+    {
+     "id": 1417101,
+     "name": "Paco Esteban"
+    }
+   ],
+   "unavailable": [
+    {
+     "id": 1036182,
+     "name": "Ivan Ilić",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Early January 2027"
+     }
+    }
+   ]
+  },
+  "awayTeam": {
+   "id": 8636,
+   "name": "Inter",
+   "starters": [
+    {
+     "id": 364822,
+     "name": "Ivan Provedel"
+    },
+    {
+     "id": 611223,
+     "name": "Benjamin Pavard"
+    },
+    {
+     "id": 521318,
+     "name": "Manuel Akanji"
+    },
+    {
+     "id": 889535,
+     "name": "Yann Aurel Bisseck"
+    },
+    {
+     "id": 894803,
+     "name": "Djed Spence"
+    },
+    {
+     "id": 541820,
+     "name": "Nicolò Barella"
+    },
+    {
+     "id": 1410437,
+     "name": "Aleksandar Stanković"
+    },
+    {
+     "id": 73167,
+     "name": "Henrikh Mkhitaryan"
+    },
+    {
+     "id": 605224,
+     "name": "Federico Dimarco"
+    },
+    {
+     "id": 1367618,
+     "name": "Francesco Pio Esposito"
+    },
+    {
+     "id": 690230,
+     "name": "Lautaro Martínez"
+    }
+   ],
+   "subs": [
+    {
+     "id": 933768,
+     "name": "Curtis Jones"
+    },
+    {
+     "id": 621562,
+     "name": "Marcus Thuram"
+    },
+    {
+     "id": 805451,
+     "name": "Alessandro Bastoni"
+    },
+    {
+     "id": 1199383,
+     "name": "Ange-Yoan Bonny"
+    },
+    {
+     "id": 1830575,
+     "name": "Leonardo Bovio"
+    },
+    {
+     "id": 772168,
+     "name": "Josep Martínez"
+    },
+    {
+     "id": 417743,
+     "name": "Raffaele Di Gennaro"
+    },
+    {
+     "id": 263653,
+     "name": "John Stones"
+    },
+    {
+     "id": 1661191,
+     "name": "Leonardo Bovo"
+    },
+    {
+     "id": 1114635,
+     "name": "Luis Henrique"
+    },
+    {
+     "id": 1825690,
+     "name": "Mattia Marello"
+    },
+    {
+     "id": 1382000,
+     "name": "Petar Sučić"
+    }
+   ],
+   "unavailable": []
+  }
+ },
+ "ultima": {
+  "matchId": 5943312,
+  "lineupType": "lastStarting11",
+  "homeTeam": {
+   "id": 8638,
+   "name": "Olympiacos",
+   "starters": [
+    {
+     "id": 276729,
+     "name": "Stefan Ortega"
+    },
+    {
+     "id": 530197,
+     "name": "Manolis Saliakas"
+    },
+    {
+     "id": 719055,
+     "name": "Panagiotis Retsos"
+    },
+    {
+     "id": 1050165,
+     "name": "Lorenzo Pirola"
+    },
+    {
+     "id": 951976,
+     "name": "Nair Tiknizyan"
+    },
+    {
+     "id": 1131349,
+     "name": "Santiago Hezze"
+    },
+    {
+     "id": 1358378,
+     "name": "Lorenzo Scipioni"
+    },
+    {
+     "id": 1326043,
+     "name": "Joel Roca"
+    },
+    {
+     "id": 1395482,
+     "name": "Gustavo Sá"
+    },
+    {
+     "id": 209430,
+     "name": "Konstantinos Fortounis"
+    },
+    {
+     "id": 1456983,
+     "name": "Armando González"
+    }
+   ],
+   "subs": [
+    {
+     "id": 1818166,
+     "name": "Dimitrios Stournaras"
+    },
+    {
+     "id": 1287837,
+     "name": "Bruno Onyemaechi"
+    },
+    {
+     "id": 954962,
+     "name": "David Carmo"
+    },
+    {
+     "id": 1457854,
+     "name": "Zinedin Smajlović"
+    },
+    {
+     "id": 1820535,
+     "name": "Christos Filis"
+    },
+    {
+     "id": 935622,
+     "name": "Marcus Holmgren Pedersen"
+    },
+    {
+     "id": 201704,
+     "name": "Remo Freuler"
+    },
+    {
+     "id": 575225,
+     "name": "Gelson Martins"
+    },
+    {
+     "id": 1114798,
+     "name": "Jota Silva"
+    },
+    {
+     "id": 671331,
+     "name": "Leon Bailey"
+    },
+    {
+     "id": 953517,
+     "name": "Marius Mouandilmadji"
+    },
+    {
+     "id": 643690,
+     "name": "Roman Yaremchuk"
+    }
+   ],
+   "unavailable": [
+    {
+     "id": 1683553,
+     "name": "Balša Popović",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "About a week"
+     }
+    },
+    {
+     "id": 566644,
+     "name": "Chiquinho",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "About a week"
+     }
+    },
+    {
+     "id": 1331597,
+     "name": "Gustavo Puerta",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Mid January 2027"
+     }
+    },
+    {
+     "id": 884382,
+     "name": "Ayoub El Kaabi",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Out for season"
+     }
+    },
+    {
+     "id": 711559,
+     "name": "Yusuf Yazıcı",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Late January 2027"
+     }
+    }
+   ]
+  },
+  "awayTeam": {
+   "id": 8563,
+   "name": "AEK Athens",
+   "starters": [
+    {
+     "id": 403049,
+     "name": "Thomas Strakosha"
+    },
+    {
+     "id": 949866,
+     "name": "Lazaros Rota"
+    },
+    {
+     "id": 637737,
+     "name": "Harold Moukoudi"
+    },
+    {
+     "id": 1285815,
+     "name": "Filipe Relvas"
+    },
+    {
+     "id": 1015750,
+     "name": "Stavros Pilios"
+    },
+    {
+     "id": 574844,
+     "name": "Răzvan Marin"
+    },
+    {
+     "id": 547454,
+     "name": "Kaan Kairinen"
+    },
+    {
+     "id": 725695,
+     "name": "Aboubakary Koïta"
+    },
+    {
+     "id": 448859,
+     "name": "Mijat Gaćinović"
+    },
+    {
+     "id": 762721,
+     "name": "Lovro Majer"
+    },
+    {
+     "id": 463291,
+     "name": "Luka Jović"
+    }
+   ],
+   "subs": [
+    {
+     "id": 299879,
+     "name": "Alberto Brignoli"
+    },
+    {
+     "id": 395914,
+     "name": "Charalambos Lykogiannis"
+    },
+    {
+     "id": 1661197,
+     "name": "Christos Alexiou"
+    },
+    {
+     "id": 115180,
+     "name": "Domagoj Vida"
+    },
+    {
+     "id": 1295674,
+     "name": "Martin Georgiev"
+    },
+    {
+     "id": 1412199,
+     "name": "Dimitrios Kaloskamis"
+    },
+    {
+     "id": 1197823,
+     "name": "Milán Vitális"
+    },
+    {
+     "id": 184639,
+     "name": "Petros Mantalos"
+    },
+    {
+     "id": 796504,
+     "name": "Barnabás Varga"
+    },
+    {
+     "id": 617396,
+     "name": "Dereck Kutesa"
+    },
+    {
+     "id": 300916,
+     "name": "João Mário"
+    },
+    {
+     "id": 1106943,
+     "name": "Zine"
+    }
+   ],
+   "unavailable": [
+    {
+     "id": 839750,
+     "name": "Kervin Arriaga",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Early February 2027"
+     }
+    },
+    {
+     "id": 655636,
+     "name": "Oleksandr Zubkov",
+     "unavailability": {
+      "type": "injury",
+      "expectedReturn": "Late December 2026"
+     }
+    }
+   ]
+  }
+ }
+}

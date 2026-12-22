@@ -275,3 +275,19 @@ def test_tre_risultati_piu_probabili():
     assert probabilita == sorted(probabilita, reverse=True) and len({x for x, _ in p.risultati}) == 3
     html = _partite(r)
     assert len(re.findall(r"\d-\d <i>\d+%</i>", re.search(r'class="risultati">(.*?)</div>', html).group(1))) == 3
+
+
+def test_scheda_mostra_cosa_dice_fotmob():
+    from fanta.pagina import _affidabilita, _scheda_giocatore
+    from fanta.affidabilita import Riga, RigaFotmob
+
+    r = _giornata()
+    g = r.g(0)
+    g.fotmob, g.p_titolare_sos, g.p_titolare = "infortunato (rientro: Early January 2027)", 0.75, 0.4
+    html = _scheda_giocatore(r, g, {})
+    assert "Su FotMob" in html and "infortunato (rientro: Early January 2027) · titolare 75% → 40%" in html
+    g.fotmob = ""
+    assert "Su FotMob" not in _scheda_giocatore(r, g, {})
+    r.affidabilita = [Riga("titolare 75%", 10, 0.7, 0.73)]
+    r.affidabilita_fotmob = [RigaFotmob("fuori dalla probabile", 5, 0.6, 0.2)]
+    assert "fuori dalla probabile" in _affidabilita(r)

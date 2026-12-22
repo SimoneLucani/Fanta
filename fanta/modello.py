@@ -1,7 +1,7 @@
 """Stima, per ogni giocatore della rosa, i parametri della sua prossima partita.
 
 Combina:
-- la probabilità di partire titolare (SOS Fanta);
+- la probabilità di partire titolare (SOS Fanta, incrociata con formazioni e indisponibili di FotMob);
 - quanto rende il giocatore quando gioca: Media Voto e Fanta Media di Leghe, gol attesi (xG),
   assist attesi (xA), cartellini e rating da FotMob;
 - la partita: forza dell'avversario e campo (casa o trasferta).
@@ -17,8 +17,9 @@ from typing import TYPE_CHECKING
 
 import math
 
-from fanta.affidabilita import Affidabilita
+from fanta.affidabilita import Affidabilita, fascia
 from fanta.config import GiocatoreRosa, Regole
+from fanta.fonti import formazioni as fm
 from fanta.fonti.fotmob import StatGiocatore, StatsStagione
 from fanta.fonti.quote import QuoteGiocatore, QuotePartita
 from fanta.fonti.sosfanta import DUBBIO, INDISPONIBILE, Partita, Probabili
@@ -81,7 +82,10 @@ SCALA_BONUS_MIN, SCALA_BONUS_MAX = 0.4, 2.5
 # Quando ci sono, gol, assist e gol attesi delle squadre vengono soprattutto dalle quote. Per i gol delle squadre,
 # sulle stagioni 2024-25 e 2025-26 il miscuglio di quote e modello tattico fa meglio di ciascuno dei due da solo,
 # con 0,8-0,9 alle quote (strumenti/tattica.py --quote).
-PESO_QUOTE_GIOCATORI = 0.75
+# Per gol e assist dei giocatori, sulle giornate 15 e 16 del 2026-27 (19 partite, 356 titolari quotati) le quote non
+# hanno fatto meglio del modello: il peso migliore era 0,25 per i gol e 0 per gli assist, ma con un'incertezza larga
+# (strumenti/peso_quote.py). Il 50% sta a metà tra quel risultato e il 75% di prima, finché ci sono più giornate.
+PESO_QUOTE_GIOCATORI = 0.5
 PESO_QUOTE_SQUADRE = 0.8
 QUOTA_GOL_CON_ASSIST = TARATURA.assist_per_gol  # circa 6 gol su 10 hanno un assist valido al fantacalcio
 PARTECIPAZIONE_NON_TITOLARE = 0.3  # probabilità di entrare per chi non parte titolare
@@ -94,6 +98,21 @@ P_SUBENTRA_NON_ELENCATO = 0.05
 P_SUBENTRA_BALLOTTAGGIO = 0.45  # chi perde un ballottaggio di solito entra comunque a partita in corso
 P_TITOLARE_IN_DUBBIO = 0.15
 P_TITOLARE_NON_ELENCATO = 0.02
+
+# --- Formazioni FotMob ------------------------------------------------------------------------------
+# Quello che dice FotMob sposta la probabilità di SOS Fanta (già corretta con l'affidabilità) di tanto, in log-odds.
+# La formazione ufficiale invece è una certezza. Gli spostamenti sono prudenti e scelti a mano, perché le probabili di
+# FotMob delle giornate passate non si possono recuperare: SOS Fanta e FotMob leggono in gran parte le stesse notizie,
+# quindi quando sono d'accordo non si aggiunge quasi niente. Giornata dopo giornata li correggono i conteggi per
+# combinazione (fascia di SOS Fanta e stato FotMob, `Affidabilita.incroci`), come le percentuali di SOS Fanta.
+SPOSTAMENTO_FOTMOB = {
+    fm.TITOLARE_PROBABILE: 0.5,  # 75% → 83%
+    fm.FUORI_PROBABILE: -0.5,  # 75% → 65%
+    fm.IN_DUBBIO: -0.5,
+    fm.INFORTUNATO: -1.5,  # 75% → 40%
+    fm.SQUALIFICATO: -3.0,  # 75% → 13%
+    fm.IN_NAZIONALE: -3.0,
+}
 
 
 @dataclass
@@ -117,7 +136,12 @@ class ParametriGiocatore:
     minuti_da_titolare: float = 80
     minuti_per_presenza: float | None = None
     nome_sos: str | None = None
+    p_sos: float | None = None  # la percentuale come la dà SOS Fanta
     nome_fotmob: str | None = None
+    id_fotmob: int | None = None
+    stato_fotmob: str = ""  # cosa dice FotMob (formazione ufficiale o probabile, indisponibili), "" se niente
+    dettaglio_fotmob: str = ""  # per gli infortunati, il rientro previsto
+    p_titolare_sos: float | None = None  # prima dell'incrocio con FotMob, se FotMob l'ha cambiata
     minuti_stagione_precedente: float = 0.0  # minuti in Serie A nella stagione precedente, entrati in gol e assist attesi
     p_gol_quote: float | None = None  # probabilità di segnare secondo le quote (senza margine), se gioca
     p_assist_quote: float | None = None
@@ -181,8 +205,10 @@ def costruisci(
     quote: list[QuotePartita] | None = None,
     analisi: AnalisiGiornata | None = None,
     affidabilita: Affidabilita | None = None,
+    formazioni: dict[tuple[str, str], fm.FormazioniPartita] | None = None,
 ) -> ModelloGiornata:
-    """`affidabilita`: quanto ci hanno preso le probabili di SOS Fanta nelle giornate passate (corregge le percentuali)."""
+    """`affidabilita`: quanto ci hanno preso le probabili di SOS Fanta nelle giornate passate (corregge le percentuali).
+    `formazioni`: formazioni e indisponibili di FotMob per (casa, trasferta) in chiavi squadra."""
     avvisi: list[str] = []
     affidabilita = affidabilita or Affidabilita()  # senza dati le percentuali di SOS Fanta restano come sono
 
@@ -233,6 +259,7 @@ def costruisci(
 
         _applica_probabili(par, probabili, nome_squadra, affidabilita)
         _applica_stats(par, stats, chiave, rating_medio, analisi.giocatori_precedente if analisi else None)
+        _applica_formazioni(par, formazioni or {}, affidabilita)
         _applica_leghe(par, regole)
 
         # Aggiustamento per la partita (avversario e campo): gol attesi della squadra in questa partita rispetto a
@@ -254,7 +281,11 @@ def costruisci(
         for nome, prob in zip(b.nomi, b.probabilita):
             for i, par in enumerate(risultato):
                 if par.squadra_sos == b.squadra and par.nome_sos == nome:
-                    membri.append((i, affidabilita.p_titolare(par.stato_sos, prob, prob)))
+                    p = affidabilita.p_titolare(par.stato_sos, prob, prob)
+                    if par.p_titolare_sos is not None:  # FotMob l'ha cambiata: stesso cambio nel ballottaggio
+                        p = par.p_titolare if par.stato_fotmob in fm.UFFICIALI or par.p_titolare_sos <= 0 else (
+                            min(1.0, p * par.p_titolare / par.p_titolare_sos))
+                    membri.append((i, p))
         totale = sum(prob for _, prob in membri)
         if totale > 1:  # con le percentuali corrette la somma può superare 1 di poco
             membri = [(i, prob / totale) for i, prob in membri]
@@ -287,7 +318,7 @@ def _applica_probabili(
         return
 
     x = candidati[abb.indice]
-    par.nome_sos, par.stato_sos = x.nome, x.stato
+    par.nome_sos, par.stato_sos, par.p_sos = x.nome, x.stato, x.p_titolare
     # Le percentuali di SOS Fanta, corrette con quanto ci hanno preso nelle giornate passate (fanta/affidabilita.py).
     if x.stato == INDISPONIBILE:
         par.p_titolare = affidabilita.p_titolare(x.stato, x.p_titolare, 0.0)
@@ -312,6 +343,49 @@ def _applica_probabili(
         par.p_subentra = None  # deciso in _applica_stats in base a quanto ha giocato finora
 
 
+def _sposta(p: float, log_odds: float) -> float:
+    p = min(1 - 1e-6, max(1e-6, p))
+    return 1 / (1 + math.exp(-(math.log(p / (1 - p)) + log_odds)))
+
+
+def _applica_formazioni(
+    par: ParametriGiocatore, formazioni: dict[tuple[str, str], fm.FormazioniPartita], affidabilita: Affidabilita
+) -> None:
+    """Incrocia la probabilità di giocare (da SOS Fanta) con quello che dice FotMob: formazione ufficiale (certezza),
+    indisponibili e formazione probabile (spostamenti prudenti, corretti con i conteggi delle giornate passate)."""
+    if par.partita is None or par.squadra_sos is None:
+        return
+    casa, trasferta = chiave_squadra(par.partita.casa), chiave_squadra(par.partita.trasferta)
+    f = formazioni.get((casa, trasferta)) or formazioni.get((trasferta, casa))
+    if f is None:
+        return
+    stato, dettaglio = fm.stato(f, par.squadra_sos, par.nome_fotmob or par.rosa.nome, par.id_fotmob)
+    par.stato_fotmob, par.dettaglio_fotmob = stato, dettaglio
+    if not stato:
+        return
+    par.p_titolare_sos = par.p_titolare
+    if stato == fm.TITOLARE_UFFICIALE:
+        par.p_titolare = 1.0
+    elif stato == fm.PANCHINA_UFFICIALE:
+        par.p_titolare = 0.0
+    elif stato == fm.NON_CONVOCATO:
+        par.p_titolare = par.p_subentra = 0.0
+    else:
+        spostamento = SPOSTAMENTO_FOTMOB[stato]
+        f_sos = fascia(par.stato_sos, par.p_sos)
+        par.p_titolare = affidabilita.p_titolare_incrocio(f_sos, stato, _sposta(par.p_titolare, spostamento))
+        if par.p_subentra:
+            par.p_subentra = affidabilita.p_subentra_incrocio(
+                f_sos, stato, par.p_subentra * min(1.0, math.exp(spostamento))
+            )
+    if stato in (fm.SQUALIFICATO, fm.IN_NAZIONALE, fm.INFORTUNATO, fm.NON_CONVOCATO) and par.p_titolare_sos >= 0.5:
+        dove = f" (rientro: {dettaglio})" if dettaglio else ""
+        par.avvisi.append(
+            f"{par.rosa.nome}: SOS Fanta lo dà titolare, ma per FotMob è {stato}{dove}. "
+            f"Probabilità di partire titolare: {par.p_titolare_sos:.0%} → {par.p_titolare:.0%}."
+        )
+
+
 def _applica_stats(
     par: ParametriGiocatore, stats: StatsStagione, chiave: str, rating_medio: float,
     precedente: dict[int, dict[str, float]] | None = None,
@@ -332,7 +406,7 @@ def _applica_stats(
             )
         s = StatGiocatore(g.nome, g.squadra)
     else:
-        par.nome_fotmob = s.nome
+        par.nome_fotmob, par.id_fotmob = s.nome, s.id
 
     r = g.ruolo
     gol = _misto(s.xg, s.gol, PESO_XG)

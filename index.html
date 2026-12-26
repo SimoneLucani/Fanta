@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Formazione 4-3-3 · 72,3 punti</title>
+<meta name="theme-color" content="#0f3d22">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icona-192.png">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Formazione">
+<script>document.documentElement.classList.add("js")</script>
+<style>
+:root {
+  color-scheme: light dark;
+  --sfondo: #f2f4f7; --scheda: #ffffff; --scheda2: #f6f7f9; --testo: #101828; --tenue: #667085; --linea: #e6e9ee;
+  --ombra: 0 1px 2px rgba(16,24,40,.05), 0 8px 24px -12px rgba(16,24,40,.12);
+  --verde: #0b8a4a; --verde-chiaro: #e3f6eb; --accento: #0b8a4a; --testa1: #04150d; --testa2: #0a3a22;
+  --campo1: #2b7a45; --campo2: #2f8149; --riga-campo: rgba(255,255,255,.55);
+  --pedina: #ffffff; --pedina-testo: #101828;
+  --sicuro: #12a05a; --incerto: #e08a00; --rischio: #e23b3b; --stato: #e3f6eb; --iniziata: #fff3dc;
+  --pari: #c4cad3; --fuori: #2f6db5;
+  --r-P: #f29d0c; --r-D: #16a35a; --r-C: #2f6fe4; --r-A: #e5443b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sfondo: #0a0e13; --scheda: #121820; --scheda2: #19212b; --testo: #eaf0f6; --tenue: #8d99aa; --linea: #222c38;
+    --ombra: 0 1px 0 rgba(255,255,255,.03) inset, 0 10px 30px -18px rgba(0,0,0,.8);
+    --verde: #3ddc84; --verde-chiaro: #10301f; --accento: #3ddc84; --testa1: #04100a; --testa2: #0b2c1b;
+    --campo1: #17492a; --campo2: #1a5030; --riga-campo: rgba(255,255,255,.32);
+    --pedina: #19212b; --pedina-testo: #eaf0f6;
+    --sicuro: #3ddc84; --incerto: #ffb547; --rischio: #ff6b6b; --stato: #10301f; --iniziata: #33270f;
+    --pari: #3a4552; --fuori: #7fb0ec;
+    --r-P: #ffb02e; --r-D: #2fcf78; --r-C: #5b93ff; --r-A: #ff6259;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--sfondo); color: var(--testo);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1, "cv11" 1;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body:has(dialog[open]) { overflow: hidden; }
+header { color: #fff; padding: calc(env(safe-area-inset-top) + 14px) 18px 46px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(61,220,132,.28), transparent 55%),
+    radial-gradient(80% 70% at 0% 100%, rgba(47,111,228,.18), transparent 60%),
+    linear-gradient(160deg, var(--testa1), var(--testa2)); }
+.testa-riga { display: flex; align-items: center; justify-content: space-between; }
+.ricarica { width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ricarica svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ricarica.gira svg { animation: gira .8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+.testa-dentro { max-width: 640px; margin: 0 auto; }
+.occhiello { margin: 0; font-size: 11px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; color: #8ef0b8; }
+h1 { font-size: 28px; line-height: 1.1; margin: 6px 0 0; letter-spacing: -.025em; font-weight: 800; }
+h2 { font-size: 18px; margin: 0 0 8px; letter-spacing: -.015em; font-weight: 750; }
+h3 { font-size: 12px; margin: 16px 0 6px; color: var(--tenue); text-transform: uppercase; letter-spacing: .06em; }
+header .periodo, header .aggiornato { margin: 4px 0 0; color: rgba(255,255,255,.78); font-size: 13px; }
+header .aggiornato { font-size: 12px; color: rgba(255,255,255,.62); }
+.consegna { display: inline-flex; align-items: center; gap: 7px; margin: 14px 0 2px; padding: 7px 13px 7px 10px;
+  border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); font-size: 13.5px; color: #fff;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.consegna b { font-weight: 750; }
+.consegna svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.consegna .mancano { color: #fff; opacity: .85; }
+main { padding: 0 12px 40px; max-width: 640px; margin: -30px auto 0; position: relative; }
+.js main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.js .vista:not(.attiva) { display: none; }
+.vista.attiva { animation: entra .18s ease-out; }
+@keyframes entra { from { opacity: .3; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Barra delle sezioni, in basso come in una app */
+.schede-nav { display: none; }
+.js .schede-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; justify-content: center;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--scheda) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
+  border-top: 1px solid var(--linea); }
+.tab { position: relative; flex: 1; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: none; border: 0; padding: 6px 2px; border-radius: 12px; color: var(--tenue); font-size: 11px; font-weight: 650;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tab.attiva { color: var(--verde); }
+.tab.attiva svg { background: var(--verde-chiaro); border-radius: 999px; width: 52px; padding: 0 14px; box-sizing: content-box; margin: 0 -14px; }
+.tab .punto { position: absolute; top: 5px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: var(--rischio); }
+
+/* Da inserire su Leghe */
+.riga-titolo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.riga-titolo h2 { margin: 0; }
+.copia { border: 0; border-radius: 999px; padding: 8px 16px; background: var(--verde); color: var(--scheda); font-weight: 750;
+  font-size: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; min-width: 92px; }
+.copia:active { transform: scale(.96); }
+ol.passi { list-style: none; counter-reset: passo; margin: 8px 0 0; padding: 0; }
+ol.passi > li { counter-increment: passo; position: relative; padding: 10px 0 10px 34px; border-top: 1px solid var(--linea); }
+ol.passi > li:first-child { border-top: 0; }
+ol.passi > li::before { content: counter(passo); position: absolute; left: 0; top: 9px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--sfondo); color: var(--tenue); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.passo { display: block; font-size: 12px; font-weight: 700; color: var(--tenue); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+ol.passi .modulo { font-size: 20px; }
+ol.passi p { margin: 0; }
+.riga-leghe { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; font-weight: 600; }
+.riga-leghe .ruolo-badge { margin-top: 0; }
+.nascosto { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.avviso-copia { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+  background: var(--testo); color: var(--scheda); padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 650;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; }
+.avviso-copia.visibile { opacity: 1; transform: translate(-50%, 0); }
+.scheda { background: var(--scheda); border-radius: 22px; padding: 18px; margin: 12px 0; box-shadow: var(--ombra);
+  border: 1px solid var(--linea); }
+.scheda.pulita { padding: 12px 10px 10px; }
+.testata { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; padding: 4px 8px 12px; }
+.t-dato { display: flex; flex-direction: column; align-items: center; font-size: 11.5px; color: var(--tenue); line-height: 1.2; }
+.t-dato b { color: var(--testo); font-size: 22px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.t-dato span { text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; font-weight: 650; margin-top: 2px; }
+.t-dato:first-child { align-items: flex-start; } .t-dato:last-child { align-items: flex-end; }
+.t-dato.modulo-t b { color: var(--verde); }
+.t-dato.punti-t b { font-size: 32px; color: var(--accento); }
+.stato { background: var(--stato); border-radius: 14px; padding: 11px 14px; margin: 10px 0; font-size: 14px; box-shadow: var(--ombra); }
+main > .stato:first-child, main > .allarmi + .stato { margin-top: 0; }
+.stato.iniziata { background: var(--iniziata); }
+.stato.allarme { background: var(--iniziata); border-left: 4px solid var(--rischio); }
+.mancano { color: var(--tenue); white-space: nowrap; }
+.invariata { display: flex; gap: 8px; align-items: flex-start; background: var(--scheda); color: var(--tenue); font-size: 13px;
+  border-radius: 14px; padding: 9px 12px; margin: 0 0 10px; box-shadow: var(--ombra); }
+.invariata svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--sicuro); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.cambi { background: var(--scheda); border-left: 4px solid var(--pari); border-radius: 14px; padding: 11px 14px;
+  margin: 10px 0; font-size: 14px; box-shadow: var(--ombra); }
+.cambi.forte { background: var(--iniziata); border-left-color: var(--incerto); }
+.cambi details.versioni { margin-top: 8px; }
+.cambi details.versioni > summary { font-weight: 600; color: var(--verde); }
+.cambi ul.semplice li { margin: 4px 0; }
+.nota { color: var(--tenue); font-size: 13px; margin: 8px 0 0; }
+.riepilogo .punti { display: flex; flex-direction: column; align-items: flex-start; }
+.modulo { font-weight: 750; color: var(--verde); font-size: 15px; }
+.totale { color: var(--accento); font-size: 52px; font-weight: 850; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sotto { color: var(--tenue); font-size: 13px; }
+.dati { display: flex; gap: 18px; margin-top: 14px; flex-wrap: wrap; }
+.dato { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--tenue); }
+.dato .grande { font-size: 22px; font-weight: 750; color: var(--testo); font-variant-numeric: tabular-nums; }
+.distribuzione { display: flex; gap: 8px; align-items: flex-end; height: 96px; margin-top: 16px; }
+.barra { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  position: relative; padding-bottom: 18px; }
+.barra .riempi { width: 100%; background: linear-gradient(180deg, var(--testa2), var(--verde)); border-radius: 8px 8px 3px 3px; min-height: 2px; }
+.barra .val { font-size: 11px; color: var(--tenue); order: -1; }
+.barra .etichetta { position: absolute; bottom: 0; font-size: 12px; font-weight: 650; }
+
+/* Campo */
+.campo { position: relative; overflow: hidden; border-radius: 16px; padding: 22px 4px 18px; display: flex; flex-direction: column; gap: 16px;
+  background:
+    linear-gradient(var(--riga-campo), var(--riga-campo)) center / 100% 1.5px no-repeat,
+    radial-gradient(circle at 50% 50%, transparent 0 46px, var(--riga-campo) 46.5px 48px, transparent 48.5px),
+    radial-gradient(circle at 50% 50%, var(--riga-campo) 0 3px, transparent 3.5px),
+    repeating-linear-gradient(180deg, var(--campo1) 0 52px, var(--campo2) 52px 104px);
+  box-shadow: inset 0 0 0 1.5px var(--riga-campo), inset 0 0 60px rgba(0,0,0,.25); }
+.campo::before, .campo::after { content: ""; position: absolute; left: 24%; right: 24%; height: 50px; border: 1.5px solid var(--riga-campo); pointer-events: none; }
+.campo::before { top: -1.5px; }
+.campo::after { bottom: -1.5px; }
+.linea { display: flex; justify-content: space-evenly; gap: 4px; position: relative; z-index: 1; }
+button { font: inherit; color: inherit; }
+.pedina { flex: 1 1 0; max-width: 92px; min-width: 0; background: none; border: 0; padding: 0 2px; color: #fff;
+  display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer;
+  transition: transform .12s ease; -webkit-tap-highlight-color: transparent; }
+.pedina:active, .panchinaro:active, .riga-g:active { transform: scale(.95); }
+.pedina.r-P { --ruolo: var(--r-P); } .pedina.r-D { --ruolo: var(--r-D); } .pedina.r-C { --ruolo: var(--r-C); } .pedina.r-A { --ruolo: var(--r-A); }
+.gettone { position: relative; width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--ruolo) 55%, #fff), var(--ruolo) 62%, color-mix(in srgb, var(--ruolo) 70%, #000));
+  box-shadow: 0 0 0 2.5px rgba(255,255,255,.9), 0 6px 14px rgba(0,0,0,.35); margin-bottom: 11px; }
+.pedina .fv { color: #fff; font-weight: 850; font-size: 18px; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.pedina .fv.atteso { opacity: .75; font-weight: 700; }
+.pedina .tit { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); margin: 0; font-size: 10px; padding: 1px 6px;
+  box-shadow: 0 0 0 2px var(--campo1); }
+.pedina.dubbio .gettone { box-shadow: 0 0 0 2.5px var(--rischio), 0 0 0 5px rgba(255,255,255,.35), 0 6px 14px rgba(0,0,0,.35); }
+.pedina .nome { font-weight: 750; font-size: 12px; line-height: 1.15; max-width: 100%; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; padding: 2px 5px; border-radius: 6px;
+  background: rgba(0,0,0,.38); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.pedina .nome.lungo { font-size: 10.5px; letter-spacing: -.01em; }
+.pedina .avv { font-size: 10.5px; color: rgba(255,255,255,.82); line-height: 1.2; overflow-wrap: anywhere; margin-top: 2px;
+  text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.pedina .sw { font-size: 10px; color: #fff; font-weight: 700; margin-top: 3px; padding: 1px 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accento) 45%, rgba(0,0,0,.4)); }
+.lontano { opacity: .5; }
+.tit { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 7px; margin-top: 4px; color: #fff; white-space: nowrap;
+  font-variant-numeric: tabular-nums; }
+.tit.sicuro { background: var(--sicuro); } .tit.incerto { background: var(--incerto); } .tit.rischio { background: var(--rischio); }
+.tit.voto { background: #101828; }
+@media (prefers-color-scheme: dark) { .tit { color: #06110a; } .tit.voto { background: #eaf0f6; } }
+.legenda { padding: 0 4px; }
+.legenda .tit { font-size: 10px; }
+
+/* Panchina sotto il campo */
+.panca-campo { border-top: 1px solid var(--linea); margin-top: 12px; padding: 12px 4px 2px; }
+.panca-ruolo { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+.panca-ruolo + .panca-ruolo { border-top: 1px dashed var(--linea); }
+.ruolo-badge { flex: none; width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 13px; color: #fff; background: var(--verde); margin-top: 6px; }
+.ruolo-badge.r-P { background: var(--r-P); } .ruolo-badge.r-D { background: var(--r-D); }
+.ruolo-badge.r-C { background: var(--r-C); } .ruolo-badge.r-A { background: var(--r-A); }
+@media (prefers-color-scheme: dark) { .ruolo-badge { color: #111; } }
+.piccolo-badge { width: 22px; height: 22px; font-size: 11px; border-radius: 7px; margin-top: 0; }
+.panca-giocatori { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.panchinaro, .riga-g { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0;
+  padding: 7px 4px; border-radius: 10px; cursor: pointer; transition: transform .12s ease, background .12s;
+  -webkit-tap-highlight-color: transparent; }
+.panchinaro:hover, .riga-g:hover { background: var(--sfondo); }
+.panchinaro .ord { width: 16px; color: var(--tenue); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chi { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chi .nome { font-weight: 650; overflow-wrap: anywhere; }
+.valore { display: flex; flex-direction: column; align-items: center; min-width: 66px; padding: 5px 8px; border-radius: 12px;
+  background: var(--scheda2); border: 1px solid var(--linea); }
+.valore .fv { font-weight: 850; font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -.02em; }
+.pv { font-size: 11px; font-weight: 650; white-space: nowrap; }
+.pv.sicuro { color: var(--sicuro); } .pv.incerto { color: var(--incerto); } .pv.rischio { color: var(--rischio); } .pv.voto { color: var(--tenue); }
+.panca-campo h2 { font-size: 15px; margin: 0; }
+.panca-testa { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 2px; }
+.panca-campo .nota { margin-top: 6px; }
+
+ul.semplice { margin: 0; padding-left: 18px; } ul.semplice li { margin: 5px 0; }
+ul.alternative { list-style: none; margin: 0; padding: 0; }
+ul.alternative li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--linea); }
+ul.alternative li:first-child { border-top: 0; }
+.ord { width: 20px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.piccolo { color: var(--tenue); font-size: 12px; }
+.diff { font-variant-numeric: tabular-nums; color: var(--tenue); white-space: nowrap; font-weight: 600; }
+details { border-top: 1px solid var(--linea); }
+summary { display: flex; align-items: center; gap: 8px; padding: 10px 0; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary .nome { flex: 1; font-weight: 600; }
+.fvs { font-weight: 850; font-variant-numeric: tabular-nums; min-width: 3.2em; text-align: center; font-size: 16px; padding: 4px 6px;
+  border-radius: 10px; background: var(--scheda2); border: 1px solid var(--linea); letter-spacing: -.02em; }
+.campo-segno { font-size: 10px; font-weight: 750; color: var(--verde); background: var(--verde-chiaro);
+  border-radius: 999px; padding: 1px 6px; margin-left: 4px; vertical-align: 2px; white-space: nowrap; }
+.lista-g .riga-g { border-top: 1px solid var(--linea); border-radius: 0; }
+.lista-g .riga-g:first-child { border-top: 0; }
+.riga-g .tit { margin: 0; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0 0 10px; font-size: 13.5px; }
+dt { color: var(--tenue); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+a { color: var(--verde); font-weight: 650; }
+.avvisi { border-left: 4px solid var(--incerto); }
+.partite summary { display: block; }
+.incontro { display: flex; flex-direction: column; gap: 6px; }
+.riga-incontro { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.squadre { font-weight: 650; }
+.golatt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.barra1x2 { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--linea); }
+.barra1x2 .u { background: var(--verde); } .barra1x2 .x { background: var(--pari); } .barra1x2 .d { background: var(--fuori); }
+.esiti { font-size: 12px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.miei { display: block; color: var(--testo); margin-top: 1px; font-size: 12px; }
+.risultati { font-size: 12px; color: var(--testo); font-variant-numeric: tabular-nums; font-weight: 600; }
+.risultati span, .risultati i { color: var(--tenue); font-weight: 400; font-style: normal; }
+.miei b { font-weight: 650; }
+.dettaglio { padding: 2px 0 12px; }
+.dettaglio dl { margin-top: 6px; }
+table.confronto { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; font-variant-numeric: tabular-nums; }
+table.confronto caption { text-align: left; color: var(--tenue); font-size: 12px; font-weight: 650; padding-bottom: 4px; }
+table.confronto th { font-weight: 650; text-align: right; padding: 3px 0 3px 8px; overflow-wrap: anywhere; }
+table.confronto td { text-align: right; padding: 4px 0 4px 8px; border-top: 1px solid var(--linea); white-space: nowrap; }
+table.confronto td:first-child { text-align: left; color: var(--tenue); padding-left: 0; white-space: normal; }
+.posto { color: var(--tenue); font-size: 11px; }
+ul.note { margin-top: 8px; font-size: 13px; }
+.andata .punti { display: flex; flex-direction: column; align-items: flex-start; margin-top: 6px; }
+details.posti { margin-top: 8px; }
+details.posti > summary { font-weight: 650; color: var(--verde); }
+ul.posti { list-style: none; margin: 0 0 6px; padding: 0; }
+ul.posti li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--linea); }
+ul.posti li:first-child { border-top: 0; }
+.posti .ruolo { width: 16px; color: var(--tenue); font-weight: 750; font-size: 12px; }
+.posti .chi b { font-weight: 600; overflow-wrap: anywhere; }
+.posti .attesa .chi b, .posti .attesa .fvs { color: var(--tenue); }
+table.storico th { overflow-wrap: normal; white-space: nowrap; }
+table.storico tr.media td { font-weight: 750; }
+details.affidabilita { margin-top: 10px; }
+details.come { border-top: 0; margin-bottom: 6px; }
+details.come > summary { font-weight: 650; color: var(--verde); font-size: 13px; padding: 6px 0; }
+details.come .nota { margin: 0 0 8px; }
+details.affidabilita > summary { font-weight: 650; color: var(--verde); }
+details.affidabilita th { white-space: nowrap; }
+
+/* Scheda del giocatore */
+dialog.foglio { padding: 0; border: 0; background: transparent; color: var(--testo); max-width: 560px; width: 100%;
+  max-height: 100%; margin: auto auto 0; }
+dialog.foglio::backdrop { background: rgba(5,15,9,.55); }
+.foglio-dentro { transition: transform .2s ease; background: var(--scheda); border-radius: 22px 22px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
+  max-height: 88vh; overflow-y: auto; box-shadow: 0 -8px 30px rgba(0,0,0,.25); animation: sale .22s ease-out; }
+.foglio-dentro::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--linea); margin: 0 auto 12px; }
+@keyframes sale { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (min-width: 600px) { dialog.foglio { margin: auto; } .foglio-dentro { border-radius: 22px; } }
+.foglio-testa { display: flex; gap: 12px; align-items: flex-start; }
+.foglio-testa .ruolo-badge { width: 40px; height: 40px; border-radius: 12px; font-size: 18px; margin-top: 2px; }
+.foglio-titolo { flex: 1; min-width: 0; }
+.foglio-titolo h2 { font-size: 22px; margin: 0; overflow-wrap: anywhere; }
+.foglio-titolo .piccolo { margin: 2px 0 0; }
+.chiudi { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--sfondo); color: var(--tenue);
+  font-size: 15px; cursor: pointer; }
+.dove { margin: 12px 0 0; font-size: 13.5px; font-weight: 650; color: var(--verde); background: var(--verde-chiaro);
+  border-radius: 10px; padding: 7px 10px; }
+.oggi { margin-top: 8px; font-size: 13.5px; background: var(--iniziata); border-radius: 10px; padding: 7px 10px; }
+.cifre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.cifra.principale { grid-column: 1 / -1; padding: 12px 8px; font-size: 13px; }
+.cifra.principale .grande { font-size: 40px; line-height: 1; letter-spacing: -.02em; margin-bottom: 4px; }
+.cifra small { font-size: 12px; margin-top: 3px; }
+.cifra .grande.sicuro { color: var(--sicuro); } .cifra .grande.incerto { color: var(--incerto); } .cifra .grande.rischio { color: var(--rischio); }
+.cifra { background: var(--scheda2); border: 1px solid var(--linea); border-radius: 12px; padding: 9px 4px; display: flex; flex-direction: column; align-items: center;
+  text-align: center; font-size: 11px; color: var(--tenue); line-height: 1.2; }
+.cifra .grande { font-size: 20px; font-weight: 800; color: var(--testo); font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+.probs { display: flex; flex-direction: column; gap: 7px; margin: 4px 0 12px; }
+.prob { display: grid; grid-template-columns: 96px 1fr 42px; align-items: center; gap: 10px; font-size: 13.5px; }
+.prob .et { color: var(--tenue); }
+.prob .traccia { height: 8px; border-radius: 4px; background: var(--linea); overflow: hidden; }
+.prob .traccia i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--testa2), var(--verde)); }
+.prob .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .foglio-dentro { animation: none; } .pedina, .panchinaro, .riga-g { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="testa-dentro">
+    <div class="testa-riga">
+      <p class="occhiello">Fantacalcio · consiglio</p>
+      <button type="button" class="ricarica" data-ricarica aria-label="Ricarica la pagina">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7"/></svg></button>
+    </div>
+    <h1>Formazione consigliata</h1>
+    <p class="periodo">sab 02/01 12:30 → dom 03/01 20:45</p>
+    <p class="consegna"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0 M12 8v4l2.5 2.5"/></svg><span>Consegna entro <b>sab 02/01 12:30</b><span class="mancano" data-quando="2027-01-02T11:30:00+00:00"></span></span></p>
+    <p class="aggiornato">Aggiornato dom 27/12 00:42</p>
+  </div>
+</header>
+<main>
+<div class="allarmi" data-creato="2026-12-26T23:42:30.302557+00:00" data-inizio="2027-01-02T11:30:00+00:00" data-ultimo-giro="2027-01-02T10:45:00+00:00"><div class="stato allarme" data-caso="ultimo" hidden><b>Manca l'ultimo aggiornamento</b>, previsto per sab 02/01 11:45: GitHub non l'ha fatto partire. Tocca <a href="https://github.com/SimoneLucani/Fanta/actions/workflows/consiglio.yml">Aggiorna adesso</a> (poi <i>Run workflow</i>) e ricarica la pagina dopo 2-3 minuti. Se non fai in tempo, va bene la formazione qui sotto.</div><div class="stato allarme" data-caso="partenza" hidden><b>Gli aggiornamenti prima della giornata non sono partiti</b>: GitHub salta spesso i giri programmati. Tocca <a href="https://github.com/SimoneLucani/Fanta/actions/workflows/consiglio.yml">Aggiorna adesso</a> (poi <i>Run workflow</i>) una volta: da lì ripartono da soli fino all'ultimo, 45 minuti prima della prima partita.</div><div class="stato allarme" data-caso="fermo" hidden><b>Il consiglio non si aggiorna da <span class="ore"></span> ore</b>, ma prima della giornata dovrebbe farlo almeno ogni 6. Tocca <a href="https://github.com/SimoneLucani/Fanta/actions/workflows/consiglio.yml">Aggiorna adesso</a> (poi <i>Run workflow</i>) per farlo ripartire.</div></div>
+
+<div class="vista" id="vista-formazione" data-vista="formazione"><div class="cambi"><b>Formazione cambiata mer 23/12 14:52.</b> Rispetto a quella consigliata prima (dal lun 21/12 16:29): Theate al posto di Dimarco. <b>Se l'hai già inserita su Leghe, puoi anche lasciarla: vale solo 0,00 punti in meno.</b><details class="versioni"><summary>Formazioni consigliate ancora prima (1)</summary><ul class="semplice"><li><b>Dal lun 21/12 00:36 al lun 21/12 16:29</b>: modulo 4-3-3 invece di 4-4-2; Couto al posto di Dimarco; esce Perrone; entra Santos A.. Se su Leghe hai questa, puoi anche lasciarla: vale solo 0,15 punti in meno.</li></ul></details></div>
+<section class="scheda pulita">
+<div class="testata"><div class="t-dato modulo-t"><b>4-3-3</b><span>modulo</span></div><div class="t-dato"><b>1,6</b><span>gol fanta attesi</span></div><div class="t-dato punti-t"><b>72,3</b><span>punti attesi</span></div></div>
+<div class="campo"><div class="linea"><button type="button" class="pedina r-A" data-g="22" aria-label="Scheda di Hojlund"><span class="gettone"><span class="fv">7,4</span><span class="tit sicuro">94%</span></span><span class="nome">Hojlund</span><span class="avv">@ Parma</span></button><button type="button" class="pedina r-A" data-g="20" aria-label="Scheda di Ghedjemis"><span class="gettone"><span class="fv">7,1</span><span class="tit sicuro">94%</span></span><span class="nome">Ghedjemis</span><span class="avv">@ Roma</span></button><button type="button" class="pedina r-A dubbio" data-g="19" aria-label="Scheda di Santos A."><span class="gettone"><span class="fv">6,7</span><span class="tit rischio">42%</span></span><span class="nome">Santos A.</span><span class="avv">@ Parma</span></button></div><div class="linea"><button type="button" class="pedina r-C" data-g="17" aria-label="Scheda di Barella"><span class="gettone"><span class="fv">6,9</span><span class="tit sicuro">94%</span></span><span class="nome">Barella</span><span class="avv">vs Sassuolo</span></button><button type="button" class="pedina r-C" data-g="18" aria-label="Scheda di Cristante"><span class="gettone"><span class="fv">6,6</span><span class="tit sicuro">94%</span></span><span class="nome">Cristante</span><span class="avv">vs Frosinone</span></button><button type="button" class="pedina r-C" data-g="15" aria-label="Scheda di McKennie"><span class="gettone"><span class="fv">6,5</span><span class="tit sicuro">94%</span></span><span class="nome">McKennie</span><span class="avv">@ Bologna</span></button></div><div class="linea"><button type="button" class="pedina r-D" data-g="9" aria-label="Scheda di Ndicka"><span class="gettone"><span class="fv">6,3</span><span class="tit sicuro">94%</span></span><span class="nome">Ndicka</span><span class="avv">vs Frosinone</span></button><button type="button" class="pedina r-D" data-g="8" aria-label="Scheda di Theate"><span class="gettone"><span class="fv">5,9</span><span class="tit sicuro">94%</span></span><span class="nome">Theate</span><span class="avv">vs Juventus</span></button><button type="button" class="pedina r-D dubbio" data-g="4" aria-label="Scheda di Kaiki"><span class="gettone"><span class="fv">6,5</span><span class="tit rischio">41%</span></span><span class="nome">Kaiki</span><span class="avv">vs Lecce</span></button><button type="button" class="pedina r-D dubbio" data-g="6" aria-label="Scheda di Couto"><span class="gettone"><span class="fv">6,3</span><span class="tit rischio">42%</span></span><span class="nome">Couto</span><span class="avv">vs Lecce</span></button></div><div class="linea"><button type="button" class="pedina r-P" data-g="0" aria-label="Scheda di Butez"><span class="gettone"><span class="fv">5,8</span><span class="tit incerto">61%</span></span><span class="nome">Butez</span><span class="avv">vs Lecce</span><span class="sw" title="switch con Sanchez Ro.">⇄ Sanchez Ro.</span></button></div></div>
+<p class="nota legenda">Numero in alto: fantavoto previsto se gioca. In basso: probabilità di partire titolare (<span class="tit sicuro">sicuro</span> <span class="tit incerto">incerto</span> <span class="tit rischio">a rischio</span>). Tocca un giocatore per la sua scheda.</p>
+<div class="panca-campo"><div class="panca-testa"><h2>Panchina</h2><span class="piccolo">in ordine di ingresso</span></div><div class="panca-ruolo"><span class="ruolo-badge r-P" title="Portieri">P</span><div class="panca-giocatori"><button type="button" class="panchinaro" data-g="1" aria-label="Scheda di Sanchez Ro."><span class="ord">1</span><span class="chi"><span class="nome">Sanchez Ro.</span><span class="piccolo">vs Lecce</span></span><span class="valore"><span class="fv">5,9</span><span class="pv rischio">38% a voto</span></span></button><button type="button" class="panchinaro" data-g="2" aria-label="Scheda di Caprile"><span class="ord">2</span><span class="chi"><span class="nome">Caprile</span><span class="piccolo">vs Genoa</span></span><span class="valore"><span class="fv">5,6</span><span class="pv sicuro">94% a voto</span></span></button></div></div><div class="panca-ruolo"><span class="ruolo-badge r-D" title="Difensori">D</span><div class="panca-giocatori"><button type="button" class="panchinaro lontano" data-g="10" aria-label="Scheda di Dimarco"><span class="ord">1</span><span class="chi"><span class="nome">Dimarco</span><span class="piccolo">vs Sassuolo</span></span><span class="valore"><span class="fv">6,8</span><span class="pv rischio">7% a voto</span></span></button><button type="button" class="panchinaro" data-g="3" aria-label="Scheda di Koulierakis"><span class="ord">2</span><span class="chi"><span class="nome">Koulierakis</span><span class="piccolo">vs Frosinone</span></span><span class="valore"><span class="fv">6,1</span><span class="pv rischio">32% a voto</span></span></button><button type="button" class="panchinaro" data-g="5" aria-label="Scheda di Tiago Gabriel"><span class="ord">3</span><span class="chi"><span class="nome">Tiago Gabriel</span><span class="piccolo">@ Como</span></span><span class="valore"><span class="fv">5,8</span><span class="pv sicuro">97% a voto</span></span></button><button type="button" class="panchinaro" data-g="7" aria-label="Scheda di Idzes"><span class="ord">4</span><span class="chi"><span class="nome">Idzes</span><span class="piccolo">@ Inter</span></span><span class="valore"><span class="fv">5,5</span><span class="pv sicuro">97% a voto</span></span></button></div></div><div class="panca-ruolo"><span class="ruolo-badge r-C" title="Centrocampisti">C</span><div class="panca-giocatori"><button type="button" class="panchinaro" data-g="14" aria-label="Scheda di Jones C."><span class="ord">1</span><span class="chi"><span class="nome">Jones C.</span><span class="piccolo">vs Sassuolo</span></span><span class="valore"><span class="fv">6,3</span><span class="pv rischio">32% a voto</span></span></button><button type="button" class="panchinaro" data-g="11" aria-label="Scheda di Rowe"><span class="ord">2</span><span class="chi"><span class="nome">Rowe</span><span class="piccolo">@ Udinese</span></span><span class="valore"><span class="fv">6,3</span><span class="pv incerto">66% a voto</span></span></button><button type="button" class="panchinaro" data-g="12" aria-label="Scheda di Perrone"><span class="ord">3</span><span class="chi"><span class="nome">Perrone</span><span class="piccolo">vs Lecce</span></span><span class="valore"><span class="fv">6,3</span><span class="pv sicuro">97% a voto</span></span></button><button type="button" class="panchinaro" data-g="13" aria-label="Scheda di Ederson D.S."><span class="ord">4</span><span class="chi"><span class="nome">Ederson D.S.</span><span class="piccolo">@ Udinese</span></span><span class="valore"><span class="fv">6,2</span><span class="pv incerto">67% a voto</span></span></button><button type="button" class="panchinaro lontano" data-g="16" aria-label="Scheda di Mandragora"><span class="ord">5</span><span class="chi"><span class="nome">Mandragora</span><span class="piccolo">vs Venezia</span></span><span class="valore"><span class="fv">0,0</span><span class="pv rischio">0% a voto</span></span></button></div></div><div class="panca-ruolo"><span class="ruolo-badge r-A" title="Attaccanti">A</span><div class="panca-giocatori"><button type="button" class="panchinaro lontano" data-g="23" aria-label="Scheda di Raspadori"><span class="ord">1</span><span class="chi"><span class="nome">Raspadori</span><span class="piccolo">@ Udinese</span></span><span class="valore"><span class="fv">6,8</span><span class="pv rischio">14% a voto</span></span></button><button type="button" class="panchinaro" data-g="21" aria-label="Scheda di Laurientè"><span class="ord">2</span><span class="chi"><span class="nome">Laurientè</span><span class="piccolo">@ Inter</span></span><span class="valore"><span class="fv">6,3</span><span class="pv sicuro">97% a voto</span></span></button><button type="button" class="panchinaro lontano" data-g="24" aria-label="Scheda di Berardi"><span class="ord">3</span><span class="chi"><span class="nome">Berardi</span><span class="piccolo">@ Inter</span></span><span class="valore"><span class="fv">0,0</span><span class="pv rischio">0% a voto</span></span></button></div></div><p class="nota">Entra il primo del ruolo che ha preso voto. A destra il fantavoto previsto se gioca e la probabilità che prenda voto; sbiaditi quelli che giocano poco probabilmente.</p></div>
+</section>
+
+<section class="scheda leghe">
+  <div class="riga-titolo"><h2>Da inserire su Leghe</h2>
+  <button type="button" class="copia" data-copia="testo-leghe">Copia</button></div>
+  <ol class="passi">
+    <li><span class="passo">Modulo</span><b class="modulo">4-3-3</b></li>
+    <li><span class="passo">Titolari</span><div class="riga-leghe"><span class="ruolo-badge piccolo-badge r-P">P</span><span>Butez</span></div><div class="riga-leghe"><span class="ruolo-badge piccolo-badge r-D">D</span><span>Ndicka, Theate, Kaiki, Couto</span></div><div class="riga-leghe"><span class="ruolo-badge piccolo-badge r-C">C</span><span>Barella, Cristante, McKennie</span></div><div class="riga-leghe"><span class="ruolo-badge piccolo-badge r-A">A</span><span>Hojlund, Ghedjemis, Santos A.</span></div></li>
+    <li><span class="passo">Panchina, in quest'ordine</span><div class="riga-leghe"><span class="ruolo-badge piccolo-badge r-P">P</span><span>Sanchez Ro., Caprile</span></div><div class="riga-leghe"><span class="ruolo-badge piccolo-badge r-D">D</span><span>Dimarco, Koulierakis, Tiago Gabriel, Idzes</span></div><div class="riga-leghe"><span class="ruolo-badge piccolo-badge r-C">C</span><span>Jones C., Rowe, Perrone, Ederson D.S., Mandragora</span></div><div class="riga-leghe"><span class="ruolo-badge piccolo-badge r-A">A</span><span>Raspadori, Laurientè, Berardi</span></div></li>
+    <li><span class="passo">Switch</span><p><b>Butez ⇄ Sanchez Ro.</b>: se Butez non parte titolare, gioca Sanchez Ro..</p></li>
+  </ol>
+  <textarea id="testo-leghe" class="nascosto" readonly aria-hidden="true" tabindex="-1">Modulo 4-3-3
+P: Butez
+D: Ndicka, Theate, Kaiki, Couto
+C: Barella, Cristante, McKennie
+A: Hojlund, Ghedjemis, Santos A.
+Panchina, in quest&#x27;ordine:
+P: Sanchez Ro., Caprile
+D: Dimarco, Koulierakis, Tiago Gabriel, Idzes
+C: Jones C., Rowe, Perrone, Ederson D.S., Mandragora
+A: Raspadori, Laurientè, Berardi
+Switch: Butez ⇄ Sanchez Ro.</textarea>
+</section></div><div class="vista" id="vista-previsione" data-vista="previsione">
+<section class="scheda riepilogo">
+  <h2>Previsione</h2>
+  <div class="punti">
+    <span class="modulo">4-3-3</span>
+    <span class="totale">72,3</span>
+    <span class="sotto">punti attesi · 8 volte su 10 tra 65 e 80</span>
+  </div>
+  <div class="dati">
+    <div class="dato"><span class="grande">1,61</span><span>gol attesi al fantacalcio<br>(primo a 66, poi ogni 6)</span></div>
+    <div class="dato"><span class="grande">+1,14</span><span>modificatore medio<br>scatta 80% delle volte</span></div>
+  </div>
+  <div class="distribuzione" aria-label="Probabilità di 0, 1, 2, 3, 4 o più gol"><div class="barra"><div class="riempi" style="height:38%"></div><span class="val">14%</span><span class="etichetta">0</span></div><div class="barra"><div class="riempi" style="height:100%"></div><span class="val">36%</span><span class="etichetta">1</span></div><div class="barra"><div class="riempi" style="height:89%"></div><span class="val">32%</span><span class="etichetta">2</span></div><div class="barra"><div class="riempi" style="height:39%"></div><span class="val">14%</span><span class="etichetta">3</span></div><div class="barra"><div class="riempi" style="height:13%"></div><span class="val">5%</span><span class="etichetta">4+</span></div></div>
+  <p class="nota">Rischio di giocare in meno di 11: 4%</p>
+</section>
+<section class="scheda andata">
+  <h2>Com'è andata</h2>
+  <p class="piccolo">Giornata 16 · ven 18/12 → dom 20/12 · consiglio di ven 18/12 17:45</p>
+  <div class="punti">
+    <span class="totale">87</span>
+    <span class="sotto">punti · previsti 72,6 (8 volte su 10 tra 65 e 81)</span>
+  </div>
+  <p class="nota">Tutte le 10 partite con i voti ufficiali. Modificatore difesa: +3.</p>
+  <details class="posti"><summary>Posto per posto</summary><ul class="posti"><li><span class="ruolo">P</span><span class="chi"><b>Caprile</b><span class="piccolo">voto 6,5 · 1 gol subito</span></span><span class="fvs">5,5</span></li><li><span class="ruolo">D</span><span class="chi"><b>Dimarco</b><span class="piccolo">voto 7,5 · 2 assist</span></span><span class="fvs">9,5</span></li><li><span class="ruolo">D</span><span class="chi"><b>Idzes</b><span class="piccolo">voto 6,5 · assist</span></span><span class="fvs">7,5</span></li><li><span class="ruolo">D</span><span class="chi"><b>Ndicka</b><span class="piccolo">voto 4,5 · ammonito</span></span><span class="fvs">4</span></li><li><span class="ruolo">D</span><span class="chi"><b>Koulierakis → Couto</b><span class="piccolo">dalla panchina · voto 6,5 · assist</span></span><span class="fvs">7,5</span></li><li><span class="ruolo">C</span><span class="chi"><b>Barella</b><span class="piccolo">voto 8 · 2 gol</span></span><span class="fvs">14</span></li><li><span class="ruolo">C</span><span class="chi"><b>Mandragora</b><span class="piccolo">voto 7 · gol</span></span><span class="fvs">10</span></li><li><span class="ruolo">C</span><span class="chi"><b>Cristante</b><span class="piccolo">voto 6</span></span><span class="fvs">6</span></li><li><span class="ruolo">A</span><span class="chi"><b>Ghedjemis</b><span class="piccolo">voto 5</span></span><span class="fvs">5</span></li><li><span class="ruolo">A</span><span class="chi"><b>Hojlund</b><span class="piccolo">voto 6,5 · gol</span></span><span class="fvs">9,5</span></li><li><span class="ruolo">A</span><span class="chi"><b>Laurientè</b><span class="piccolo">voto 5,5</span></span><span class="fvs">5,5</span></li></ul></details>
+  <p class="nota">Col senno di poi: <b>92</b> punti con il 4-4-2 (Caprile; Dimarco, Couto, Idzes, Theate; Barella, Mandragora, Rowe, McKennie; Hojlund, Santos A.), la formazione migliore possibile sapendo già i voti.</p>
+  
+  <p class="nota">Voti ufficiali di Leghe Fantacalcio, dagli articoli di SOS Fanta. Punti con le regole della lega: switch,
+  sostituzioni dalla panchina e modificatore.</p>
+</section><section class="scheda"><h2>Scelte quasi equivalenti</h2><p class="nota">Costano meno di 0,3 punti: sono dentro il margine di incertezza, vanno bene anche queste.</p><ul class="alternative"><li><span>Caprile al posto di Butez, con switch Caprile ⇄ Butez</span><span class="diff">−0,09</span></li><li><span>Tiago Gabriel al posto di Theate</span><span class="diff">−0,10</span></li><li><span>Ederson D.S. al posto di McKennie, con switch Ederson D.S. ⇄ McKennie</span><span class="diff">−0,10</span></li><li><span>Perrone al posto di McKennie</span><span class="diff">−0,13</span></li><li><span>Ederson D.S. al posto di Cristante, con switch Ederson D.S. ⇄ Cristante</span><span class="diff">−0,16</span></li><li><span>Perrone al posto di Cristante, con switch Perrone ⇄ Cristante</span><span class="diff">−0,27</span></li><li><span>Ederson D.S. al posto di Barella, con switch Ederson D.S. ⇄ Barella</span><span class="diff">−0,27</span></li></ul></section><section class="scheda"><h2>Moduli</h2><ul class="alternative"><li><span>4-3-3</span><span class="diff">72,3</span></li><li><span>4-4-2</span><span class="diff">72,2 (−0,2)</span></li><li><span>3-4-3</span><span class="diff">71,6 (−0,7)</span></li><li><span>5-3-2</span><span class="diff">71,1 (−1,2)</span></li><li><span>3-5-2</span><span class="diff">70,7 (−1,6)</span></li><li><span>4-5-1</span><span class="diff">70,6 (−1,7)</span></li><li><span>5-4-1</span><span class="diff">70,3 (−2,0)</span></li></ul></section></div><div class="vista" id="vista-partite" data-vista="partite"><section class="scheda partite"><h2>Analisi delle partite</h2><p class="nota">Gol attesi, probabilità di 1, X e 2 e i tuoi giocatori (in grassetto quelli tra gli 11). Tocca una partita per i dettagli.</p><details class="come"><summary>Come leggere i numeri</summary><p class="nota">Nei dettagli di ogni partita: da quali fasi di gioco arrivano i gol attesi e i numeri delle due squadre. Quando ci sono le quote, i gol attesi sono per il 80% dalle quote e per il 20% dal modello tattico. PPDA: passaggi lasciati fare all'avversario nella sua metà campo per ogni contrasto, intercetto o fallo (più basso = pressing più intenso).</p></details><details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">Cagliari – Genoa</span>
+  <span class="golatt">1,1 – 1,1</span></div>
+  <div class="barra1x2" aria-hidden="true"><span class="u" style="width:34.9%"></span><span class="x" style="width:28.9%"></span><span class="d" style="width:36.2%"></span></div>
+  <div class="esiti">1 35% · X 29% · 2 36%</div>
+  <div class="risultati"><span>Risultati più probabili</span> 1-1 <i>13%</i> · 0-1 <i>12%</i> · 1-0 <i>12%</i></div><span class="miei">Caprile</span>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">sab 02/01 12:30 · possesso atteso 49% – 51%</p>
+<dl>
+<dt>Porta inviolata</dt><dd>Cagliari 32% · Genoa 33%</dd>
+<dt>Più di 2,5 gol</dt><dd>39%</dd>
+<dt>Modello tattico</dt><dd>1,16 – 1,22</dd><dt>Quote dei bookmaker</dt><dd>1,09 – 1,10</dd>
+</dl>
+<table class="confronto"><caption>Da dove arrivano i gol attesi</caption><tr><th></th><th>Cagliari</th><th>Genoa</th></tr><tr><td>Azione</td><td>0,62</td><td>0,57</td></tr><tr><td>Contropiede</td><td>0,17</td><td>0,21</td></tr><tr><td>Palla inattiva</td><td>0,25</td><td>0,28</td></tr><tr><td>Rigori</td><td>0,06</td><td>0,06</td></tr></table>
+<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption><tr><th></th><th>Cagliari</th><th>Genoa</th></tr><tr><td>xG creati</td><td>1,04 <span class="posto">18ª</span></td><td>1,00 <span class="posto">19ª</span></td></tr><tr><td>xG concessi</td><td>1,63 <span class="posto">15ª</span></td><td>1,41 <span class="posto">10ª</span></td></tr><tr><td>Possesso</td><td>44% <span class="posto">18ª</span></td><td>45% <span class="posto">16ª</span></td></tr><tr><td>Pressing (PPDA)</td><td>5,6 <span class="posto">13ª</span></td><td>5,3 <span class="posto">8ª</span></td></tr><tr><td>Campo occupato</td><td>36% <span class="posto">19ª</span></td><td>39% <span class="posto">18ª</span></td></tr><tr><td>Duelli aerei vinti</td><td>48% <span class="posto">16ª</span></td><td>47% <span class="posto">19ª</span></td></tr></table>
+
+</div>
+</details><details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">Torino – Venezia</span>
+  <span class="golatt">1,4 – 1,2</span></div>
+  <div class="barra1x2" aria-hidden="true"><span class="u" style="width:41.1%"></span><span class="x" style="width:26.1%"></span><span class="d" style="width:32.8%"></span></div>
+  <div class="esiti">1 41% · X 26% · 2 33%</div>
+  <div class="risultati"><span>Risultati più probabili</span> 1-1 <i>12%</i> · 1-0 <i>10%</i> · 0-1 <i>9%</i></div><span class="miei">Mandragora</span>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">sab 02/01 15:00 · possesso atteso 49% – 51%</p>
+<dl>
+<dt>Porta inviolata</dt><dd>Torino 29% · Venezia 24%</dd>
+<dt>Più di 2,5 gol</dt><dd>49%</dd>
+<dt>Modello tattico</dt><dd>1,39 – 1,38</dd><dt>Quote dei bookmaker</dt><dd>1,41 – 1,19</dd>
+</dl>
+<table class="confronto"><caption>Da dove arrivano i gol attesi</caption><tr><th></th><th>Torino</th><th>Venezia</th></tr><tr><td>Azione</td><td>0,80</td><td>0,79</td></tr><tr><td>Contropiede</td><td>0,11</td><td>0,19</td></tr><tr><td>Palla inattiva</td><td>0,38</td><td>0,24</td></tr><tr><td>Rigori</td><td>0,12</td><td>0,01</td></tr></table>
+<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption><tr><th></th><th>Torino</th><th>Venezia</th></tr><tr><td>xG creati</td><td>1,18 <span class="posto">16ª</span></td><td>1,32 <span class="posto">12ª</span></td></tr><tr><td>xG concessi</td><td>1,56 <span class="posto">13ª</span></td><td>1,58 <span class="posto">14ª</span></td></tr><tr><td>Possesso</td><td>47% <span class="posto">14ª</span></td><td>49% <span class="posto">11ª</span></td></tr><tr><td>Pressing (PPDA)</td><td>5,2 <span class="posto">7ª</span></td><td>5,6 <span class="posto">12ª</span></td></tr><tr><td>Campo occupato</td><td>41% <span class="posto">16ª</span></td><td>45% <span class="posto">13ª</span></td></tr><tr><td>Duelli aerei vinti</td><td>48% <span class="posto">18ª</span></td><td>53% <span class="posto">4ª</span></td></tr></table>
+
+</div>
+</details><details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">Roma – Frosinone</span>
+  <span class="golatt">2,7 – 1,3</span></div>
+  <div class="barra1x2" aria-hidden="true"><span class="u" style="width:68.2%"></span><span class="x" style="width:16.3%"></span><span class="d" style="width:15.5%"></span></div>
+  <div class="esiti">1 68% · X 16% · 2 15%</div>
+  <div class="risultati"><span>Risultati più probabili</span> 2-1 <i>9%</i> · 3-1 <i>8%</i> · 2-0 <i>7%</i></div><span class="miei"><b>Cristante</b>, <b>Ndicka</b>, Koulierakis, <b>Ghedjemis</b></span>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">sab 02/01 18:00 · possesso atteso 56% – 44%</p>
+<dl>
+<dt>Porta inviolata</dt><dd>Roma 28% · Frosinone 6%</dd>
+<dt>Più di 2,5 gol</dt><dd>76%</dd>
+<dt>Modello tattico</dt><dd>2,90 – 1,22</dd><dt>Quote dei bookmaker</dt><dd>2,69 – 1,28</dd>
+</dl>
+<table class="confronto"><caption>Da dove arrivano i gol attesi</caption><tr><th></th><th>Roma</th><th>Frosinone</th></tr><tr><td>Azione</td><td>1,79</td><td>0,56</td></tr><tr><td>Contropiede</td><td>0,44</td><td>0,29</td></tr><tr><td>Palla inattiva</td><td>0,40</td><td>0,34</td></tr><tr><td>Rigori</td><td>0,10</td><td>0,08</td></tr></table>
+<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption><tr><th></th><th>Roma</th><th>Frosinone</th></tr><tr><td>xG creati</td><td>2,07 <span class="posto">2ª</span></td><td>1,59 <span class="posto">4ª</span></td></tr><tr><td>xG concessi</td><td>1,27 <span class="posto">6ª</span></td><td>1,81 <span class="posto">20ª</span></td></tr><tr><td>Possesso</td><td>58% <span class="posto">3ª</span></td><td>46% <span class="posto">15ª</span></td></tr><tr><td>Pressing (PPDA)</td><td>4,5 <span class="posto">2ª</span></td><td>3,9 <span class="posto">1ª</span></td></tr><tr><td>Campo occupato</td><td>64% <span class="posto">3ª</span></td><td>48% <span class="posto">11ª</span></td></tr><tr><td>Duelli aerei vinti</td><td>53% <span class="posto">3ª</span></td><td>49% <span class="posto">12ª</span></td></tr></table>
+<ul class="semplice note"><li>Roma crea 1,52 xG a partita su azione (2ª in Serie A), Frosinone ne concede 1,06 (solo 5 squadre ne concedono di più).</li><li>Frosinone crea 0,26 xG a partita in contropiede (1ª in Serie A), Roma ne concede 0,26 (solo 2 squadre ne concedono di più).</li></ul>
+</div>
+</details><details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">Inter – Sassuolo</span>
+  <span class="golatt">3,0 – 0,9</span></div>
+  <div class="barra1x2" aria-hidden="true"><span class="u" style="width:79.2%"></span><span class="x" style="width:12.5%"></span><span class="d" style="width:8.2%"></span></div>
+  <div class="esiti">1 79% · X 13% · 2 8%</div>
+  <div class="risultati"><span>Risultati più probabili</span> 3-0 <i>9%</i> · 2-0 <i>9%</i> · 3-1 <i>8%</i></div><span class="miei"><b>Barella</b>, Dimarco, Jones C., Berardi, Idzes, Laurientè</span>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">dom 03/01 12:30 · possesso atteso 57% – 43%</p>
+<dl>
+<dt>Porta inviolata</dt><dd>Inter 40% · Sassuolo 5%</dd>
+<dt>Più di 2,5 gol</dt><dd>75%</dd>
+<dt>Modello tattico</dt><dd>3,52 – 0,90</dd><dt>Quote dei bookmaker</dt><dd>2,87 – 0,91</dd>
+</dl>
+<table class="confronto"><caption>Da dove arrivano i gol attesi</caption><tr><th></th><th>Inter</th><th>Sassuolo</th></tr><tr><td>Azione</td><td>1,99</td><td>0,51</td></tr><tr><td>Contropiede</td><td>0,31</td><td>0,12</td></tr><tr><td>Palla inattiva</td><td>0,48</td><td>0,25</td></tr><tr><td>Rigori</td><td>0,21</td><td>0,03</td></tr></table>
+<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption><tr><th></th><th>Inter</th><th>Sassuolo</th></tr><tr><td>xG creati</td><td>2,33 <span class="posto">1ª</span></td><td>1,32 <span class="posto">13ª</span></td></tr><tr><td>xG concessi</td><td>1,11 <span class="posto">3ª</span></td><td>1,74 <span class="posto">18ª</span></td></tr><tr><td>Possesso</td><td>62% <span class="posto">2ª</span></td><td>47% <span class="posto">13ª</span></td></tr><tr><td>Pressing (PPDA)</td><td>5,0 <span class="posto">4ª</span></td><td>5,8 <span class="posto">16ª</span></td></tr><tr><td>Campo occupato</td><td>66% <span class="posto">2ª</span></td><td>43% <span class="posto">14ª</span></td></tr><tr><td>Duelli aerei vinti</td><td>61% <span class="posto">1ª</span></td><td>49% <span class="posto">11ª</span></td></tr></table>
+<ul class="semplice note"><li>Inter crea 1,57 xG a partita su azione (1ª in Serie A), Sassuolo ne concede 1,20 (nessuna squadra ne concede di più).</li><li>Inter conquista molti rigori (0,22 a partita) e Sassuolo ne concede tanti (0,17).</li><li>Inter crea 0,26 xG a partita in contropiede (2ª in Serie A), Sassuolo ne concede 0,24 (solo 4 squadre ne concedono di più).</li></ul>
+</div>
+</details><details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">Udinese – Atalanta</span>
+  <span class="golatt">1,3 – 1,7</span></div>
+  <div class="barra1x2" aria-hidden="true"><span class="u" style="width:30.3%"></span><span class="x" style="width:23.7%"></span><span class="d" style="width:46.0%"></span></div>
+  <div class="esiti">1 30% · X 24% · 2 46%</div>
+  <div class="risultati"><span>Risultati più probabili</span> 1-1 <i>11%</i> · 1-2 <i>9%</i> · 0-1 <i>8%</i></div><span class="miei">Ederson D.S., Raspadori, Rowe</span>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">dom 03/01 15:00 · possesso atteso 49% – 51%</p>
+<dl>
+<dt>Porta inviolata</dt><dd>Udinese 18% · Atalanta 26%</dd>
+<dt>Più di 2,5 gol</dt><dd>59%</dd>
+<dt>Modello tattico</dt><dd>1,42 – 1,82</dd><dt>Quote dei bookmaker</dt><dd>1,32 – 1,68</dd>
+</dl>
+<table class="confronto"><caption>Da dove arrivano i gol attesi</caption><tr><th></th><th>Udinese</th><th>Atalanta</th></tr><tr><td>Azione</td><td>0,85</td><td>1,11</td></tr><tr><td>Contropiede</td><td>0,12</td><td>0,20</td></tr><tr><td>Palla inattiva</td><td>0,32</td><td>0,28</td></tr><tr><td>Rigori</td><td>0,05</td><td>0,11</td></tr></table>
+<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption><tr><th></th><th>Udinese</th><th>Atalanta</th></tr><tr><td>xG creati</td><td>1,21 <span class="posto">15ª</span></td><td>1,58 <span class="posto">8ª</span></td></tr><tr><td>xG concessi</td><td>1,73 <span class="posto">17ª</span></td><td>1,47 <span class="posto">11ª</span></td></tr><tr><td>Possesso</td><td>48% <span class="posto">12ª</span></td><td>51% <span class="posto">8ª</span></td></tr><tr><td>Pressing (PPDA)</td><td>6,0 <span class="posto">18ª</span></td><td>6,2 <span class="posto">19ª</span></td></tr><tr><td>Campo occupato</td><td>48% <span class="posto">12ª</span></td><td>55% <span class="posto">7ª</span></td></tr><tr><td>Duelli aerei vinti</td><td>49% <span class="posto">13ª</span></td><td>50% <span class="posto">7ª</span></td></tr></table>
+<ul class="semplice note"><li>Atalanta crea 1,06 xG a partita su azione (6ª in Serie A), Udinese ne concede 1,16 (solo 1 squadra ne concede di più).</li></ul>
+</div>
+</details><details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">Como – Lecce</span>
+  <span class="golatt">2,5 – 0,8</span></div>
+  <div class="barra1x2" aria-hidden="true"><span class="u" style="width:73.9%"></span><span class="x" style="width:15.8%"></span><span class="d" style="width:10.3%"></span></div>
+  <div class="esiti">1 74% · X 16% · 2 10%</div>
+  <div class="risultati"><span>Risultati più probabili</span> 2-0 <i>11%</i> · 3-0 <i>9%</i> · 2-1 <i>9%</i></div><span class="miei"><b>Butez</b>, <b>Couto</b>, <b>Kaiki</b>, Perrone, Sanchez Ro., Tiago Gabriel</span>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">dom 03/01 15:00 · possesso atteso 61% – 39%</p>
+<dl>
+<dt>Porta inviolata</dt><dd>Como 44% · Lecce 8%</dd>
+<dt>Più di 2,5 gol</dt><dd>65%</dd>
+<dt>Modello tattico</dt><dd>2,55 – 0,75</dd><dt>Quote dei bookmaker</dt><dd>2,49 – 0,84</dd>
+</dl>
+<table class="confronto"><caption>Da dove arrivano i gol attesi</caption><tr><th></th><th>Como</th><th>Lecce</th></tr><tr><td>Azione</td><td>1,50</td><td>0,44</td></tr><tr><td>Contropiede</td><td>0,29</td><td>0,18</td></tr><tr><td>Palla inattiva</td><td>0,57</td><td>0,20</td></tr><tr><td>Rigori</td><td>0,14</td><td>0,00</td></tr></table>
+<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption><tr><th></th><th>Como</th><th>Lecce</th></tr><tr><td>xG creati</td><td>1,58 <span class="posto">7ª</span></td><td>1,16 <span class="posto">17ª</span></td></tr><tr><td>xG concessi</td><td>1,16 <span class="posto">4ª</span></td><td>1,70 <span class="posto">16ª</span></td></tr><tr><td>Possesso</td><td>62% <span class="posto">1ª</span></td><td>40% <span class="posto">20ª</span></td></tr><tr><td>Pressing (PPDA)</td><td>4,9 <span class="posto">3ª</span></td><td>5,9 <span class="posto">17ª</span></td></tr><tr><td>Campo occupato</td><td>69% <span class="posto">1ª</span></td><td>41% <span class="posto">17ª</span></td></tr><tr><td>Duelli aerei vinti</td><td>52% <span class="posto">5ª</span></td><td>49% <span class="posto">14ª</span></td></tr></table>
+<ul class="semplice note"><li>Como crea 0,38 xG a partita da palla inattiva (5ª in Serie A), Lecce ne concede 0,41 (solo 2 squadre ne concedono di più).</li><li>Como crea 1,04 xG a partita su azione (7ª in Serie A), Lecce ne concede 1,07 (solo 4 squadre ne concedono di più).</li></ul>
+</div>
+</details><details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">Parma – Napoli</span>
+  <span class="golatt">0,8 – 2,2</span></div>
+  <div class="barra1x2" aria-hidden="true"><span class="u" style="width:12.6%"></span><span class="x" style="width:18.5%"></span><span class="d" style="width:68.9%"></span></div>
+  <div class="esiti">1 13% · X 19% · 2 69%</div>
+  <div class="risultati"><span>Risultati più probabili</span> 0-2 <i>12%</i> · 0-1 <i>11%</i> · 1-2 <i>10%</i></div><span class="miei"><b>Hojlund</b>, <b>Santos A.</b></span>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">dom 03/01 18:00 · possesso atteso 43% – 57%</p>
+<dl>
+<dt>Porta inviolata</dt><dd>Parma 11% · Napoli 44%</dd>
+<dt>Più di 2,5 gol</dt><dd>58%</dd>
+<dt>Modello tattico</dt><dd>0,77 – 2,29</dd><dt>Quote dei bookmaker</dt><dd>0,83 – 2,19</dd>
+</dl>
+<table class="confronto"><caption>Da dove arrivano i gol attesi</caption><tr><th></th><th>Parma</th><th>Napoli</th></tr><tr><td>Azione</td><td>0,41</td><td>1,39</td></tr><tr><td>Contropiede</td><td>0,10</td><td>0,14</td></tr><tr><td>Palla inattiva</td><td>0,23</td><td>0,47</td></tr><tr><td>Rigori</td><td>0,09</td><td>0,21</td></tr></table>
+<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption><tr><th></th><th>Parma</th><th>Napoli</th></tr><tr><td>xG creati</td><td>0,85 <span class="posto">20ª</span></td><td>1,62 <span class="posto">3ª</span></td></tr><tr><td>xG concessi</td><td>1,80 <span class="posto">19ª</span></td><td>1,08 <span class="posto">2ª</span></td></tr><tr><td>Possesso</td><td>41% <span class="posto">19ª</span></td><td>55% <span class="posto">5ª</span></td></tr><tr><td>Pressing (PPDA)</td><td>5,0 <span class="posto">5ª</span></td><td>5,7 <span class="posto">15ª</span></td></tr><tr><td>Campo occupato</td><td>31% <span class="posto">20ª</span></td><td>55% <span class="posto">6ª</span></td></tr><tr><td>Duelli aerei vinti</td><td>49% <span class="posto">10ª</span></td><td>53% <span class="posto">2ª</span></td></tr></table>
+<ul class="semplice note"><li>Napoli crea 1,17 xG a partita su azione (3ª in Serie A), Parma ne concede 1,12 (solo 2 squadre ne concedono di più).</li></ul>
+</div>
+</details><details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">Bologna – Juventus</span>
+  <span class="golatt">1,0 – 1,4</span></div>
+  <div class="barra1x2" aria-hidden="true"><span class="u" style="width:27.8%"></span><span class="x" style="width:26.8%"></span><span class="d" style="width:45.5%"></span></div>
+  <div class="esiti">1 28% · X 27% · 2 45%</div>
+  <div class="risultati"><span>Risultati più probabili</span> 1-1 <i>13%</i> · 0-1 <i>12%</i> · 1-0 <i>9%</i></div><span class="miei"><b>Theate</b>, <b>McKennie</b></span>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">dom 03/01 20:45 · possesso atteso 48% – 52%</p>
+<dl>
+<dt>Porta inviolata</dt><dd>Bologna 24% · Juventus 35%</dd>
+<dt>Più di 2,5 gol</dt><dd>44%</dd>
+<dt>Modello tattico</dt><dd>1,10 – 1,54</dd><dt>Quote dei bookmaker</dt><dd>1,02 – 1,38</dd>
+</dl>
+<table class="confronto"><caption>Da dove arrivano i gol attesi</caption><tr><th></th><th>Bologna</th><th>Juventus</th></tr><tr><td>Azione</td><td>0,55</td><td>0,80</td></tr><tr><td>Contropiede</td><td>0,14</td><td>0,08</td></tr><tr><td>Palla inattiva</td><td>0,31</td><td>0,40</td></tr><tr><td>Rigori</td><td>0,04</td><td>0,13</td></tr></table>
+<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption><tr><th></th><th>Bologna</th><th>Juventus</th></tr><tr><td>xG creati</td><td>1,35 <span class="posto">11ª</span></td><td>1,59 <span class="posto">6ª</span></td></tr><tr><td>xG concessi</td><td>1,28 <span class="posto">8ª</span></td><td>0,82 <span class="posto">1ª</span></td></tr><tr><td>Possesso</td><td>50% <span class="posto">9ª</span></td><td>55% <span class="posto">6ª</span></td></tr><tr><td>Pressing (PPDA)</td><td>5,4 <span class="posto">9ª</span></td><td>5,2 <span class="posto">6ª</span></td></tr><tr><td>Campo occupato</td><td>53% <span class="posto">9ª</span></td><td>60% <span class="posto">4ª</span></td></tr><tr><td>Duelli aerei vinti</td><td>48% <span class="posto">15ª</span></td><td>49% <span class="posto">9ª</span></td></tr></table>
+
+</div>
+</details><h3>Le altre partite</h3><details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">Fiorentina – Lazio</span>
+  <span class="golatt">1,4 – 1,5</span></div>
+  <div class="barra1x2" aria-hidden="true"><span class="u" style="width:35.6%"></span><span class="x" style="width:24.8%"></span><span class="d" style="width:39.6%"></span></div>
+  <div class="esiti">1 36% · X 25% · 2 40%</div>
+  <div class="risultati"><span>Risultati più probabili</span> 1-1 <i>12%</i> · 1-2 <i>9%</i> · 0-1 <i>8%</i></div>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">sab 02/01 15:00 · possesso atteso 48% – 52%</p>
+<dl>
+<dt>Porta inviolata</dt><dd>Fiorentina 23% · Lazio 25%</dd>
+<dt>Più di 2,5 gol</dt><dd>55%</dd>
+<dt>Modello tattico</dt><dd>1,42 – 1,60</dd><dt>Quote dei bookmaker</dt><dd>1,39 – 1,46</dd>
+</dl>
+<table class="confronto"><caption>Da dove arrivano i gol attesi</caption><tr><th></th><th>Fiorentina</th><th>Lazio</th></tr><tr><td>Azione</td><td>0,84</td><td>0,88</td></tr><tr><td>Contropiede</td><td>0,18</td><td>0,18</td></tr><tr><td>Palla inattiva</td><td>0,29</td><td>0,22</td></tr><tr><td>Rigori</td><td>0,08</td><td>0,21</td></tr></table>
+<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption><tr><th></th><th>Fiorentina</th><th>Lazio</th></tr><tr><td>xG creati</td><td>1,57 <span class="posto">9ª</span></td><td>1,42 <span class="posto">10ª</span></td></tr><tr><td>xG concessi</td><td>1,32 <span class="posto">9ª</span></td><td>1,28 <span class="posto">7ª</span></td></tr><tr><td>Possesso</td><td>49% <span class="posto">10ª</span></td><td>53% <span class="posto">7ª</span></td></tr><tr><td>Pressing (PPDA)</td><td>5,6 <span class="posto">14ª</span></td><td>6,6 <span class="posto">20ª</span></td></tr><tr><td>Campo occupato</td><td>50% <span class="posto">10ª</span></td><td>58% <span class="posto">5ª</span></td></tr><tr><td>Duelli aerei vinti</td><td>50% <span class="posto">8ª</span></td><td>48% <span class="posto">17ª</span></td></tr></table>
+<ul class="semplice note"><li>Lazio conquista molti rigori (0,21 a partita) e Fiorentina ne concede tanti (0,17).</li></ul>
+</div>
+</details><details class="partita">
+<summary><div class="incontro">
+  <div class="riga-incontro"><span class="squadre">Monza – Milan</span>
+  <span class="golatt">1,0 – 1,8</span></div>
+  <div class="barra1x2" aria-hidden="true"><span class="u" style="width:20.9%"></span><span class="x" style="width:22.8%"></span><span class="d" style="width:56.3%"></span></div>
+  <div class="esiti">1 21% · X 23% · 2 56%</div>
+  <div class="risultati"><span>Risultati più probabili</span> 1-1 <i>11%</i> · 0-1 <i>11%</i> · 1-2 <i>10%</i></div>
+</div></summary>
+<div class="dettaglio">
+<p class="piccolo">sab 02/01 20:45 · possesso atteso 44% – 56%</p>
+<dl>
+<dt>Porta inviolata</dt><dd>Monza 16% · Milan 36%</dd>
+<dt>Più di 2,5 gol</dt><dd>54%</dd>
+<dt>Modello tattico</dt><dd>1,09 – 1,89</dd><dt>Quote dei bookmaker</dt><dd>1,00 – 1,81</dd>
+</dl>
+<table class="confronto"><caption>Da dove arrivano i gol attesi</caption><tr><th></th><th>Monza</th><th>Milan</th></tr><tr><td>Azione</td><td>0,67</td><td>1,23</td></tr><tr><td>Contropiede</td><td>0,12</td><td>0,25</td></tr><tr><td>Palla inattiva</td><td>0,16</td><td>0,26</td></tr><tr><td>Rigori</td><td>0,07</td><td>0,09</td></tr></table>
+<table class="confronto"><caption>Numeri della stagione, a partita (posizione in Serie A)</caption><tr><th></th><th>Monza</th><th>Milan</th></tr><tr><td>xG creati</td><td>1,22 <span class="posto">14ª</span></td><td>1,59 <span class="posto">5ª</span></td></tr><tr><td>xG concessi</td><td>1,54 <span class="posto">12ª</span></td><td>1,22 <span class="posto">5ª</span></td></tr><tr><td>Possesso</td><td>44% <span class="posto">17ª</span></td><td>55% <span class="posto">4ª</span></td></tr><tr><td>Pressing (PPDA)</td><td>5,5 <span class="posto">11ª</span></td><td>5,5 <span class="posto">10ª</span></td></tr><tr><td>Campo occupato</td><td>42% <span class="posto">15ª</span></td><td>53% <span class="posto">8ª</span></td></tr><tr><td>Duelli aerei vinti</td><td>47% <span class="posto">20ª</span></td><td>52% <span class="posto">6ª</span></td></tr></table>
+<ul class="semplice note"><li>Milan crea 1,07 xG a partita su azione (5ª in Serie A), Monza ne concede 1,04 (solo 6 squadre ne concedono di più).</li></ul>
+</div>
+</details></section></div><div class="vista" id="vista-rosa" data-vista="rosa"><section class="scheda rosa"><h2>Tutta la rosa</h2><p class="nota">Probabilità di partire titolare e fantavoto previsto se gioca; in fondo e sbiaditi quelli che giocano poco probabilmente. Tocca un giocatore per la sua scheda.</p><h3>Portieri</h3><div class="lista-g"><button type="button" class="riga-g" data-g="1"><span class="ruolo-badge piccolo-badge r-P">P</span><span class="chi"><span class="nome">Sanchez Ro.</span><span class="piccolo">Como · vs Lecce</span></span><span class="tit rischio">37%</span><span class="fvs">5,9</span></button><button type="button" class="riga-g" data-g="0"><span class="ruolo-badge piccolo-badge r-P">P</span><span class="chi"><span class="nome">Butez <span class=campo-segno>in campo</span></span><span class="piccolo">Como · vs Lecce</span></span><span class="tit incerto">61%</span><span class="fvs">5,8</span></button><button type="button" class="riga-g" data-g="2"><span class="ruolo-badge piccolo-badge r-P">P</span><span class="chi"><span class="nome">Caprile</span><span class="piccolo">Cagliari · vs Genoa</span></span><span class="tit sicuro">94%</span><span class="fvs">5,6</span></button></div><h3>Difensori</h3><div class="lista-g"><button type="button" class="riga-g" data-g="4"><span class="ruolo-badge piccolo-badge r-D">D</span><span class="chi"><span class="nome">Kaiki <span class=campo-segno>in campo</span></span><span class="piccolo">Como · vs Lecce</span></span><span class="tit rischio">41%</span><span class="fvs">6,5</span></button><button type="button" class="riga-g" data-g="9"><span class="ruolo-badge piccolo-badge r-D">D</span><span class="chi"><span class="nome">Ndicka <span class=campo-segno>in campo</span></span><span class="piccolo">Roma · vs Frosinone</span></span><span class="tit sicuro">94%</span><span class="fvs">6,3</span></button><button type="button" class="riga-g" data-g="6"><span class="ruolo-badge piccolo-badge r-D">D</span><span class="chi"><span class="nome">Couto <span class=campo-segno>in campo</span></span><span class="piccolo">Como · vs Lecce</span></span><span class="tit rischio">42%</span><span class="fvs">6,3</span></button><button type="button" class="riga-g" data-g="3"><span class="ruolo-badge piccolo-badge r-D">D</span><span class="chi"><span class="nome">Koulierakis</span><span class="piccolo">Roma · vs Frosinone</span></span><span class="tit rischio">6%</span><span class="fvs">6,1</span></button><button type="button" class="riga-g" data-g="8"><span class="ruolo-badge piccolo-badge r-D">D</span><span class="chi"><span class="nome">Theate <span class=campo-segno>in campo</span></span><span class="piccolo">Bologna · vs Juventus</span></span><span class="tit sicuro">94%</span><span class="fvs">5,9</span></button><button type="button" class="riga-g" data-g="5"><span class="ruolo-badge piccolo-badge r-D">D</span><span class="chi"><span class="nome">Tiago Gabriel</span><span class="piccolo">Lecce · @ Como</span></span><span class="tit sicuro">94%</span><span class="fvs">5,8</span></button><button type="button" class="riga-g" data-g="7"><span class="ruolo-badge piccolo-badge r-D">D</span><span class="chi"><span class="nome">Idzes</span><span class="piccolo">Sassuolo · @ Inter</span></span><span class="tit sicuro">94%</span><span class="fvs">5,5</span></button><button type="button" class="riga-g lontano" data-g="10"><span class="ruolo-badge piccolo-badge r-D">D</span><span class="chi"><span class="nome">Dimarco</span><span class="piccolo">Inter · vs Sassuolo</span></span><span class="tit rischio">3%</span><span class="fvs">6,8</span></button></div><h3>Centrocampisti</h3><div class="lista-g"><button type="button" class="riga-g" data-g="17"><span class="ruolo-badge piccolo-badge r-C">C</span><span class="chi"><span class="nome">Barella <span class=campo-segno>in campo</span></span><span class="piccolo">Inter · vs Sassuolo</span></span><span class="tit sicuro">94%</span><span class="fvs">6,9</span></button><button type="button" class="riga-g" data-g="18"><span class="ruolo-badge piccolo-badge r-C">C</span><span class="chi"><span class="nome">Cristante <span class=campo-segno>in campo</span></span><span class="piccolo">Roma · vs Frosinone</span></span><span class="tit sicuro">94%</span><span class="fvs">6,6</span></button><button type="button" class="riga-g" data-g="15"><span class="ruolo-badge piccolo-badge r-C">C</span><span class="chi"><span class="nome">McKennie <span class=campo-segno>in campo</span></span><span class="piccolo">Juventus · @ Bologna</span></span><span class="tit sicuro">94%</span><span class="fvs">6,5</span></button><button type="button" class="riga-g" data-g="14"><span class="ruolo-badge piccolo-badge r-C">C</span><span class="chi"><span class="nome">Jones C.</span><span class="piccolo">Inter · vs Sassuolo</span></span><span class="tit rischio">6%</span><span class="fvs">6,3</span></button><button type="button" class="riga-g" data-g="11"><span class="ruolo-badge piccolo-badge r-C">C</span><span class="chi"><span class="nome">Rowe</span><span class="piccolo">Atalanta · @ Udinese</span></span><span class="tit rischio">37%</span><span class="fvs">6,3</span></button><button type="button" class="riga-g" data-g="12"><span class="ruolo-badge piccolo-badge r-C">C</span><span class="chi"><span class="nome">Perrone</span><span class="piccolo">Como · vs Lecce</span></span><span class="tit sicuro">94%</span><span class="fvs">6,3</span></button><button type="button" class="riga-g" data-g="13"><span class="ruolo-badge piccolo-badge r-C">C</span><span class="chi"><span class="nome">Ederson D.S.</span><span class="piccolo">Atalanta · @ Udinese</span></span><span class="tit rischio">42%</span><span class="fvs">6,2</span></button><button type="button" class="riga-g lontano" data-g="16"><span class="ruolo-badge piccolo-badge r-C">C</span><span class="chi"><span class="nome">Mandragora</span><span class="piccolo">Torino · vs Venezia</span></span><span class="tit rischio">0%</span><span class="fvs">0,0</span></button></div><h3>Attaccanti</h3><div class="lista-g"><button type="button" class="riga-g" data-g="22"><span class="ruolo-badge piccolo-badge r-A">A</span><span class="chi"><span class="nome">Hojlund <span class=campo-segno>in campo</span></span><span class="piccolo">Napoli · @ Parma</span></span><span class="tit sicuro">94%</span><span class="fvs">7,4</span></button><button type="button" class="riga-g" data-g="20"><span class="ruolo-badge piccolo-badge r-A">A</span><span class="chi"><span class="nome">Ghedjemis <span class=campo-segno>in campo</span></span><span class="piccolo">Frosinone · @ Roma</span></span><span class="tit sicuro">94%</span><span class="fvs">7,1</span></button><button type="button" class="riga-g" data-g="19"><span class="ruolo-badge piccolo-badge r-A">A</span><span class="chi"><span class="nome">Santos A. <span class=campo-segno>in campo</span></span><span class="piccolo">Napoli · @ Parma</span></span><span class="tit rischio">42%</span><span class="fvs">6,7</span></button><button type="button" class="riga-g" data-g="21"><span class="ruolo-badge piccolo-badge r-A">A</span><span class="chi"><span class="nome">Laurientè</span><span class="piccolo">Sassuolo · @ Inter</span></span><span class="tit sicuro">94%</span><span class="fvs">6,3</span></button><button type="button" class="riga-g lontano" data-g="23"><span class="ruolo-badge piccolo-badge r-A">A</span><span class="chi"><span class="nome">Raspadori</span><span class="piccolo">Atalanta · @ Udinese</span></span><span class="tit rischio">4%</span><span class="fvs">6,8</span></button><button type="button" class="riga-g lontano" data-g="24"><span class="ruolo-badge piccolo-badge r-A">A</span><span class="chi"><span class="nome">Berardi</span><span class="piccolo">Sassuolo · @ Inter</span></span><span class="tit rischio">0%</span><span class="fvs">0,0</span></button></div></section></div><div class="vista" id="vista-altro" data-vista="altro"><section class="scheda avvisi"><h2>Avvisi</h2><ul class="semplice"><li>L&#x27;export della rosa è del 11/12/2026. Scaricane uno nuovo da Leghe per avere media voto e fantamedia aggiornate.</li><li>Dimarco è in dubbio.</li><li>Mandragora è indisponibile (Infortunato Lesione ai flessori della coscia destra, in dubbio per la 20a.).</li><li>Berardi è indisponibile (senza dettagli).</li></ul></section>
+
+<section class="scheda">
+  <h2>Aggiornare</h2>
+  <ul class="semplice">
+    <li>Il consiglio si aggiorna da solo più volte al giorno.</li>
+    <li><a href="https://github.com/SimoneLucani/Fanta/actions/workflows/consiglio.yml">Aggiorna adesso</a>: tocca <i>Run workflow</i>, poi ricarica questa pagina dopo 2-3 minuti.</li>
+    <li><a href="https://github.com/SimoneLucani/Fanta/upload/main/rosa">Carica un nuovo export della rosa</a> da Leghe (file CSV, senza rinominarlo): il consiglio si ricalcola da solo.</li>
+  </ul>
+</section>
+<section class="scheda info"><h2>Dati usati</h2><ul class="semplice"><li>Rosa: bac296a2-fanta-sghiubbatori_carro-houjlound-team_rosa_2026-12-11.csv (export del 11/12/2026)</li><li>Gol attesi delle squadre dal modello tattico: 160 partite giocate della stagione 2026/2027 e 380 della precedente; modello tarato su 1.901 partite di Serie A delle stagioni 2021-2022 → 2025-2026.</li><li>Livello gol della stagione: nelle partite già giocate il modello tattico prevedeva 444 gol, ne sono stati segnati 498; i suoi gol attesi sono moltiplicati per 1,084 (le quote restano come sono).</li><li>Quote: la prima partita è tra più di 2.5 giorni, le quote dei marcatori non ci sono ancora. Si scaricano più avanti (per ora si usano le ultime salvate, se ci sono). Chiave di The Odds API valida, 370 crediti rimasti.</li><li>FotMob: 10 partite lette, 0 con la formazione ufficiale e 0 con la probabile; 82 indisponibili. Incrociati con SOS Fanta.</li><li>Quote: 10 partite su 10, marcatori per 0 giocatori della rosa (crediti The Odds API rimasti: 370)</li><li>Effetti sul voto in pagella e pesi tarati su 38.633 voti ufficiali delle stagioni 2021-22 → 2024-25.</li><li>200.000 giornate simulate. Aggiornato dom 27/12 00:42.</li></ul>
+<details class="affidabilita"><summary>Quanto ci prendono le probabili (1 giornata)</summary><table class="confronto"><tr><th>SOS Fanta</th><th>Giocatori</th><th>Titolari</th><th>Usata</th></tr><tr><td>titolare 100%</td><td>22</td><td>100%</td><td>100%</td></tr><tr><td>titolare 95%</td><td>138</td><td>93%</td><td>94%</td></tr><tr><td>titolare 70%</td><td>1</td><td>100%</td><td>71%</td></tr><tr><td>titolare 60%</td><td>6</td><td>67%</td><td>61%</td></tr><tr><td>titolare 55%</td><td>15</td><td>80%</td><td>62%</td></tr><tr><td>titolare 51%</td><td>38</td><td>63%</td><td>57%</td></tr><tr><td>panchina 49%</td><td>35</td><td>34%</td><td>42%</td></tr><tr><td>panchina 45%</td><td>14</td><td>29%</td><td>41%</td></tr><tr><td>panchina 40%</td><td>6</td><td>17%</td><td>37%</td></tr><tr><td>panchina 30%</td><td>1</td><td>0%</td><td>29%</td></tr><tr><td>panchina 10%</td><td>1</td><td>100%</td><td>12%</td></tr><tr><td>panchina 5%</td><td>178</td><td>6%</td><td>6%</td></tr><tr><td>dubbio</td><td>5</td><td>0%</td><td>13%</td></tr><tr><td>indisponibile</td><td>85</td><td>0%</td><td>0%</td></tr></table><p class="nota">Titolari: quanti sono partiti titolari davvero. Usata: la probabilità di partire titolare che usa il consiglio, tra quella di SOS Fanta e quella vera: più giornate si contano, più conta quella vera.</p></details>
+<p class="nota">Probabili formazioni da SOS Fanta, statistiche e partite da FotMob, quote da The Odds API, medie dall'export di Leghe Fantacalcio.
+Effetti sul voto, medie di ruolo e peso del rating FotMob ricavati dai voti ufficiali delle stagioni passate; modello tattico
+delle partite tarato e verificato sulle partite delle stagioni passate.</p></section></div>
+</main>
+<nav class="schede-nav" aria-label="Sezioni"><button type="button" class="tab" data-tab="formazione" aria-controls="vista-formazione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z M4 12h16 M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/></svg><span>Formazione</span></button><button type="button" class="tab" data-tab="previsione" aria-controls="vista-previsione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2"/></svg><span>Previsione</span></button><button type="button" class="tab" data-tab="partite" aria-controls="vista-partite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7l4 3-1.5 4.5h-5L8 10z"/></svg><span>Partite</span></button><button type="button" class="tab" data-tab="rosa" aria-controls="vista-rosa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0 M2 20c0-4 3-6 7-6s7 2 7 6 M16 4.5a3.5 3.5 0 0 1 0 7 M18 14c2.5.6 4 2.6 4 6"/></svg><span>Rosa</span></button><button type="button" class="tab" data-tab="altro" aria-controls="vista-altro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01 M12 12h.01 M19 12h.01"/></svg><span>Altro</span><i class=punto></i></button></nav>
+<div class="avviso-copia" role="status" aria-live="polite"></div>
+<dialog class="foglio" id="g-0" aria-labelledby="g-0-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-P">P</span>
+    <div class="foglio-titolo"><h2 id="g-0-t">Butez</h2><p class="piccolo">Como · vs Lecce · dom 03/01 15:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare, con switch: se non parte titolare gioca Sanchez Ro.</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">5,8</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 4 e 7,5</small></div><div class="cifra"><span class="grande incerto">61%</span><span>parte titolare</span></div><div class="cifra"><span class="grande incerto">62%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Porta inviolata</span><span class="traccia"><i style="width:43.2%"></i></span><span class="v">43%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:1.1%"></i></span><span class="v">1%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.1%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,16</dd><dt>Minuti previsti da titolare</dt><dd>90&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,00 / 5,27 (11 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>3,57</dd><dt>Nome su FotMob</dt><dd>Jean Butez</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-1" aria-labelledby="g-1-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-P">P</span>
+    <div class="foglio-titolo"><h2 id="g-1-t">Sanchez Ro.</h2><p class="piccolo">Como · vs Lecce · dom 03/01 15:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina, ed entra con lo switch se Butez non parte titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">5,9</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 4 e 7,5</small></div><div class="cifra"><span class="grande rischio">37%</span><span>parte titolare</span></div><div class="cifra"><span class="grande rischio">38%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Porta inviolata</span><span class="traccia"><i style="width:42.4%"></i></span><span class="v">42%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:2.4%"></i></span><span class="v">2%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,23</dd><dt>Minuti previsti da titolare</dt><dd>90&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>panchina</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,33 / 5,00 (3 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>2,23</dd><dt>Nome su FotMob</dt><dd>Robert Sánchez</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-2" aria-labelledby="g-2-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-P">P</span>
+    <div class="foglio-titolo"><h2 id="g-2-t">Caprile</h2><p class="piccolo">Cagliari · vs Genoa · sab 02/01 12:30</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 2° dei portieri a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">5,6</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 3,5 e 8</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">94%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Porta inviolata</span><span class="traccia"><i style="width:32.5%"></i></span><span class="v">33%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:1.0%"></i></span><span class="v"><1%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.1%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,37</dd><dt>Minuti previsti da titolare</dt><dd>90&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,36 / 4,86 (14 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>5,26</dd><dt>Nome su FotMob</dt><dd>Elia Caprile</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-3" aria-labelledby="g-3-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-D">D</span>
+    <div class="foglio-titolo"><h2 id="g-3-t">Koulierakis</h2><p class="piccolo">Roma · vs Frosinone · sab 02/01 18:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 2° dei difensori a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,1</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 6,5</small></div><div class="cifra"><span class="grande rischio">6%</span><span>parte titolare</span></div><div class="cifra"><span class="grande rischio">32%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:6.5%"></i></span><span class="v">6%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:2.9%"></i></span><span class="v">3%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:16.3%"></i></span><span class="v">16%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.5%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>5,95</dd><dt>Minuti previsti da titolare</dt><dd>61&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>panchina</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,00 / 6,00 (5 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>1,94</dd><dt>Nome su FotMob</dt><dd>Konstantinos Koulierakis</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-4" aria-labelledby="g-4-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-D">D</span>
+    <div class="foglio-titolo"><h2 id="g-4-t">Kaiki</h2><p class="piccolo">Como · vs Lecce · dom 03/01 15:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,5</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 9</small></div><div class="cifra"><span class="grande rischio">41%</span><span>parte titolare</span></div><div class="cifra"><span class="grande incerto">67%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:9.8%"></i></span><span class="v">10%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:11.8%"></i></span><span class="v">12%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:12.1%"></i></span><span class="v">12%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,15</dd><dt>Minuti previsti da titolare</dt><dd>69&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>panchina</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,27 / 6,59 (11 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>4,34</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-5" aria-labelledby="g-5-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-D">D</span>
+    <div class="foglio-titolo"><h2 id="g-5-t">Tiago Gabriel</h2><p class="piccolo">Lecce · @ Como · dom 03/01 15:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 3° dei difensori a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">5,8</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5 e 6,5</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:7.6%"></i></span><span class="v">8%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:0.8%"></i></span><span class="v"><1%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:12.0%"></i></span><span class="v">12%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.4%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>5,67</dd><dt>Minuti previsti da titolare</dt><dd>83&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>5,82 / 6,32 (11 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>5,64</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-6" aria-labelledby="g-6-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-D">D</span>
+    <div class="foglio-titolo"><h2 id="g-6-t">Couto</h2><p class="piccolo">Como · vs Lecce · dom 03/01 15:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,3</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 7,5</small></div><div class="cifra"><span class="grande rischio">42%</span><span>parte titolare</span></div><div class="cifra"><span class="grande incerto">67%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:3.6%"></i></span><span class="v">4%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:12.7%"></i></span><span class="v">13%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:14.5%"></i></span><span class="v">14%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,10</dd><dt>Minuti previsti da titolare</dt><dd>85&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>panchina</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,00 / 6,23 (13 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>4,18</dd><dt>Nome su FotMob</dt><dd>Yan Couto</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-7" aria-labelledby="g-7-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-D">D</span>
+    <div class="foglio-titolo"><h2 id="g-7-t">Idzes</h2><p class="piccolo">Sassuolo · @ Inter · dom 03/01 12:30</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 4° dei difensori a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">5,5</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 4,5 e 6,5</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:0.8%"></i></span><span class="v"><1%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:1.4%"></i></span><span class="v">1%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:19.9%"></i></span><span class="v">20%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.4%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>5,59</dd><dt>Minuti previsti da titolare</dt><dd>87&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>5,94 / 5,81 (8 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>5,32</dd><dt>Nome su FotMob</dt><dd>Jay Idzes</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-8" aria-labelledby="g-8-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-D">D</span>
+    <div class="foglio-titolo"><h2 id="g-8-t">Theate</h2><p class="piccolo">Bologna · vs Juventus · dom 03/01 20:45</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">5,9</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5 e 6,5</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:5.3%"></i></span><span class="v">5%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:2.6%"></i></span><span class="v">3%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:17.5%"></i></span><span class="v">17%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>5,86</dd><dt>Minuti previsti da titolare</dt><dd>87&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,00 / 6,23 (11 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>5,74</dd><dt>Nome su FotMob</dt><dd>Arthur Theate</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-9" aria-labelledby="g-9-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-D">D</span>
+    <div class="foglio-titolo"><h2 id="g-9-t">Ndicka</h2><p class="piccolo">Roma · vs Frosinone · sab 02/01 18:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,3</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5 e 8</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:9.7%"></i></span><span class="v">10%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:3.5%"></i></span><span class="v">4%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:22.4%"></i></span><span class="v">22%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,06</dd><dt>Minuti previsti da titolare</dt><dd>83&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,12 / 6,33 (12 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>6,05</dd><dt>Nome su FotMob</dt><dd>Evan N&#x27;Dicka</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-10" aria-labelledby="g-10-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-D">D</span>
+    <div class="foglio-titolo"><h2 id="g-10-t">Dimarco</h2><p class="piccolo">Inter · vs Sassuolo · dom 03/01 12:30</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 1° dei difensori a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,8</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 9,5</small></div><div class="cifra"><span class="grande rischio">3%</span><span>parte titolare</span></div><div class="cifra"><span class="grande rischio">7%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:12.2%"></i></span><span class="v">12%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:24.4%"></i></span><span class="v">24%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:4.7%"></i></span><span class="v">5%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,16</dd><dt>Minuti previsti da titolare</dt><dd>78&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>dubbio</dd><dt>Su FotMob</dt><dd>infortunato (rientro: Early January 2027) · titolare 13% → 3%</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,15 / 6,38 (13 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>0,48</dd><dt>Nome su FotMob</dt><dd>Federico Dimarco</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-11" aria-labelledby="g-11-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-C">C</span>
+    <div class="foglio-titolo"><h2 id="g-11-t">Rowe</h2><p class="piccolo">Atalanta · @ Udinese · dom 03/01 15:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 2° dei centrocampisti a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,3</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5 e 9,5</small></div><div class="cifra"><span class="grande rischio">37%</span><span>parte titolare</span></div><div class="cifra"><span class="grande incerto">66%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:11.6%"></i></span><span class="v">12%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:6.6%"></i></span><span class="v">7%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:11.5%"></i></span><span class="v">11%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>5,95</dd><dt>Minuti previsti da titolare</dt><dd>64&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>panchina</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>5,67 / 5,71 (12 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>4,19</dd><dt>Nome su FotMob</dt><dd>Jonathan Rowe</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-12" aria-labelledby="g-12-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-C">C</span>
+    <div class="foglio-titolo"><h2 id="g-12-t">Perrone</h2><p class="piccolo">Como · vs Lecce · dom 03/01 15:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 3° dei centrocampisti a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,3</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 7,5</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:6.5%"></i></span><span class="v">6%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:8.2%"></i></span><span class="v">8%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:5.2%"></i></span><span class="v">5%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,05</dd><dt>Minuti previsti da titolare</dt><dd>69&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>5,89 / 5,89 (14 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>6,10</dd><dt>Nome su FotMob</dt><dd>Máximo Perrone</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-13" aria-labelledby="g-13-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-C">C</span>
+    <div class="foglio-titolo"><h2 id="g-13-t">Ederson D.S.</h2><p class="piccolo">Atalanta · @ Udinese · dom 03/01 15:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 4° dei centrocampisti a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,2</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5 e 9</small></div><div class="cifra"><span class="grande rischio">42%</span><span>parte titolare</span></div><div class="cifra"><span class="grande incerto">67%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:11.6%"></i></span><span class="v">12%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:4.2%"></i></span><span class="v">4%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:18.3%"></i></span><span class="v">18%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.2%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>5,91</dd><dt>Minuti previsti da titolare</dt><dd>76&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>panchina</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>5,62 / 5,96 (13 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>4,15</dd><dt>Nome su FotMob</dt><dd>Éderson</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-14" aria-labelledby="g-14-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-C">C</span>
+    <div class="foglio-titolo"><h2 id="g-14-t">Jones C.</h2><p class="piccolo">Inter · vs Sassuolo · dom 03/01 12:30</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 1° dei centrocampisti a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,3</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 8</small></div><div class="cifra"><span class="grande rischio">6%</span><span>parte titolare</span></div><div class="cifra"><span class="grande rischio">32%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:9.2%"></i></span><span class="v">9%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:6.8%"></i></span><span class="v">7%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:7.6%"></i></span><span class="v">8%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.4%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,03</dd><dt>Minuti previsti da titolare</dt><dd>61&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>panchina</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>5,93 / 6,07 (7 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>2,01</dd><dt>Nome su FotMob</dt><dd>Curtis Jones</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-15" aria-labelledby="g-15-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-C">C</span>
+    <div class="foglio-titolo"><h2 id="g-15-t">McKennie</h2><p class="piccolo">Juventus · @ Bologna · dom 03/01 20:45</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,5</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5 e 9,5</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:13.6%"></i></span><span class="v">14%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:11.4%"></i></span><span class="v">11%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:11.0%"></i></span><span class="v">11%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>5,96</dd><dt>Minuti previsti da titolare</dt><dd>84&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,00 / 6,23 (11 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>6,23</dd><dt>Nome su FotMob</dt><dd>Weston McKennie</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-16" aria-labelledby="g-16-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-C">C</span>
+    <div class="foglio-titolo"><h2 id="g-16-t">Mandragora</h2><p class="piccolo">Torino · vs Venezia · sab 02/01 15:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 5° dei centrocampisti a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">0,0</span><span>fantavoto previsto se gioca</span></div><div class="cifra"><span class="grande rischio">0%</span><span>parte titolare</span></div><div class="cifra"><span class="grande rischio">0%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"></div>
+  <dl><dt>Voto in pagella</dt><dd>0,00</dd><dt>Minuti previsti da titolare</dt><dd>79&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>indisponibile</dd><dt>Su FotMob</dt><dd>infortunato (rientro: Early January 2027)</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>5,95 / 6,27 (11 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>0,00</dd><dt>Nome su FotMob</dt><dd>Rolando Mandragora</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-17" aria-labelledby="g-17-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-C">C</span>
+    <div class="foglio-titolo"><h2 id="g-17-t">Barella</h2><p class="piccolo">Inter · vs Sassuolo · dom 03/01 12:30</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,9</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 10</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:14.3%"></i></span><span class="v">14%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:21.7%"></i></span><span class="v">22%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:19.8%"></i></span><span class="v">20%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,28</dd><dt>Minuti previsti da titolare</dt><dd>84&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,23 / 6,50 (13 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>6,65</dd><dt>Nome su FotMob</dt><dd>Nicolò Barella</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-18" aria-labelledby="g-18-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-C">C</span>
+    <div class="foglio-titolo"><h2 id="g-18-t">Cristante</h2><p class="piccolo">Roma · vs Frosinone · sab 02/01 18:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,6</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 8,5</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:8.9%"></i></span><span class="v">9%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:11.0%"></i></span><span class="v">11%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:14.8%"></i></span><span class="v">15%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.2%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,31</dd><dt>Minuti previsti da titolare</dt><dd>84&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,38 / 6,62 (12 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>6,40</dd><dt>Nome su FotMob</dt><dd>Bryan Cristante</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-19" aria-labelledby="g-19-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-A">A</span>
+    <div class="foglio-titolo"><h2 id="g-19-t">Santos A.</h2><p class="piccolo">Napoli · @ Parma · dom 03/01 18:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,7</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 10</small></div><div class="cifra"><span class="grande rischio">42%</span><span>parte titolare</span></div><div class="cifra"><span class="grande incerto">67%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:16.1%"></i></span><span class="v">16%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:7.6%"></i></span><span class="v">8%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:5.6%"></i></span><span class="v">6%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,17</dd><dt>Minuti previsti da titolare</dt><dd>61&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>panchina</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,12 / 6,12 (4 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>4,51</dd><dt>Nome su FotMob</dt><dd>Alisson Santos</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-20" aria-labelledby="g-20-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-A">A</span>
+    <div class="foglio-titolo"><h2 id="g-20-t">Ghedjemis</h2><p class="piccolo">Frosinone · @ Roma · sab 02/01 18:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">7,1</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 10,5</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:21.7%"></i></span><span class="v">22%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:10.6%"></i></span><span class="v">11%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:3.4%"></i></span><span class="v">3%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.2%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,25</dd><dt>Minuti previsti da titolare</dt><dd>81&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,62 / 7,46 (12 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>6,84</dd><dt>Nome su FotMob</dt><dd>Farès Ghedjemis</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-21" aria-labelledby="g-21-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-A">A</span>
+    <div class="foglio-titolo"><h2 id="g-21-t">Laurientè</h2><p class="piccolo">Sassuolo · @ Inter · dom 03/01 12:30</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 2° dei attaccanti a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,3</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5 e 9,5</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:10.7%"></i></span><span class="v">11%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:9.3%"></i></span><span class="v">9%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:12.4%"></i></span><span class="v">12%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.2%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>5,90</dd><dt>Minuti previsti da titolare</dt><dd>81&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,07 / 6,50 (14 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>6,06</dd><dt>Nome su FotMob</dt><dd>Armand Laurienté</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-22" aria-labelledby="g-22-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-A">A</span>
+    <div class="foglio-titolo"><h2 id="g-22-t">Hojlund</h2><p class="piccolo">Napoli · @ Parma · dom 03/01 18:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">Titolare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">7,4</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 10,5</small></div><div class="cifra"><span class="grande sicuro">94%</span><span>parte titolare</span></div><div class="cifra"><span class="grande sicuro">97%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:31.8%"></i></span><span class="v">32%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:9.9%"></i></span><span class="v">10%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:3.2%"></i></span><span class="v">3%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.1%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,22</dd><dt>Minuti previsti da titolare</dt><dd>79&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>titolare</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,00 / 6,69 (13 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>7,20</dd><dt>Nome su FotMob</dt><dd>Rasmus Højlund</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-23" aria-labelledby="g-23-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-A">A</span>
+    <div class="foglio-titolo"><h2 id="g-23-t">Raspadori</h2><p class="piccolo">Atalanta · @ Udinese · dom 03/01 15:00</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 1° dei attaccanti a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">6,8</span><span>fantavoto previsto se gioca</span><small>8 volte su 10 tra 5,5 e 10</small></div><div class="cifra"><span class="grande rischio">4%</span><span>parte titolare</span></div><div class="cifra"><span class="grande rischio">14%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"><div class="prob"><span class="et">Gol</span><span class="traccia"><i style="width:17.7%"></i></span><span class="v">18%</span></div><div class="prob"><span class="et">Assist</span><span class="traccia"><i style="width:10.1%"></i></span><span class="v">10%</span></div><div class="prob"><span class="et">Ammonizione</span><span class="traccia"><i style="width:6.1%"></i></span><span class="v">6%</span></div><div class="prob"><span class="et">Espulsione</span><span class="traccia"><i style="width:0.3%"></i></span><span class="v"><1%</span></div></div>
+  <dl><dt>Voto in pagella</dt><dd>6,13</dd><dt>Minuti previsti da titolare</dt><dd>59&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>panchina</dd><dt>Su FotMob</dt><dd>in dubbio (rientro: Back in training) · titolare 6% → 4%</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>6,00 / 6,60 (5 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>0,94</dd><dt>Nome su FotMob</dt><dd>Giacomo Raspadori</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog><dialog class="foglio" id="g-24" aria-labelledby="g-24-t">
+<div class="foglio-dentro">
+  <div class="foglio-testa">
+    <span class="ruolo-badge r-A">A</span>
+    <div class="foglio-titolo"><h2 id="g-24-t">Berardi</h2><p class="piccolo">Sassuolo · @ Inter · dom 03/01 12:30</p></div>
+    <button type="button" class="chiudi" data-chiudi aria-label="Chiudi">✕</button>
+  </div>
+  <p class="dove">In panchina: 3° dei attaccanti a entrare</p>
+  
+  <div class="cifre"><div class="cifra principale"><span class="grande">0,0</span><span>fantavoto previsto se gioca</span></div><div class="cifra"><span class="grande rischio">0%</span><span>parte titolare</span></div><div class="cifra"><span class="grande rischio">0%</span><span>prende voto</span></div></div>
+  <h3>Se prende voto</h3>
+  <div class="probs"></div>
+  <dl><dt>Voto in pagella</dt><dd>0,00</dd><dt>Minuti previsti da titolare</dt><dd>77&#x27;</dd></dl>
+  <h3>Da dove vengono i numeri</h3>
+  <dl><dt>Stato su SOS Fanta</dt><dd>indisponibile</dd><dt>Su FotMob</dt><dd>squalificato</dd><dt>Quote: gol / assist se gioca</dt><dd>– / –</dd><dt>Media Voto / Fanta Media Leghe</dt><dd>5,83 / 6,25 (12 partite)</dd><dt>Medie da</dt><dd>Leghe</dd><dt>Fantavoto medio, con 0 se non gioca</dt><dd>0,00</dd><dt>Nome su FotMob</dt><dd>Domenico Berardi</dd></dl>
+  <p class="nota">Il fantavoto previsto e le probabilità «se prende voto» contano solo le simulazioni in cui gioca;
+  quanto spesso gioca lo dicono «parte titolare» e «prende voto». Il fantavoto medio con 0 se non gioca è quello che
+  usa la scelta della formazione insieme alle sostituzioni.</p>
+</div>
+</dialog>
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+(function () {
+  // Quanto manca alla consegna e avvisi sugli aggiornamenti: si ricalcolano ogni 30 secondi con l'ora del telefono.
+  var MIN = 60000, ORA = 60 * MIN;
+  function tra(ms) {
+    var minuti = Math.max(1, Math.round(ms / MIN));
+    if (minuti < 60) return minuti === 1 ? "tra un minuto" : "tra " + minuti + " minuti";
+    var ore = Math.floor(minuti / 60), giorni = Math.floor(ore / 24), m = minuti % 60;
+    if (giorni >= 2) return "tra " + giorni + " giorni";
+    if (giorni === 1) return "tra un giorno" + (ore > 24 ? " e " + (ore - 24) + (ore === 25 ? " ora" : " ore") : "");
+    return "tra " + (ore === 1 ? "un'ora" : ore + " ore") + (ore < 3 && m ? " e " + m + (m === 1 ? " minuto" : " minuti") : "");
+  }
+  function aggiorna() {
+    var adesso = Date.now();
+    document.querySelectorAll(".mancano[data-quando]").forEach(function (el) {
+      var quando = Date.parse(el.dataset.quando);
+      el.textContent = quando > adesso ? " · " + tra(quando - adesso) : "";
+    });
+    var a = document.querySelector(".allarmi");
+    if (!a) return;
+    var creato = Date.parse(a.dataset.creato), inizio = Date.parse(a.dataset.inizio), giro = Date.parse(a.dataset.ultimoGiro);
+    var caso = "";
+    if (adesso < inizio) {
+      // Come in cli.prossimo_giro: un giro partito meno di 10 minuti prima dell'ultimo vale già come ultimo.
+      if (adesso >= giro + 10 * MIN && creato < giro - 10 * MIN) caso = "ultimo";
+      else if (creato < inizio - 36 * ORA && adesso >= inizio - 32 * ORA) caso = "partenza";
+      else if (creato >= inizio - 36 * ORA && adesso - creato > 6.5 * ORA) caso = "fermo";
+    }
+    a.querySelectorAll("[data-caso]").forEach(function (el) { el.hidden = el.dataset.caso !== caso; });
+    var ore = a.querySelector(".ore");
+    if (ore) ore.textContent = Math.floor((adesso - creato) / ORA);
+  }
+  aggiorna();
+  setInterval(aggiorna, 30000);
+})();
+(function () {
+  // Schede dei giocatori: si aprono toccando un giocatore, si chiudono con la ✕, toccando fuori o con Esc.
+  function apri(id) {
+    var d = document.getElementById(id);
+    if (!d) return;
+    if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
+    if (history.replaceState) history.replaceState(null, "", "#" + id);
+  }
+  function chiudi(d) {
+    if (typeof d.close === "function") d.close(); else d.removeAttribute("open");
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-g]");
+    if (b) { apri("g-" + b.dataset.g); return; }
+    var d = ev.target.closest("dialog.foglio");
+    if (d && (ev.target === d || ev.target.closest("[data-chiudi]"))) chiudi(d);
+  });
+  document.querySelectorAll("dialog.foglio").forEach(function (d) {
+    d.addEventListener("close", function () {
+      if (location.hash === "#" + d.id && history.replaceState) history.replaceState(null, "", location.pathname + location.search);
+    });
+  });
+  if (/^#g-[0-9]+$/.test(location.hash)) apri(location.hash.slice(1));
+
+  // Trascinando la scheda verso il basso si chiude.
+  document.querySelectorAll(".foglio-dentro").forEach(function (f) {
+    var y0 = null, dy = 0;
+    f.addEventListener("touchstart", function (ev) {
+      y0 = f.scrollTop <= 0 ? ev.touches[0].clientY : null; dy = 0;
+    }, { passive: true });
+    f.addEventListener("touchmove", function (ev) {
+      if (y0 === null) return;
+      dy = Math.max(0, ev.touches[0].clientY - y0);
+      f.style.transition = "none";
+      f.style.transform = dy ? "translateY(" + dy + "px)" : "";
+    }, { passive: true });
+    f.addEventListener("touchend", function () {
+      if (y0 === null) return;
+      f.style.transition = ""; f.style.transform = "";
+      if (dy > 90) chiudi(f.closest("dialog"));
+      y0 = null;
+    });
+  });
+})();
+(function () {
+  // Sezioni come le schede di una app; si ricorda l'ultima aperta.
+  var tabs = document.querySelectorAll(".tab"), viste = document.querySelectorAll(".vista");
+  function mostra(nome, scorri) {
+    var c = document.getElementById("vista-" + nome);
+    if (!c) { nome = "formazione"; }
+    viste.forEach(function (v) { v.classList.toggle("attiva", v.dataset.vista === nome); });
+    tabs.forEach(function (t) {
+      var si = t.dataset.tab === nome;
+      t.classList.toggle("attiva", si);
+      if (si) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+    });
+    try { sessionStorage.setItem("vista", nome); } catch (e) {}
+    if (scorri) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  tabs.forEach(function (t) { t.addEventListener("click", function () { mostra(t.dataset.tab, true); }); });
+  var iniziale = "formazione";
+  try { iniziale = sessionStorage.getItem("vista") || iniziale; } catch (e) {}
+  mostra(iniziale, false);
+
+  // Copia della formazione da inserire su Leghe.
+  var avviso = document.querySelector(".avviso-copia"), timer = null;
+  function dici(testo) {
+    if (!avviso) return;
+    avviso.textContent = testo; avviso.classList.add("visibile");
+    clearTimeout(timer); timer = setTimeout(function () { avviso.classList.remove("visibile"); }, 2200);
+  }
+  document.querySelectorAll("[data-copia]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = document.getElementById(b.dataset.copia);
+      if (!t) return;
+      var fatto = function () { dici("Formazione copiata"); b.textContent = "Copiata ✓"; setTimeout(function () { b.textContent = "Copia"; }, 2200); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t.value).then(fatto, function () { dici("Non riesco a copiare"); });
+      } else {
+        t.classList.remove("nascosto"); t.select();
+        try { document.execCommand("copy"); fatto(); } catch (e) { dici("Non riesco a copiare"); }
+        t.classList.add("nascosto");
+      }
+    });
+  });
+  document.querySelectorAll("[data-ricarica]").forEach(function (b) {
+    b.addEventListener("click", function () { b.classList.add("gira"); location.reload(); });
+  });
+})();
+</script>
+</body>
+</html>

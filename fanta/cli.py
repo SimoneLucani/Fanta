@@ -40,8 +40,12 @@ ETA_QUOTE_ULTIMO_GIRO_ORE = 1.0
 # L'ultimo giro automatico prima della giornata (quello che resta come consiglio): 45 minuti prima della prima
 # partita, quando di solito ci sono già le formazioni ufficiali di quella partita. Il workflow si fa svegliare a
 # quell'ora (sveglia.yml) se la giornata comincia entro FINESTRA_SVEGLIA: GitHub salta spesso i giri programmati.
+# La sveglia aspetta al massimo 5h40 e poi fa partire un giro, che la ripunta: dentro la finestra i giri non si fermano
+# più. Con 36 ore bastava un giro partito 37 ore prima e poi nessuno dei programmati (31/12/2026) per restare senza
+# aggiornamenti fino alla giornata; con 5 giorni basta un qualsiasi giro della settimana. I giri in più non costano
+# crediti delle quote (hanno le loro regole) e per un repository pubblico i minuti di GitHub Actions sono gratuiti.
 ANTICIPO_ULTIMO_GIRO = timedelta(minutes=45)
-FINESTRA_SVEGLIA = timedelta(hours=36)
+FINESTRA_SVEGLIA = timedelta(days=5)
 
 
 def _pct(x: float | None) -> str:
@@ -561,6 +565,7 @@ def main(argv: list[str] | None = None) -> int:
             # Con il workflow l'ultimo giro parte 45 minuti prima della prima partita: la pagina avvisa se manca.
             finale = datetime.fromisoformat(rapporto.inizio_iso) - ANTICIPO_ULTIMO_GIRO
             rapporto.ultimo_giro, rapporto.ultimo_giro_iso = ora(finale), finale.isoformat()
+            rapporto.finestra_sveglia_ore = FINESTRA_SVEGLIA.total_seconds() / 3600
     rapporto.storico = giornate_giocate(storico, adesso)
     rapporto.affidabilita = af.riepilogo(affidabilita, {DUBBIO: P_TITOLARE_IN_DUBBIO, INDISPONIBILE: 0.0})
     rapporto.affidabilita_fotmob = af.riepilogo_fotmob(affidabilita, {DUBBIO: P_TITOLARE_IN_DUBBIO, INDISPONIBILE: 0.0})

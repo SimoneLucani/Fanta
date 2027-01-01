@@ -92,7 +92,9 @@ def test_prossimo_giro():
     ultimo = INIZIO - timedelta(minutes=45)  # 45 minuti prima della prima partita
     assert prossimo_giro(partite, INIZIO - timedelta(hours=30)) == ultimo
     assert prossimo_giro(partite, INIZIO - timedelta(hours=2)) == ultimo
-    assert prossimo_giro(partite, INIZIO - timedelta(days=3)) is None  # giornata lontana: bastano i giri programmati
+    assert prossimo_giro(partite, INIZIO - timedelta(hours=37.6)) == ultimo  # come il 31/12/2026, giro alle 22:52
+    assert prossimo_giro(partite, INIZIO - timedelta(days=4)) == ultimo
+    assert prossimo_giro(partite, INIZIO - timedelta(days=6)) is None  # giornata lontana: bastano i giri programmati
     assert prossimo_giro(partite, INIZIO - timedelta(minutes=50)) is None  # questo è già l'ultimo giro
     assert prossimo_giro(partite, INIZIO + timedelta(hours=1)) is None  # giornata iniziata
     assert prossimo_giro([Partita("A", "B", None)], INIZIO) is None

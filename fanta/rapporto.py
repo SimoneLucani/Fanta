@@ -213,6 +213,7 @@ class Rapporto:
     inizio_iso: str | None = None
     ultimo_giro: str | None = None
     ultimo_giro_iso: str | None = None
+    finestra_sveglia_ore: float = 120.0  # prima della giornata ogni giro punta la sveglia per il successivo
 
     def g(self, i: int) -> Giocatore:
         return self.giocatori[i]

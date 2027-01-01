@@ -679,7 +679,7 @@ def _allarmi(r: Rapporto, repo: str | None) -> str:
         azione = "Lancia di nuovo il programma"
     return (
         f'<div class="allarmi" data-creato="{_e(r.creato_iso)}" data-inizio="{_e(r.inizio_iso)}" '
-        f'data-ultimo-giro="{_e(r.ultimo_giro_iso)}">'
+        f'data-ultimo-giro="{_e(r.ultimo_giro_iso)}" data-finestra="{r.finestra_sveglia_ore:g}">'
         f'<div class="stato allarme" data-caso="ultimo" hidden><b>Manca l\'ultimo aggiornamento</b>, previsto per '
         f"{_e(r.ultimo_giro)}: GitHub non l'ha fatto partire. {azione} e ricarica la pagina dopo 2-3 minuti. "
         "Se non fai in tempo, va bene la formazione qui sotto.</div>"
@@ -864,12 +864,13 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
     var a = document.querySelector(".allarmi");
     if (!a) return;
     var creato = Date.parse(a.dataset.creato), inizio = Date.parse(a.dataset.inizio), giro = Date.parse(a.dataset.ultimoGiro);
+    var finestra = (parseFloat(a.dataset.finestra) || 120) * ORA;  // come cli.FINESTRA_SVEGLIA
     var caso = "";
     if (adesso < inizio) {
       // Come in cli.prossimo_giro: un giro partito meno di 10 minuti prima dell'ultimo vale già come ultimo.
       if (adesso >= giro + 10 * MIN && creato < giro - 10 * MIN) caso = "ultimo";
-      else if (creato < inizio - 36 * ORA && adesso >= inizio - 32 * ORA) caso = "partenza";
-      else if (creato >= inizio - 36 * ORA && adesso - creato > 6.5 * ORA) caso = "fermo";
+      else if (creato < inizio - finestra && adesso >= inizio - finestra + 4 * ORA) caso = "partenza";
+      else if (creato >= inizio - finestra && adesso - creato > 6.5 * ORA) caso = "fermo";
     }
     a.querySelectorAll("[data-caso]").forEach(function (el) { el.hidden = el.dataset.caso !== caso; });
     var ore = a.querySelector(".ore");

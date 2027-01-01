@@ -1,7 +1,7 @@
 # Calcola il consiglio e lo pubblica come pagina web (GitHub Pages, dal ramo gh-pages), da aprire sul telefono.
 # Parte da solo ogni due ore di giorno, quando cambia la rosa o il programma, oppure a mano (Run workflow).
 # Il consiglio che vale per la giornata è quello dell'ultimo giro prima della prima partita. GitHub salta spesso
-# i giri programmati (a dicembre 2026 ne partiva davvero circa uno su sei): per questo, nelle 36 ore prima della
+# i giri programmati (a dicembre 2026 ne partiva davvero circa uno su sei): per questo, nei 5 giorni prima della
 # giornata, ogni giro punta una sveglia (sveglia.yml) che fa partire il successivo, e l'ultimo parte 45 minuti
 # prima della prima partita.
 name: Consiglio formazione
@@ -91,7 +91,7 @@ jobs:
             commit -q -m "Consiglio aggiornato"
           git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
 
-      # Se la giornata comincia entro 36 ore, il programma scrive quando fare il prossimo giro: la sveglia lo fa partire.
+      # Se la giornata comincia entro 5 giorni, il programma scrive quando fare il prossimo giro: la sveglia lo fa partire.
       - name: Punta la sveglia per il prossimo giro
         if: always() && hashFiles('prossimo_giro.txt') != ''
         env:
